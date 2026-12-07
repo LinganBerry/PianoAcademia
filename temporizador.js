@@ -85,7 +85,13 @@
       o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + 0.45);
     } catch (e) { /* sin audio: no pasa nada */ }
   }
-  function parar() { clearInterval(reloj); reloj = null; }
+  // Pantalla encendida mientras dura la sesión (si el aparato lo permite): no se apaga a mitad de un bloque.
+  let candado = null;
+  async function pedirPantalla() {
+    try { if (navigator.wakeLock && !candado) { candado = await navigator.wakeLock.request('screen'); candado.addEventListener('release', () => { candado = null; }); } } catch (e) { candado = null; }
+  }
+  function soltarPantalla() { try { if (candado) candado.release(); } catch (e) { /* nada */ } candado = null; }
+  function parar() { clearInterval(reloj); reloj = null; soltarPantalla(); }
   function salir() { parar(); S = null; volverFn(); }
 
   function pintarInicio() {
@@ -109,7 +115,7 @@
     });
     const bloques = el('div', { className: 'tg', rol: 'group', 'aria-label': 'Largo de cada bloque' }, ...BLOQUES.map(b =>
       el('button', { type: 'button', 'aria-pressed': String(pref.bloque === b), onclick: () => { pref.bloque = b; guardarPref(); pintarInicio(); } }, b + ' min')));
-    caja.replaceChildren(barra, el('div', { className: 'contenido' },
+    caja.replaceChildren(barra, el('div', { className: 'ccuerpo' },
       el('p', { className: 'a' }, 'Elige cuántos minutos le das a cada cosa. Se reparten en bloques cortos y mezclados: así se recuerda más.'),
       el('div', { className: 'parte pr-filas' }, ...filas),
       el('div', { className: 'parte' }, el('h3', {}, 'Largo de cada bloque'), bloques),
@@ -122,7 +128,7 @@
     const bloques = armarBloques(pref.minutos, pref.bloque);
     if (!bloques.length) return;
     S = { bloques, i: 0, hechos: Object.fromEntries(IDS.map(id => [id, 0])), estado: 'corre', fin: Date.now() + bloques[0].seg * 1000, resto: bloques[0].seg, ultimo: Date.now() };
-    pintarSesion(); reloj = setInterval(tic, 250);
+    pintarSesion(); reloj = setInterval(tic, 250); pedirPantalla();
   }
   const restante = () => (S.estado === 'corre' ? Math.max(0, (S.fin - Date.now()) / 1000) : S.resto);
   function sumarHecho() {   // lo practicado de verdad en el bloque actual
@@ -169,7 +175,7 @@
     const proximo = S.bloques[S.i + 1];
     caja.replaceChildren(
       el('div', { className: 'cbarra' }, el('button', { type: 'button', onclick: async () => { if (await Dialogo.confirmar({ titulo: '¿Terminar ahora?', texto: 'Se guarda lo que ya practicaste.', ok: 'Terminar', cancelar: 'Seguir' }) && S) { sumarHecho(); terminar(); } } }, 'Terminar'), el('span', { className: 'ctitulo visto' }, 'Bloque ' + (S.i + 1) + ' de ' + S.bloques.length)),
-      el('div', { className: 'contenido tp-sesion' },
+      el('div', { className: 'ccuerpo tp-sesion' },
         el('h2', { className: 'tp-area', id: 'tp-area' }, nombreDe(b.area)),
         el('p', { className: 'a' }, AREAS.find(a => a.id === b.area).pista),
         el('div', { className: 'tp-aro-caja' }, aroSvg(b, restante()),
@@ -185,7 +191,7 @@
     const chips = IDS.filter(id => hechos[id] >= 30).map(id => el('span', { className: 'chip' }, el('b', {}, nombreDe(id)), el('i', { className: 'rom' }, Math.max(1, Math.round(hechos[id] / 60)) + ' min')));
     caja.replaceChildren(
       el('div', { className: 'cbarra' }, el('button', { type: 'button', onclick: salir }, '← Practicar'), el('span', { className: 'ctitulo visto' }, 'Sesión terminada')),
-      el('div', { className: 'contenido' },
+      el('div', { className: 'ccuerpo' },
         el('h2', {}, min ? 'Practicaste ' + min + ' min' : 'Sesión muy corta'),
         guardado ? el('p', { className: 'a', id: 'tp-guardado' }, 'Guardado en tu historial.') : el('p', { className: 'a' }, 'No se guardó: practicaste menos de 1 minuto.'),
         chips.length ? el('div', { className: 'chips' }, ...chips) : null,
@@ -198,5 +204,5 @@
     if (S && S.estado === 'corre') { pausa(); return true; }
     return false;
   };
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && S && S.estado === 'corre') tic(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && S && S.estado === 'corre') { tic(); pedirPantalla(); } });
 })(typeof window !== 'undefined' ? window : globalThis);
