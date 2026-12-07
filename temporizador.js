@@ -168,7 +168,7 @@
     const b = S.bloques[S.i], pausado = S.estado === 'pausa';
     const proximo = S.bloques[S.i + 1];
     caja.replaceChildren(
-      el('div', { className: 'cbarra' }, el('button', { type: 'button', onclick: () => { if (confirm('¿Terminar ahora? Se guarda lo que ya practicaste.')) { sumarHecho(); terminar(); } } }, 'Terminar'), el('span', { className: 'ctitulo visto' }, 'Bloque ' + (S.i + 1) + ' de ' + S.bloques.length)),
+      el('div', { className: 'cbarra' }, el('button', { type: 'button', onclick: async () => { if (await Dialogo.confirmar({ titulo: '¿Terminar ahora?', texto: 'Se guarda lo que ya practicaste.', ok: 'Terminar', cancelar: 'Seguir' }) && S) { sumarHecho(); terminar(); } } }, 'Terminar'), el('span', { className: 'ctitulo visto' }, 'Bloque ' + (S.i + 1) + ' de ' + S.bloques.length)),
       el('div', { className: 'contenido tp-sesion' },
         el('h2', { className: 'tp-area', id: 'tp-area' }, nombreDe(b.area)),
         el('p', { className: 'a' }, AREAS.find(a => a.id === b.area).pista),

@@ -231,25 +231,29 @@
       grupo(TONICAS.map(t => [t, t]), tonicaMarcada(), v => { est.tonica = v; dibujar(); }),
       el('p', { className: 'a' }, 'Tipo'),
       grupo(TIPOS.map(t => [t[0], t[1]]), est.tipo, v => { est.tipo = v; dibujar(); }),
+    ];
+    const masAcordes = [
       el('p', { className: 'a' }, 'Más acordes'),
       selector('Más acordes', todos.map(({ alias, c }) => [alias, est.tonica + alias + (c.name ? ' — ' + c.name : '')]), est.tipo, v => { est.tipo = v; dibujar(); })
     ];
-    if (ch.empty) return { controles, detalles: [el('p', { className: 'vacio' }, 'No se pudo calcular ese acorde.')] };
+    if (ch.empty) return { controles: [...controles, ...masAcordes], detalles: [el('p', { className: 'vacio' }, 'No se pudo calcular ese acorde.')] };
     const sim = est.tonica + est.tipo, grados = ch.intervals.map(grado), detalles = [];
+    // Inversiones: las mismas notas con otra nota en el bajo (C/E, C/G...). Van justo bajo los controles; cada tarjeta se toca para oírla.
+    if (ch.notes.length >= 3) {
+      const ORDEN = ['Fundamental', '1.ª inversión', '2.ª inversión', '3.ª inversión'];
+      detalles.push(el('h3', {}, 'Inversiones ', el('small', {}, '· toca para escuchar')), el('div', { className: 'teo-invs' }, ...ch.notes.map((_, i) => {
+        const rot = [...ch.notes.slice(i), ...ch.notes.slice(0, i)], gr = [...grados.slice(i), ...grados.slice(0, i)], nom = i ? sim + '/' + rot[0] : sim;
+        return el('button', { type: 'button', className: 'teo-inv', 'data-inv': String(i), 'aria-label': (ORDEN[i] || (i + '.ª inversión')) + ', ' + nom + '. Escuchar', onclick: () => escuchar(alturas(rot, false), true) },
+          el('span', { className: 'teo-inv-n' }, ORDEN[i] || (i + '.ª inversión')),
+          el('b', { className: 'teo-inv-s' }, nom),
+          el('span', { className: 'teo-inv-notas' }, ...rot.map((n, k) => el('span', { className: 'teo-inv-nota' + (k === 0 ? ' bajo' : '') }, n, el('i', {}, gr[k])))));
+      })));
+    }
+    detalles.push(...masAcordes);
     detalles.push(nota(curado ? curado[1] : (ch.name || ch.aliases.join(' · '))));
     const otros = ch.aliases.filter(a => a !== est.tipo).map(a => est.tonica + a);
     if (otros.length) detalles.push(nota('También se escribe: ' + otros.slice(0, 6).join(', ')));
     detalles.push(fichas(ch.notes, grados), nota('Intervalos: ' + ch.intervals.map(nombreIntervalo).join(', ')));
-    // Inversiones: las mismas notas con otra nota en el bajo (C/E, C/G...). El grado marca qué nota queda abajo.
-    if (ch.notes.length >= 3) {
-      const ORDEN = ['Fundamental', '1.ª inversión', '2.ª inversión', '3.ª inversión'];
-      detalles.push(el('h3', {}, 'Inversiones'), ...ch.notes.map((_, i) => {
-        const rot = [...ch.notes.slice(i), ...ch.notes.slice(0, i)], gr = [...grados.slice(i), ...grados.slice(0, i)];
-        return el('div', { className: 'teo-inv', 'data-inv': String(i) },
-          el('div', { className: 'teo-inv-cab' }, el('b', {}, ORDEN[i] || (i + '.ª inversión')), el('span', { className: 'a' }, i ? sim + '/' + rot[0] : sim), sonar('▶', alturas(rot, false), true)),
-          fichas(rot, gr));
-      }));
-    }
     const alt = alturas(ch.notes, false);
     return { titulo: sim, notas: ch.notes, raiz: ch.notes[0], botones: [sonar('▶ Acorde', alt, true), sonar('▶ Arpegio', alt, false)], controles, detalles };
   }

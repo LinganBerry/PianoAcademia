@@ -164,23 +164,23 @@
       if (sug && sug.tono !== n.tono) {
         const razon = sug.motivo === 'grafia' ? `Los acordes están escritos con ${sug.tono.includes('#') ? 'sostenidos' : 'bemoles'}, así que el tono se escribe ${sug.tono}.`
           : `${sug.encajan} de ${sug.total} acordes encajan en ${sug.tono}.`;
-        if (confirm(`¿El tono es ${sug.tono} y no ${n.tono}?\n\n${razon}\n\nAceptar = usar ${sug.tono}. Cancelar = dejar ${n.tono}.`)) { n.tono = sug.tono; $('f-tono').value = sug.tono; } else tonoRechazado = true;
+        if (await Dialogo.confirmar({ titulo: `¿El tono es ${sug.tono} y no ${n.tono}?`, texto: razon, ok: `Usar ${sug.tono}`, cancelar: `Dejar ${n.tono}` })) { n.tono = sug.tono; $('f-tono').value = sug.tono; } else tonoRechazado = true;
       }
       // Grafía: A# y Bb suenan igual, pero en cada tono solo una está bien escrita. Se avisa antes de guardar y se corrige si aceptas.
       // Partes con tono propio, p. ej. "Coro (D)": cada una contra sus acordes. Aceptar cambia el (tono) de esa línea.
       const sp = !tonoRechazado && window.Analisis ? window.Analisis.sugerirTonosPartes(n) : [];
-      if (sp.length && confirm(`Estas partes tienen su propio tono y los acordes no encajan:\n\n${sp.map(x => `${x.nombre}: (${x.de}) → (${x.a})`).join('\n')}\n\nAceptar = cambiarlos. Cancelar = dejarlos así.`)) {
+      if (sp.length && await Dialogo.confirmar({ titulo: 'Tono de las partes', texto: `Estas partes tienen su propio tono y los acordes no encajan:\n\n${sp.map(x => `${x.nombre}: (${x.de}) → (${x.a})`).join('\n')}`, ok: 'Cambiarlos', cancelar: 'Dejarlos así' })) {
         let texto = $('f-partes').value;
         for (const x of sp) texto = texto.split('\n').map(l => { const i = l.indexOf(':'); return i > 0 && l.slice(0, i).replace(/\([^)]*\)\s*$/, '').trim() === x.nombre ? l.slice(0, i).replace(`(${x.de})`, `(${x.a})`) + l.slice(i) : l; }).join('\n');
         $('f-partes').value = texto; n.partes = textoAPartes(texto); mostrarRevision();
       }
       const gr = !tonoRechazado && window.Analisis && window.Analisis.revisarGrafias({ tono: n.tono, partesTexto: $('f-partes').value, letra: $('f-letra').value });
-      if (gr && gr.cambios.length && confirm(`En ${n.tono} estos acordes se escriben distinto:\n\n${gr.cambios.map(c => c.de + '  →  ' + c.a).join('\n')}\n\nAceptar = corregirlos. Cancelar = dejarlos así.`)) {
+      if (gr && gr.cambios.length && await Dialogo.confirmar({ titulo: `En ${n.tono} se escriben distinto`, texto: gr.cambios.map(c => c.de + '  →  ' + c.a).join('\n'), ok: 'Corregirlos', cancelar: 'Dejarlos así' })) {
         $('f-partes').value = gr.partesTexto; $('f-letra').value = gr.letra;
         n.partes = textoAPartes(gr.partesTexto); n.letra = gr.letra.trim(); mostrarRevision();
       }
       const repetida = lista().some(x => x.id !== c.id && norm(x.titulo) === norm(n.titulo) && norm(x.artista) === norm(n.artista));
-      if (repetida && !confirm('Ya existe una canción igual. ¿Guardarla de todos modos?')) return;
+      if (repetida && !(await Dialogo.confirmar({ titulo: 'Ya existe una canción igual', texto: '¿Guardarla de todos modos?', ok: 'Guardar', cancelar: 'Cancelar' }))) return;
       botonGuardar.disabled = true;
       $('f-msg').textContent = 'Guardando…';
       estado('Guardando…');
@@ -199,7 +199,7 @@
     };
     botonGuardar.onclick = guardarForm;
     const borrar = async () => {
-      if (!confirm(`¿Mandar "${c.titulo}" a la papelera? La puedes restaurar desde Ajustes.`)) return;
+      if (!(await Dialogo.confirmar({ titulo: `¿Mandar «${c.titulo}» a la papelera?`, texto: 'La puedes restaurar desde Ajustes.', ok: 'A la papelera', cancelar: 'Cancelar', peligro: true }))) return;
       const { ok, j } = await llamar({ accion: 'borrar', id: c.id });
       if (!ok) { $('f-msg').textContent = 'No se pudo: ' + (j.error || 'error'); return; }
       const k = lista().findIndex(x => x.id === c.id);
@@ -263,7 +263,7 @@
     // Antes de importar: se revisan tono y grafía de cada canción, igual que al guardar una a mano.
     if (window.Analisis) {
       const arreglos = d.canciones.map((c, i) => ({ i, ...window.Analisis.corregirCancion(c) })).filter(x => x.cambios.length);
-      if (arreglos.length && confirm(`${arreglos.length} de ${d.canciones.length} canciones parecen tener el tono o los sostenidos y bemoles mal escritos:\n\n${arreglos.slice(0, 8).map(x => `• ${d.canciones[x.i].titulo || 'Sin título'}: ${x.cambios.join('; ')}`).join('\n')}${arreglos.length > 8 ? `\n… y ${arreglos.length - 8} más` : ''}\n\nAceptar = corregirlas al importar. Cancelar = importarlas tal cual.`))
+      if (arreglos.length && await Dialogo.confirmar({ titulo: 'Corregir tono y sostenidos', texto: `${arreglos.length} de ${d.canciones.length} canciones parecen tener el tono o los sostenidos y bemoles mal escritos:\n\n${arreglos.slice(0, 8).map(x => `• ${d.canciones[x.i].titulo || 'Sin título'}: ${x.cambios.join('; ')}`).join('\n')}${arreglos.length > 8 ? `\n… y ${arreglos.length - 8} más` : ''}`, ok: 'Corregir al importar', cancelar: 'Importar tal cual' }))
         for (const x of arreglos) d.canciones[x.i] = x.cancion;
     }
     msg.textContent = 'Revisando la copia…';
@@ -272,7 +272,7 @@
     if (!sim.ok) { msg.textContent = 'No se pudo revisar: ' + (sim.j.error || 'error'); return; }
     const r = sim.j;
     if (!r.nuevas && !r.actualizadas) { msg.textContent = `No hay nada que importar: ${r.iguales} ya estaban iguales` + (r.omitidas ? `, ${r.omitidas} sin título o tono válido.` : '.'); return; }
-    if (!confirm(`La copia trae ${d.canciones.length} canciones.\n\nSe agregarán ${r.nuevas} nuevas y se actualizarán ${r.actualizadas}. ${r.iguales} ya están iguales.` + (r.omitidas ? ` ${r.omitidas} se omiten (sin título o tono válido).` : '') + '\n\nNo se borra ninguna canción. ¿Continuar?')) { msg.textContent = ''; return; }
+    if (!(await Dialogo.confirmar({ titulo: 'Importar copia', texto: `La copia trae ${d.canciones.length} canciones.\n\nSe agregarán ${r.nuevas} nuevas y se actualizarán ${r.actualizadas}. ${r.iguales} ya están iguales.` + (r.omitidas ? ` ${r.omitidas} se omiten (sin título o tono válido).` : '') + '\n\nNo se borra ninguna canción.', ok: 'Importar', cancelar: 'Cancelar' }))) { msg.textContent = ''; return; }
     msg.textContent = 'Importando…';
     const real = await llamar(base);
     if (!real.ok) { msg.textContent = 'No se importó: ' + (real.j.error || 'error'); return; }
@@ -287,8 +287,8 @@
     const filas = el('div', {}), acciones = el('p', {});
     const vaciar = async canciones => {
       const titulos = canciones.slice(0, 8).map(c => '• ' + c.titulo).join('\n') + (canciones.length > 8 ? '\n… y ' + (canciones.length - 8) + ' más' : '');
-      if (!confirm('¿Vaciar la papelera?\n\nSe quitan ' + canciones.length + ' canciones y ya no se podrán restaurar desde la app:\n' + titulos)) return;
-      if (!confirm('Última confirmación: esto no se puede deshacer desde la app. ¿Vaciar la papelera?')) return;
+      if (!(await Dialogo.confirmar({ titulo: '¿Vaciar la papelera?', texto: 'Se quitan ' + canciones.length + ' canciones y ya no se podrán restaurar desde la app:\n' + titulos, ok: 'Vaciar', cancelar: 'Cancelar', peligro: true }))) return;
+      if (!(await Dialogo.confirmar({ titulo: 'Última confirmación', texto: 'Esto no se puede deshacer desde la app.', ok: 'Vaciar ahora', cancelar: 'Cancelar', peligro: true }))) return;
       const r = await llamar({ accion: 'vaciarPapelera', confirmar: 'VACIAR-PAPELERA' });
       if (!r.ok) { msg.textContent = 'No se pudo vaciar: ' + (r.j.error || 'error'); return; }
       msg.textContent = '';

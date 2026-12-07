@@ -141,8 +141,8 @@
         el('button', { type: 'button', className: 'sv-ic', 'aria-label': 'Bajar en la lista', disabled: n === total - 1, onclick: () => { mover(s, r.i, 1); guardarTodo(); pintarEditor(s.id); } }, '↓'),
         quitarBtn));
   }
-  function borrar(s) {
-    if (!confirm('¿Eliminar «' + s.nombre + '»? Las canciones no se borran.')) return;
+  async function borrar(s) {
+    if (!(await Dialogo.confirmar({ titulo: '¿Eliminar «' + s.nombre + '»?', texto: 'Las canciones no se borran.', ok: 'Eliminar', cancelar: 'Cancelar', peligro: true }))) return;
     est.servicios = est.servicios.filter(x => x.id !== s.id); guardarTodo(); pintarLista();
   }
 
