@@ -6,7 +6,8 @@
   const MODOS = {
     mayor: { nombre: 'Mayor', grados: [0, 2, 4, 5, 7, 9, 11], familia: 'M' },
     menor: { nombre: 'Menor natural', grados: [0, 2, 3, 5, 7, 8, 10], familia: 'm' },
-    armonica: { nombre: 'Menor armónica', grados: [0, 2, 3, 5, 7, 8, 11], familia: 'm' }
+    armonica: { nombre: 'Menor armónica', grados: [0, 2, 3, 5, 7, 8, 11], familia: 'm' },
+    cromatica: { nombre: 'Cromática', grados: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], familia: 'M', cromatica: true }
   };
   const NOMBRES = {
     M: ['Do', 'Re♭', 'Re', 'Mi♭', 'Mi', 'Fa', 'Fa♯', 'Sol', 'La♭', 'La', 'Si♭', 'Si'],
@@ -31,9 +32,19 @@
   const esNegra = midi => NEGRAS.includes(((midi % 12) + 12) % 12);
   const nombre = (modo, pc) => NOMBRES[MODOS[modo].familia][pc];
 
+  /** Cromática: pulgar (1) en las teclas blancas y dedo 3 en las negras; entre dos blancas seguidas (Mi–Fa, Si–Do) van dos pulgares.
+   *  Se termina en el dedo 3 si la nota anterior fue pulgar. Sirve igual para las dos manos y desde cualquier nota. */
+  function cromatica(pc, mano, octavas) {
+    const n = octavas === 2 ? 2 : 1, base = (mano === 'd' ? 60 : 48) + pc;
+    const notas = Array.from({ length: 12 * n + 1 }, (_, i) => ({ midi: base + i, dedo: esNegra(base + i) ? 3 : 1 }));
+    const ult = notas[notas.length - 1], pen = notas[notas.length - 2];
+    if (ult.dedo === 1 && pen.dedo === 1) ult.dedo = 3;
+    return notas;
+  }
   /** Notas de la escala subiendo, con su dedo. mano: 'd' | 'i'. La derecha empieza en la octava 4 y la izquierda en la 3. */
   function escala(modo, pc, mano, octavas) {
     const M = MODOS[modo]; if (!M) return [];
+    if (M.cromatica) return cromatica(pc, mano, octavas);
     const par = (modo === 'armonica' && ARMONICA[pc]) || DEDOS[M.familia][pc];
     const patron = par[mano === 'd' ? 0 : 1].split('').map(Number);
     const n = octavas === 2 ? 2 : 1;
@@ -80,7 +91,7 @@
   let caja = null, volverFn = null, pref = { ...PREF0 }, paso = 0, reloj = null, vista = 'menu', reto = null;   // reto: null o { oculto }
 
   const tonos = () => { const h = pref.mano !== 'i' ? escala(pref.modo, pref.pc, 'd', pref.octavas) : [], l = pref.mano !== 'd' ? escala(pref.modo, pref.pc, 'i', pref.octavas) : []; return { d: h, i: l }; };
-  const largo = () => (pref.octavas === 2 ? 15 : 8);
+  const largo = () => (pref.modo === 'cromatica' ? 12 * pref.octavas + 1 : pref.octavas === 2 ? 15 : 8);
   const ruta = () => camino(largo(), pref.dir);
 
   /** Teclado SVG con el número de dedo sobre cada nota. Tiene el rango de las notas que se tocan. */
@@ -153,7 +164,8 @@
       el('div', { className: 'parte' }, el('h3', {}, 'Tonalidad'),
         el('div', { className: 'dg-tonos', rol: 'group', 'aria-label': 'Tonalidad' }, ...NOMBRES[MODOS[pref.modo].familia].map((t, pc) =>
           el('button', { type: 'button', 'data-pc': String(pc), 'aria-pressed': String(pref.pc === pc), onclick: () => cambiar({ pc }) }, t))),
-        seg('modo', [['mayor', 'Mayor'], ['menor', 'Menor'], ['armonica', 'Armónica']], 'Tipo de escala')),
+        seg('modo', [['mayor', 'Mayor'], ['menor', 'Menor'], ['armonica', 'Armónica'], ['cromatica', 'Cromática']], 'Tipo de escala'),
+        pref.modo === 'cromatica' ? el('p', { className: 'a' }, 'Cromática: pulgar en las teclas blancas, dedo 3 en las negras (y dos pulgares seguidos entre Mi–Fa y Si–Do).') : null),
       el('div', { className: 'parte' }, el('h3', {}, 'Mano y octavas'),
         seg('mano', [['d', 'Derecha'], ['i', 'Izquierda'], ['ambas', 'Ambas', pref.octavas === 2]], 'Mano'),
         seg('octavas', [[1, '1 octava'], [2, '2 octavas']], 'Octavas'),

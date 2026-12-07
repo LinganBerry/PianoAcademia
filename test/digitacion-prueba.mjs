@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 await import('../digitacion.js');
 const D = globalThis.Digitacion;
-const modos = Object.keys(D.MODOS);
+const modos = Object.keys(D.MODOS).filter(m => !D.MODOS[m].cromatica);   // la cromática tiene sus propias reglas (más abajo)
 
 test('hay dedos para las 12 tónicas mayores y las 12 menores, de 8 notas, del 1 al 5', () => {
   for (const f of ['M', 'm']) for (let pc = 0; pc < 12; pc++) {
@@ -77,7 +77,23 @@ test('reto al azar: siempre una escala y una mano que existen', () => {
   for (let i = 0; i < 200; i++) {
     const r = D.retoAzar();
     assert.ok(D.MODOS[r.modo]); assert.ok(Number.isInteger(r.pc) && r.pc >= 0 && r.pc < 12); assert.ok(r.mano === 'd' || r.mano === 'i');
-    assert.ok(D.escala(r.modo, r.pc, r.mano, 1).length === 8);
+    assert.ok(D.escala(r.modo, r.pc, r.mano, 1).length === (D.MODOS[r.modo].cromatica ? 13 : 8));
   }
   assert.deepEqual(D.retoAzar(() => 0), { modo: 'mayor', pc: 0, mano: 'd' });
+});
+
+test('cromática: pulgar en blancas, 3 en negras, dos pulgares entre Mi–Fa y Si–Do, de 13 (o 25) notas, sube de semitono en semitono', () => {
+  const dedos = (pc, mano, oct = 1) => D.escala('cromatica', pc, mano, oct).map(x => x.dedo).join('');
+  assert.equal(dedos(0, 'd'), '1313113131313');            // Do → Do: termina en 3
+  assert.equal(dedos(0, 'i'), '1313113131313');
+  assert.equal(D.escala('cromatica', 0, 'd', 2).length, 25);
+  for (const mano of ['d', 'i']) for (const oct of [1, 2]) for (let pc = 0; pc < 12; pc++) {
+    const n = D.escala('cromatica', pc, mano, oct);
+    assert.equal(n.length, 12 * oct + 1);
+    n.forEach((x, i) => {
+      assert.equal(x.midi, n[0].midi + i);
+      assert.ok(x.dedo === 1 || x.dedo === 3, `${pc} ${mano} paso ${i}`);
+      if (D.esNegra(x.midi)) assert.equal(x.dedo, 3);        // las negras nunca van con pulgar
+    });
+  }
 });

@@ -232,6 +232,24 @@
       const actual = NIVELES.find(x => x.n === nivel) || NIVELES[0];
       const ids = acumular ? NIVELES.filter(x => x.n <= actual.n).flatMap(x => x.reglas) : actual.reglas;
       const delNivel = ids.map(id => RULES.find(r => r.id === id));   // en el orden de los niveles: lo más simple primero
+      const escalaDe = new Set(MAJOR_STEPS.map(s => (key + s) % 12));
+      const croma = s => Chord.get(s).notes.map(n => Note.chroma(n));
+      const raiz = s => Note.chroma(Chord.get(s).tonic);
+      const dist = (a, b) => { const d = Math.abs(a - b) % 12; return Math.min(d, 12 - d); };
+      // Qué tan bien le queda una idea a este acorde en esta canción (0 a 7) y por qué: tonalidad, notas que conserva y hacia dónde empuja.
+      function ajuste(c, previo, siguiente, idea) {
+        const motivos = []; let p = 0;
+        const cr = idea.acordes.flatMap(croma), fuera = cr.filter(x => !escalaDe.has(x)).length;
+        if (fuera === 0) { p += 2; motivos.push('Se queda dentro del tono'); } else if (fuera === 1) { p += 1; motivos.push('Una sola nota fuera del tono'); } else motivos.push('Sale del tono (color)');
+        const comunes = croma(c.symbol).filter(x => cr.includes(x)).length;
+        if (comunes >= 2) { p += 2; motivos.push('Conserva ' + comunes + ' notas del acorde'); } else if (comunes === 1) p += 1;
+        if (siguiente) {
+          const d = dist(raiz(idea.acordes[idea.acordes.length - 1]), Note.chroma(siguiente.tonic));
+          if (d === 5) { p += 2; motivos.push('Resuelve hacia ' + siguiente.symbol); } else if (d <= 2) { p += 1; motivos.push('Se mueve poco hacia ' + siguiente.symbol); }
+        }
+        if (previo && dist(raiz(idea.acordes[0]), Note.chroma(previo.tonic)) <= 2) p += 1;
+        return { puntaje: p, motivos };
+      }
       return cs.map((c, i) => {
         if (!c) return [];
         const vistas = new Set([c.symbol]), out = [];
@@ -241,8 +259,14 @@
           const clave = r.chords.join(' ');
           if (vistas.has(clave)) continue;
           vistas.add(clave);
-          out.push({ id: rule.id, nivel: nivelDe(rule.id), regla: rule.name, acordes: r.chords, porque: r.why, notas: r.chords.map(s => Chord.get(s).notes) });
+          const idea = { id: rule.id, nivel: nivelDe(rule.id), regla: rule.name, acordes: r.chords, porque: r.why, notas: r.chords.map(s => Chord.get(s).notes) };
+          Object.assign(idea, ajuste(c, cs[i - 1] || null, cs[i + 1] || null, idea));
+          out.push(idea);
         }
+        // Las que mejor le quedan primero (a igual puntaje se conserva el orden de los niveles, lo más simple antes).
+        out.forEach((o, k) => { o.orden = k; });
+        out.sort((a, b) => b.puntaje - a.puntaje || a.orden - b.orden);
+        if (out.length > 1 && out[0].puntaje >= 4) out[0].mejor = true;
         return out;
       });
     }
@@ -350,7 +374,9 @@
       el('div', { className: 'rr-cab' },
         el('p', { className: 'rt-prog' }, o.acordes.join(' → ')),
         el('span', { className: 'rr-regla' }, o.regla + (suma ? ' · nivel ' + o.nivel : ''))),
+      o.mejor ? el('span', { className: 'rr-mejor' }, '★ Mejor ajuste aquí') : null,
       el('p', { className: 'rr-porque' }, o.porque),
+      o.motivos && o.motivos.length ? el('p', { className: 'rr-motivos' }, o.motivos.join(' · ')) : null,
       el('p', { className: 'rr-notas' }, o.acordes.map((s, k) => s + ' · ' + o.notas[k].join(' ')).join('   →   ')),
       el('div', { className: 'rr-acciones' },
         el('button', { type: 'button', className: 'rr-oir', onclick: () => oir(o) }, '▶ Oír'),
