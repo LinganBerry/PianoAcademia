@@ -1,6 +1,6 @@
-// Pantalla "Practicar": ejercicios de lectura de notas (pentagrama y teclado) con progreso sincronizado.
-// La lógica pura (preguntas, dibujo, estadísticas) está en notacion.js. Aquí: pantallas, teclado y sincronización.
-// El progreso se guarda en este dispositivo y, si entraste con tu contraseña, también en el servidor (/api/progreso).
+// Pantalla "Practicar": ejercicios de lectura de notas (pentagrama y teclado).
+// La lógica pura (preguntas, dibujo, estadísticas) está en notacion.js. Aquí: pantallas y teclado.
+// El progreso se guarda solo en este dispositivo (respaldo por archivo .json).
 (() => {
   'use strict';
   const N = window.Notacion;
@@ -17,7 +17,7 @@
 
   const CFG = { pausa: 650, minutos: 15 };                                     // ms antes de pasar sola a la siguiente tras un acierto
   const GUARDADO = 'repertorio-practica-v1', PREF = 'repertorio-practica-pref';
-  const { leer, guardar, leerPase: token, olvidarPase: olvidarToken, guardarPase: guardarToken, enviar } = window.RepertorioLocal;
+  const { leer, guardar } = window.RepertorioLocal;
   const nuevoId = () => { try { return crypto.randomUUID().replace(/-/g, '').slice(0, 16); } catch (e) { return Array.from({ length: 16 }, () => Math.floor(Math.random() * 16).toString(16)).join(''); } };
   const hoy = () => new Date().toLocaleDateString('en-CA');       // AAAA-MM-DD en tu zona horaria
 
@@ -34,64 +34,6 @@
   }
   const persistir = () => guardar(GUARDADO, { servidor: datos.servidor.slice(-500), pend: datos.pend.slice(-200), apartadas: datos.apartadas.slice(-50) });
   const todas = () => { const m = new Map(); for (const s of [...datos.servidor, ...datos.pend]) m.set(s.id, s); return [...m.values()]; };
-  let sync = { estado: datos.pend.length ? 'pendiente' : 'local', texto: '' };
-
-  async function llamar(accion, extra = {}) {
-    const { r, j } = await enviar('/api/progreso', { token: token(), accion, ...extra });
-    return { ok: r.ok, status: r.status, j };
-  }
-  // El servidor rechaza un lote entero (400 o 413) si una sesión no es válida. Se prueba de una en una: las buenas se guardan y las malas se apartan.
-  const loteRechazado = r => r.status === 400 || r.status === 413;
-  async function enviarUnaPorUna(lote) {
-    const hechas = [], malas = [];
-    for (const s of lote) {
-      const r = await llamar('sesiones', { sesiones: [s] });
-      if (r.ok) hechas.push(s);
-      else if (loteRechazado(r)) malas.push(s);
-      else return { hechas, malas, corte: r };   // 401, 5xx, etc.: se corta y lo demás sigue pendiente
-    }
-    return { hechas, malas, corte: null };
-  }
-  const quitarDePend = lista => { const ids = new Set(lista.map(s => s.id)); datos.pend = datos.pend.filter(s => !ids.has(s.id)); };
-  async function sincronizar() {
-    if (!token()) { sync = { estado: datos.pend.length ? 'pendiente' : 'local' }; return pintarEstado(); }
-    sync = { estado: 'sincronizando' }; pintarEstado();
-    let apartadasAhora = 0;
-    try {
-      while (datos.pend.length) {
-        const lote = datos.pend.slice(0, 20);
-        const r = await llamar('sesiones', { sesiones: lote });
-        if (r.status === 401) { olvidarToken(); sync = { estado: 'sin-pase' }; return pintarEstado(); }
-        if (r.ok) {
-          datos.servidor.push(...lote); quitarDePend(lote); persistir();
-        } else if (loteRechazado(r)) {
-          const u = lote.length === 1 ? { hechas: [], malas: lote, corte: null } : await enviarUnaPorUna(lote);
-          datos.servidor.push(...u.hechas); datos.apartadas.push(...u.malas); apartadasAhora += u.malas.length;
-          quitarDePend([...u.hechas, ...u.malas]); persistir();
-          if (u.corte) {
-            if (u.corte.status === 401) { olvidarToken(); sync = { estado: 'sin-pase' }; return pintarEstado(); }
-            sync = { estado: 'error', texto: u.corte.j.error || 'No se pudo guardar.' }; return pintarEstado();
-          }
-        } else { sync = { estado: 'error', texto: r.j.error || 'No se pudo guardar.' }; return pintarEstado(); }
-      }
-      const r = await llamar('leer');
-      if (r.status === 401) { olvidarToken(); sync = { estado: 'sin-pase' }; return pintarEstado(); }
-      const aviso = apartadasAhora ? (apartadasAhora === 1 ? '1 sesión no era válida y quedó apartada en este dispositivo.' : apartadasAhora + ' sesiones no eran válidas y quedaron apartadas en este dispositivo.') : '';
-      if (r.ok && Array.isArray(r.j.sesiones)) { datos.servidor = r.j.sesiones; persistir(); sync = { estado: 'ok', texto: aviso }; }
-      else sync = { estado: 'error', texto: r.j.error || 'No se pudo leer el progreso.' };
-    } catch (e) { sync = { estado: 'sin-red' }; }
-    pintarEstado();
-    if (!caja.hidden && pantalla === 'inicio') pintarInicio();
-    refrescarTimer('inicio', pintarInicio);        // "Sincronizar ahora" también trae lo practicado en TimerPiano
-  }
-  const TEXTO_ESTADO = {
-    local: 'Progreso solo en este dispositivo. Entra con tu contraseña para verlo en todos.',
-    pendiente: 'Hay sesiones sin sincronizar. Entra con tu contraseña para guardarlas.',
-    sincronizando: 'Sincronizando…', ok: 'Sincronizado con tus otros dispositivos.',
-    'sin-red': 'Sin conexión: se sincronizará cuando vuelva la señal.', 'sin-pase': 'Tu sesión venció. Entra de nuevo para sincronizar.', error: 'No se pudo sincronizar.'
-  };
-  const textoEstado = () => (TEXTO_ESTADO[sync.estado] || '') + (sync.texto ? ' ' + sync.texto : '');
-  const pintarEstado = () => { const n = $('pr-estado'); if (n) n.textContent = textoEstado(); };
 
   // --- pantalla ---
   const caja = el('div', { id: 'practica', hidden: true, tabIndex: -1, 'aria-modal': 'true', 'aria-label': 'Practicar' });
@@ -137,29 +79,9 @@
     const sinPracticarHoy = hoyN === 0 && hoyMinTimer === 0 && new Date().getHours() >= 12;
     // Repetición espaciada: lo que toca repasar hoy (fallado antes y ya cerca de olvidarse), lo más atrasado primero.
     const debiles = window.Repaso ? window.Repaso.pendientes(window.Repaso.calcular(lista, hoy()), { max: 3, filtro: k => /^(sol|fa|ia|id|ih|ac|as|af|an|eg):/.test(k) }) : [];
-    const pass = el('input', { type: 'password', autocomplete: 'current-password', placeholder: 'Contraseña', id: 'pr-pass', 'aria-label': 'Contraseña del editor' });
-    const rec = el('input', { type: 'checkbox', id: 'pr-rec' });
-    const msg = el('p', { className: 'aviso-e', id: 'pr-msg' });
-    const entrar = async () => {
-      if (!pass.value) { pass.focus(); return; }
-      msg.textContent = 'Entrando…';
-      try {
-        const { r, j } = await enviar('/api/entrar', { clave: pass.value });
-        if (!r.ok || !j.token) { msg.textContent = j.error || 'No se pudo entrar (error ' + r.status + ').'; pass.select(); return; }
-        guardarToken(j.token, rec.checked); pass.value = ''; await sincronizar(); pintarInicio();
-      } catch (e) { msg.textContent = e.tiempo ? 'Tardó demasiado. Revisa tu señal e intenta de nuevo.' : 'Sin conexión con el servidor.'; }
-    };
-    pass.addEventListener('keydown', e => { if (e.key === 'Enter') entrar(); });
-    const conPase = !!token();
     const estado = el('div', { className: 'parte', id: 'pr-diaria' },
       el('p', { className: 'pr-datos' }, el('b', {}, 'Hoy: '), hoyN + ' preguntas · ', hoyMinTimer + ' min · ', el('b', {}, 'Racha: '), racha + (racha === 1 ? ' día' : ' días'), sinPracticarHoy ? el('span', { className: 'aviso-a' }, ' · aún no practicas hoy') : null),
-      puntosSemana(lista),
-      el('div', { className: 'pr-sync' }, el('span', { className: 'a', id: 'pr-estado', 'aria-live': 'polite' }, textoEstado()),
-        conPase && el('span', { className: 'pr-sync-b' }, el('button', { type: 'button', title: 'Sincronizar ahora', onclick: sincronizar }, 'Sincronizar'), el('button', { type: 'button', title: 'Cerrar sesión', onclick: () => { olvidarToken(); sync = { estado: datos.pend.length ? 'pendiente' : 'local' }; pintarInicio(); } }, 'Salir'))),
-      !conPase && el('details', {}, el('summary', {}, 'Entrar para sincronizar'),
-        el('label', { className: 'campo' }, el('span', {}, 'Contraseña del editor'), pass),
-        el('label', { className: 'campo' }, rec, ' Recordar en este dispositivo (30 días)'),
-        el('p', {}, el('button', { type: 'button', className: 'primario', onclick: entrar }, 'Entrar')), msg));
+      puntosSemana(lista));
     const repaso = debiles.length ? el('div', { className: 'pr-repaso' }, el('b', {}, 'Repasar'),
       el('div', { className: 'chips' }, ...debiles.map(([item, i]) => el('span', { className: 'chip' }, el('b', {}, N.rotulo(item)), el('i', { className: 'rom' }, i.atraso > 0 ? 'hace ' + i.atraso + ' d' : 'hoy'))))) : null;
     const grupos = {};
@@ -197,7 +119,7 @@
     const diaria = el('div', { className: 'pr-diaria-acc' },
       el('p', { className: 'pr-botones' }, el('button', { type: 'button', className: 'primario', id: 'pr-diaria-ir', title: 'Mezcla de todos los temas. Sale más lo que menos dominas.', onclick: () => empezarDiaria() }, 'Sesión diaria · ' + CFG.minutos + ' min'), ' ',
         el('button', { type: 'button', id: 'pr-stats-ir', onclick: () => pintarEstadisticas() }, 'Estadísticas')));
-    estado.insertBefore(diaria, estado.querySelector('.pr-sync'));   // Hoy y Sesión diaria en una sola tarjeta
+    estado.append(diaria);   // Hoy y Sesión diaria en una sola tarjeta
     if (repaso) estado.append(repaso);
     caja.replaceChildren(barra(el('button', { type: 'button', title: 'Volver (Esc)', onclick: () => history.back() }, '← Volver'), 'Practicar'),
       el('div', { className: 'ccuerpo' }, el('section', { id: 'pr-hoy' }, estado),
@@ -273,19 +195,13 @@
     window.RepertorioAudio?.detener();
     window.Progresiones.abrir(caja, pintarInicio);
   }
-  // Tarjeta con el tiempo practicado que llegó desde TimerPiano (solo si ya llegó alguna sesión).
+  // Tarjeta con el tiempo practicado que llegó desde el temporizador (solo si ya llegó alguna sesión).
   function tiempoTimer() {
     const T = window.RepertorioTimer, r = T && T.resumenActual();
     if (!r || !r.registros) return null;
     return el('div', { className: 'parte', id: 'pr-timer-stats' }, el('h3', {}, 'Tiempo de práctica (temporizador)'),
       el('p', { className: 'pr-datos' }, el('b', {}, 'Hoy: '), T.minutos(r.hoy) + ' min · ', el('b', {}, '7 días: '), T.minutos(r.semana) + ' min · ', el('b', {}, 'Racha: '), r.racha + (r.racha === 1 ? ' día' : ' días')),
       el('div', { className: 'chips' }, ...T.AREAS.filter(a => r.areas[a] > 0).map(a => el('span', { className: 'chip' }, el('b', {}, T.NOMBRES[a]), el('i', { className: 'rom' }, T.minutos(r.areas[a]) + ' min')))));
-  }
-  // Pide a TimerPiano lo practicado (totales compartidos) y, si cambió y sigues en esa pantalla, la vuelve a pintar.
-  function refrescarTimer(pantallaEsperada, repintar) {
-    const T = window.RepertorioTimer;
-    if (!T || !T.refrescar) return;
-    T.refrescar().then(cambio => { if (cambio && !caja.hidden && pantalla === pantallaEsperada) repintar(); });
   }
   // --- estadísticas: tarjetas, barras de los últimos 7 días y una barra de acierto por tema ---
   const colorPct = p => (p == null ? 'var(--line)' : p >= 0.85 ? '#3f9b4a' : p >= 0.6 ? '#d9a400' : 'var(--peligro)');
@@ -310,7 +226,7 @@
   const diasHechos = () => { try { return window.RepertorioLocal.diasContados ? window.RepertorioLocal.diasContados() : {}; } catch (e) { return {}; } };   // si local.js es viejo, Practicar abre igual
   const diasTimer = () => { try { return window.RepertorioTimer.diasSemanaActual ? window.RepertorioTimer.diasSemanaActual() : {}; } catch (e) { return {}; } };   // últimos 7 días; si es viejo, Practicar abre igual
   const rachaTotal = lista => N.racha([...lista, ...Object.keys(diasHechos()).map(f => ({ f })), ...Object.entries(diasTimer()).filter(([, s]) => s > 0).map(([f]) => ({ f }))], hoy());
-  // Puntos de los últimos 7 días: relleno si ese día se practicó algo (notas, acordes/progresiones/escalas o TimerPiano).
+  // Puntos de los últimos 7 días: relleno si ese día se practicó algo (notas, acordes/progresiones/escalas o el temporizador).
   function puntosSemana(lista) {
     const porDia = {}; for (const s of lista) porDia[s.f] = (porDia[s.f] || 0) + s.n;
     const dh = diasHechos(), dt = diasTimer(), hoyF = hoy(), dias = [];
@@ -361,7 +277,6 @@
           datos.pend = Array.isArray(c.pend) ? c.pend.filter(esSesion) : datos.pend;
         }
         avisoCopia = res.puso.length ? `Importado: ${res.sesionesNuevas} sesiones nuevas y ${res.puso.length} conjuntos de datos actualizados.` : 'No había nada nuevo que sumar: ya lo tenías todo.';
-        if (res.sesionesNuevas && token()) sincronizar();
       }
     } catch (e) { avisoCopia = 'No se pudo leer ese archivo.'; }
     pintarEstadisticas();
@@ -384,7 +299,6 @@
     const sumaSemana = semana.reduce((x, d) => x + d.n, 0), seguidos = rachaTotal(lista);
     const filas = Object.entries(est.temas).map(([k, t]) => { const i = k.lastIndexOf(':'), tema = k.slice(0, i), nivel = Number(k.slice(i + 1)); return { tema, nivel, t }; })
       .filter(x => N.TEMAS[x.tema] && N.TEMAS[x.tema].niveles.some(v => v.id === x.nivel)).sort((a, b) => Object.keys(N.TEMAS).indexOf(a.tema) - Object.keys(N.TEMAS).indexOf(b.tema) || a.nivel - b.nivel);
-    refrescarTimer('estadisticas', pintarEstadisticas);
     caja.replaceChildren(barra(el('button', { type: 'button', title: 'Volver a Practicar', onclick: () => pintarInicio() }, '← Practicar'), 'Estadísticas'),
       el('div', { className: 'ccuerpo' },
         el('h2', { id: 'pr-stats', tabIndex: -1 }, total ? `${total} preguntas · ${pct(aciertos / total)}` : 'Aún no hay práctica'),
@@ -528,8 +442,7 @@
       ponerPend({ id: ids[k] || (ids[k] = nuevoId()), t: g.tema, l: g.nivel, f: hoy(), n: q.length, a, ms, q });
       total.a += a; total.n += q.length; total.ms += ms; total.grupos.push({ tema: g.tema, nivel: g.nivel, a, n: q.length });
     }
-    persistir(); sync = { estado: 'pendiente' };
-    if (!parcial && token()) sincronizar();
+    persistir();
     return total;
   }
   function guardarSesion(parcial) {
@@ -537,8 +450,7 @@
     if (ses.diaria) return guardarDiaria(parcial);
     const n = Math.min(100, ses.hechas.length), q = ses.hechas.slice(0, n);
     const s = { id: ses.idGuardado || (ses.idGuardado = nuevoId()), t: ses.tema, l: ses.nivel, f: hoy(), n, a: q.filter(h => h[1]).length, ms: Math.min(3600000, q.reduce((x, h) => x + h[2], 0)), q };
-    ponerPend(s); persistir(); sync = { estado: 'pendiente' };
-    if (!parcial && token()) sincronizar();
+    ponerPend(s); persistir();
     return s;
   }
   function terminar() {
@@ -557,8 +469,7 @@
         cfg.errores.length ? el('div', { className: 'parte' }, el('h3', {}, 'Fallos de esta sesión'), el('div', { className: 'chips' }, ...cfg.errores.map(e => el('span', { className: 'chip' }, el('b', {}, e.era), el('i', { className: 'rom' }, 'dijiste ' + e.dicho))))) : el('p', {}, 'Sin fallos. 👏'),
         repasar.length ? el('div', { className: 'parte' }, el('h3', {}, 'Para repasar'), el('div', { className: 'chips' }, ...repasar.map(([k, i]) => el('span', { className: 'chip' }, el('b', {}, N.rotulo(k)), el('i', { className: 'rom' }, pct(i.a / i.v)))))) : null,
         el('p', {}, el('button', { type: 'button', className: 'primario', id: 'pr-repetir', onclick: () => (cfg.diaria ? empezarDiaria() : empezar(cfg.tema, cfg.nivel, cfg.total)) }, cfg.diaria ? 'Otra sesión diaria' : 'Repetir'), ' ',
-          el('button', { type: 'button', onclick: () => { alMenu(); } }, 'Otro ejercicio')),
-        el('p', { className: 'a', id: 'pr-estado', 'aria-live': 'polite' }, textoEstado())));
+          el('button', { type: 'button', onclick: () => { alMenu(); } }, 'Otro ejercicio'))));
     $('pr-resultado').focus();
   }
 
@@ -593,8 +504,6 @@
     pantalla = 'inicio'; yInicio = 0;
     caja.hidden = false; document.body.classList.add('fija');
     pintarInicio(); caja.focus({ preventScroll: true }); caja.scrollTop = 0;
-    if (token()) sincronizar();
-    refrescarTimer('inicio', pintarInicio);
   }
   function cerrar() {
     window.RepertorioAudio?.detener();
@@ -622,8 +531,5 @@
     caja.focus({ preventScroll: true });
   });
   $('practica-btn').addEventListener('click', abrir);
-  window.addEventListener('online', () => { if (!ses && token() && datos.pend.length) sincronizar(); });   // no subir una sesión a medias: el servidor no admite repetir su id
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && !ses && token() && datos.pend.length) sincronizar(); });   // al volver a la app, lo pendiente sube enseguida
-  if (token() && datos.pend.length) sincronizar();                                                                                     // al abrir la app, lo que quedó a medias sube enseguida
-  window.RepertorioPractica = { CFG, datos, todas, sincronizar, empezar, responder: r => responder(r), estadoSesion: () => ses };
+  window.RepertorioPractica = { CFG, datos, todas, empezar, responder: r => responder(r), estadoSesion: () => ses };
 })();

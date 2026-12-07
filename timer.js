@@ -96,21 +96,6 @@
     for (let f = sumarDias(hoy, -6); f <= hoy; f = sumarDias(f, 1)) out[f] = total(dias[f] || [0, 0, 0, 0]);
     return out;
   };
-  // Pide los totales al servidor (solo si hay pase). Devuelve true si cambiaron (para volver a pintar). Sin señal o sin pase: no pasa nada.
-  api.refrescar = async () => {
-    const { leerPase, olvidarPase, enviar } = window.RepertorioLocal, pase = leerPase();
-    if (!pase) return false;
-    try {
-      const { r, j } = await enviar('/api/timer', { token: pase });
-      if (r.status === 401) { olvidarPase(); return false; }
-      const t = r.ok ? limpiarTotales(j) : null;
-      if (!t) return false;
-      const antes = JSON.stringify(leer(CLAVE_T));
-      guardar(CLAVE_T, t);
-      return antes !== JSON.stringify(t);
-    } catch { return false; }
-  };
-  api.abrir = plan => location.assign(enlace(plan));
   // Sesión terminada en el temporizador de esta misma app: [s, h, o, t] en segundos. Devuelve true si se guardó.
   const idNuevo = () => { try { return crypto.randomUUID().replace(/-/g, '').slice(0, 16); } catch (e) { return Array.from({ length: 16 }, () => Math.floor(Math.random() * 16).toString(16)).join(''); } };
   api.registrar = vector => {
@@ -119,23 +104,4 @@
     if (r.nuevo) guardar(CLAVE, r.est);
     return r.nuevo;
   };
-  function aviso(texto) {
-    const previo = document.getElementById('aviso-timer'); if (previo) previo.remove();
-    const p = document.createElement('p');
-    p.id = 'aviso-timer'; p.className = 'aviso-timer'; p.setAttribute('role', 'status'); p.textContent = texto;
-    p.addEventListener('click', () => p.remove());
-    document.body.append(p); setTimeout(() => p.remove(), 8000);
-  }
-  function importarSiHay() {
-    const h = location.hash;
-    if (!h.startsWith('#timer=')) return;
-    history.replaceState(history.state, '', location.pathname + location.search);          // así recargar no lo repite
-    const reg = leerHash(h);
-    if (!reg) return aviso('No pude leer lo que mandó TimerPiano. Ábrelo otra vez desde allí.');
-    const r = agregar(leer(CLAVE), reg);
-    if (r.nuevo) guardar(CLAVE, r.est);
-    aviso(r.nuevo ? `TimerPiano: se sumaron ${Math.max(1, minutos(total(reg.d)))} min a tu práctica.` : 'Esa práctica de TimerPiano ya estaba guardada.');
-  }
-  importarSiHay();
-  addEventListener('hashchange', importarSiHay);                // por si el enlace llega con la página ya abierta
 })(typeof window !== 'undefined' ? window : globalThis);

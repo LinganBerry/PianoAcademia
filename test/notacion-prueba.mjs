@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readFile, stat } from 'node:fs/promises';
-import { limpiarSesion } from '../lib/progreso.js';
+import { limpiarSesion } from './ayuda-sesion.mjs';
 
 const ctx = { console }; ctx.window = ctx; vm.createContext(ctx);
 vm.runInContext(await readFile(new URL('../notacion.js', import.meta.url), 'utf8'), ctx);

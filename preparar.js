@@ -4,12 +4,11 @@
 (function (raiz) {
   'use strict';
   const FUENTE = '/vendor/atril-notas.woff2';   // la usa estilos.css; no aparece en el DOM, por eso se nombra aquí
-  const API = '/api/canciones';
 
   // Rutas locales sin repetir y sin "?algo". `pagina` y `audio` vienen de la propia página (no hay una lista copiada a mano).
   function armarLista({ origen, pagina = [], audio = [] }) {
     const vistas = new Set();
-    for (const u of [...pagina, ...audio, FUENTE, API, '/']) {
+    for (const u of [...pagina, ...audio, FUENTE, '/']) {
       try { const x = new URL(u, origen + '/'); if (x.origin === origen) vistas.add(x.pathname); } catch (e) { /* url rara: se ignora */ }
     }
     return [...vistas];
@@ -36,7 +35,7 @@
     return { total: urls.length, guardados: urls.length - faltan.length, faltan };
   }
 
-  const api = { armarLista, ejecutar, FUENTE, API };
+  const api = { armarLista, ejecutar, FUENTE };
   raiz.Preparar = api;
   if (typeof document === 'undefined') return;
 

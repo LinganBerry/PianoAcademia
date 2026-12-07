@@ -23,26 +23,6 @@ test('leer/guardar: sin almacenamiento (bloqueado o lleno) no lanza error', () =
   globalThis.localStorage = real;
 });
 
-test('pase: solo en la pestaña (sessionStorage) o fijo (localStorage), y olvidar borra los dos', () => {
-  assert.equal(L.leerPase(), '');
-  L.guardarPase('p1', false); assert.equal(L.leerPase(), 'p1'); assert.equal(localStorage.getItem('repertorio-sesion-v3'), null);
-  L.guardarPase('p2', true); assert.equal(L.leerPase(), 'p2'); assert.equal(sessionStorage.getItem('repertorio-sesion-v3'), null, 'no queda uno viejo en la pestaña');
-  L.olvidarPase(); assert.equal(L.leerPase(), '');
-});
-
-test('enviar: devuelve la respuesta y su JSON; un cuerpo que no es JSON da {}', async () => {
-  globalThis.fetch = async (url, o) => { assert.equal(o.method, 'POST'); assert.equal(JSON.parse(o.body).a, 1); return new Response('no json', { status: 400 }); };
-  const { r, j } = await L.enviar('/api/x', { a: 1 });
-  assert.equal(r.status, 400); assert.deepEqual(j, {});
-});
-
-test('enviar: si la red no responde a tiempo, falla con e.tiempo = true; si no hay red, sin e.tiempo', async () => {
-  globalThis.fetch = (url, o) => new Promise((_, no) => o.signal.addEventListener('abort', () => no(new DOMException('abortado', 'AbortError'))));
-  await assert.rejects(L.enviar('/api/x', {}, 20), e => e.tiempo === true);
-  globalThis.fetch = async () => { throw new TypeError('sin red'); };
-  await assert.rejects(L.enviar('/api/x', {}, 20), e => e.tiempo === undefined);
-});
-
 test('conteo por día (Reconocer, Progresiones, Escalas): suma, guarda en su propia clave y descarta lo dañado', () => {
   localStorage.removeItem('repertorio-dia-v1');
   assert.deepEqual(L.diasContados(), {});

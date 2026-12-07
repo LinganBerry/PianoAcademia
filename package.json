@@ -1,19 +1,10 @@
 {
-  "name": "acordes-y-tonos",
+  "name": "pianoacademia",
   "private": true,
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "test": "node --import ./test/registrar.mjs test/probar.mjs && node test/comparar-prueba.mjs && node test/sw-prueba.mjs && node test/transponer-prueba.mjs && node test/metronomo-prueba.mjs && node test/repaso-prueba.mjs && node test/notacion-prueba.mjs && node test/lecciones-prueba.mjs && node test/retos-prueba.mjs && node test/ritmo-prueba.mjs && node test/digitacion-prueba.mjs && node test/servicios-prueba.mjs && node test/timer-prueba.mjs && node test/temporizador-prueba.mjs && node test/puente-prueba.mjs && node test/totales-prueba.mjs && node test/progresiones-prueba.mjs && node test/preparar-prueba.mjs && node test/rearmonizar-prueba.mjs && node test/hoja-prueba.mjs && node test/local-prueba.mjs && node test/romanos-prueba.mjs && node test/analisis-prueba.mjs",
-    "test:e2e": "node --import ./test/registrar.mjs test/e2e.mjs",
-    "test:escenarios": "node --import ./test/registrar.mjs test/escenarios.mjs",
-    "test:azar": "node --import ./test/registrar.mjs test/azar.mjs",
-    "test:capturas": "node test/capturas.mjs",
-    "capturas:docs": "node test/capturas.mjs --docs",
-    "test:todo": "npm test && npm run test:e2e && npm run test:escenarios && AZAR_PASOS=300 npm run test:azar",
+    "test": "node test/almacen-prueba.mjs && node test/comparar-prueba.mjs && node test/sw-prueba.mjs && node test/transponer-prueba.mjs && node test/metronomo-prueba.mjs && node test/repaso-prueba.mjs && node test/notacion-prueba.mjs && node test/lecciones-prueba.mjs && node test/retos-prueba.mjs && node test/ritmo-prueba.mjs && node test/digitacion-prueba.mjs && node test/servicios-prueba.mjs && node test/timer-prueba.mjs && node test/temporizador-prueba.mjs && node test/progresiones-prueba.mjs && node test/preparar-prueba.mjs && node test/rearmonizar-prueba.mjs && node test/hoja-prueba.mjs && node test/local-prueba.mjs && node test/romanos-prueba.mjs && node test/analisis-prueba.mjs",
     "contraste": "node scripts/contraste.mjs"
-  },
-  "dependencies": {
-    "@vercel/blob": "2.8.1"
   }
 }

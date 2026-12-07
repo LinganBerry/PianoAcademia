@@ -12,7 +12,7 @@
   // Mayores y menores con las dos grafías que se usan (G#m y Abm, D#m y Ebm...): antes faltaban G#m, D#m y A#m y se escogía otro tono por no encontrarlo.
   const TONOS = ['C', 'C#', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B']
     .concat(['Cm', 'C#m', 'Dbm', 'Dm', 'D#m', 'Ebm', 'Em', 'Fm', 'F#m', 'Gm', 'G#m', 'Abm', 'Am', 'A#m', 'Bbm', 'Bm']);
-  // Mismos límites que lib/limpiar.js (el servidor corta lo que pase de aquí; test/probar.mjs comprueba que coinciden).
+  // Mismos límites que almacen-local.js (test/probar.mjs comprueba que coinciden).
   const LIM = { titulo: 200, artista: 200, nota: 300, enlace: 300, partes: 30, nombre: 60, prog: 500, pista: 200, letra: 1500, letraCancion: 12000 };
   const lista = () => app.data.canciones;
   const nuevoId = () => {
@@ -21,8 +21,7 @@
   };
 
   // Sesión: el servidor cambia la contraseña por un pase que vence a los 30 días. La contraseña NO se guarda.
-  const { leerPase: leerSesion, olvidarPase: olvidarSesion, guardarPase: guardarSesion, enviar, leer, guardar } = window.RepertorioLocal;
-  let token = leerSesion();
+  const { leer, guardar } = window.RepertorioLocal, Almacen = window.AlmacenCanciones;
 
   // Partes: una por línea, "Nombre (tono): acordes // pista". Tono y pista son opcionales; | marca el compás.
   // La letra de una parte va debajo, una línea por renglón empezando con ">".
@@ -89,30 +88,13 @@
     $('estado').className = 'estado ' + tipo;
   };
 
-  // --- comunicación con el servidor ---
-  // Si no hay pase (o venció), pide la contraseña (encima de lo que tengas abierto) y repite la acción solo.
-  const MSG_TIEMPO = 'Tardó demasiado en responder. Revisa tu señal; si era una canción nueva, mira primero si ya se guardó antes de repetir.';
-  async function llamar(body) {
-    for (let intento = 0; intento < 2; intento++) {
-      if (!token && !(await pedirLogin(intento ? 'Tu sesión venció. Entra de nuevo.' : '', Boolean(abierta)))) break;
-      let r, j;
-      try {
-        ({ r, j } = await enviar('/api/canciones', { ...body, token }));
-      } catch (e) { return { ok: false, status: 0, j: { error: e.tiempo ? MSG_TIEMPO : 'Sin conexión con el servidor.' } }; }
-      if (r.status === 401) { token = ''; olvidarSesion(); continue; }
-      return { ok: r.ok, status: r.status, j };
-    }
-    return { ok: false, status: 401, j: { error: 'No se pudo entrar.' } };
-  }
+  // --- guardado en este dispositivo (almacen-local.js) ---
+  const llamar = async body => Almacen.aplicar(body);
   const exito = () => {
     estado('Guardado ✓');
     try { navigator.vibrate && navigator.vibrate([10, 25, 15]); } catch (e) { /* nada */ }
   };
-  const recargar = async () => {
-    // La lista pública se guarda unos segundos en el borde de Vercel: con un parámetro distinto se ve lo recién guardado.
-    const r = await fetch('/api/canciones?fresco=' + Date.now(), { cache: 'no-store' });
-    if (r.ok) app.data = await r.json();
-  };
+  const recargar = async () => { app.data = Almacen.publico(); };
 
   // --- pantallas completas (formulario, ajustes, entrada) ---
   let abierta = null, ultimoBoton = null;
@@ -144,44 +126,6 @@
   const salir = () => { location.href = location.pathname; };
   const sp = () => el('span', { className: 'sp' });
 
-  // Pide la contraseña. Devuelve una promesa: true cuando entraste.
-  let esperandoLogin = null;
-  function pedirLogin(aviso, apilada = false) {
-    if (esperandoLogin) return esperandoLogin;
-    esperandoLogin = new Promise(resolver => {
-      const msg = el('p', { className: 'aviso-e' }, aviso || '');
-      const pass = el('input', { type: 'password', autocomplete: 'current-password', placeholder: 'Contraseña' });
-      const fija = el('input', { type: 'checkbox' });
-      const boton = el('button', { type: 'button', className: 'primario' }, 'Entrar');
-      let capa;
-      const entrar = async () => {
-        if (!pass.value) { pass.focus(); return; }
-        boton.disabled = true;
-        msg.textContent = 'Entrando…';
-        try {
-          const { r, j } = await enviar('/api/entrar', { clave: pass.value });
-          if (!r.ok || !j.token) { msg.textContent = j.error || 'No se pudo entrar (error ' + r.status + ').'; boton.disabled = false; pass.select(); return; }
-          token = j.token;
-          guardarSesion(token, fija.checked);
-          if (apilada) capa.remove(); else cerrarCapa();
-          estado('Listo');
-          resolver(true);
-        } catch (err) {
-          msg.textContent = err.tiempo ? 'Tardó demasiado. Revisa tu señal e intenta de nuevo.' : 'Sin conexión con el servidor.';
-          boton.disabled = false;
-        }
-      };
-      boton.onclick = entrar;
-      capa = abrirCapa('Entrar al editor', [
-        el('label', { className: 'campo' }, el('span', {}, 'Contraseña'), pass),
-        el('label', { className: 'campo' }, fija, ' Recordar en este teléfono (30 días)'),
-        msg
-      ], [el('button', { type: 'button', onclick: salir }, 'Solo mirar'), sp(), boton], false, apilada);
-      pass.addEventListener('keydown', ev => { if (ev.key === 'Enter') entrar(); });
-      pass.focus();
-    }).finally(() => { esperandoLogin = null; });
-    return esperandoLogin;
-  }
 
   function mostrarRevision() {
     const { errores, avisos } = revisar($('f-partes').value);
@@ -243,7 +187,7 @@
       const { ok, j } = await llamar({ accion: 'guardar', cancion: { id, ...n } });
       if (!ok) {
         botonGuardar.disabled = false;
-        $('f-msg').textContent = 'No se guardó: ' + (j.error || 'error del servidor') + ' Tu texto sigue aquí; intenta de nuevo.';
+        $('f-msg').textContent = 'No se guardó: ' + (j.error || 'error') + ' Tu texto sigue aquí; intenta de nuevo.';
         estado('No se guardó', 'mal');
         return;
       }
@@ -257,7 +201,7 @@
     const borrar = async () => {
       if (!confirm(`¿Mandar "${c.titulo}" a la papelera? La puedes restaurar desde Ajustes.`)) return;
       const { ok, j } = await llamar({ accion: 'borrar', id: c.id });
-      if (!ok) { $('f-msg').textContent = 'No se pudo: ' + (j.error || 'error del servidor'); return; }
+      if (!ok) { $('f-msg').textContent = 'No se pudo: ' + (j.error || 'error'); return; }
       const k = lista().findIndex(x => x.id === c.id);
       if (k >= 0) lista().splice(k, 1);
       cerrarCapa();
@@ -325,13 +269,13 @@
     msg.textContent = 'Revisando la copia…';
     const base = { accion: 'importar', canciones: d.canciones, nombre: d.nombre, intro: d.intro };
     const sim = await llamar({ ...base, simular: true });
-    if (!sim.ok) { msg.textContent = 'No se pudo revisar: ' + (sim.j.error || 'error del servidor'); return; }
+    if (!sim.ok) { msg.textContent = 'No se pudo revisar: ' + (sim.j.error || 'error'); return; }
     const r = sim.j;
     if (!r.nuevas && !r.actualizadas) { msg.textContent = `No hay nada que importar: ${r.iguales} ya estaban iguales` + (r.omitidas ? `, ${r.omitidas} sin título o tono válido.` : '.'); return; }
     if (!confirm(`La copia trae ${d.canciones.length} canciones.\n\nSe agregarán ${r.nuevas} nuevas y se actualizarán ${r.actualizadas}. ${r.iguales} ya están iguales.` + (r.omitidas ? ` ${r.omitidas} se omiten (sin título o tono válido).` : '') + '\n\nNo se borra ninguna canción. ¿Continuar?')) { msg.textContent = ''; return; }
     msg.textContent = 'Importando…';
     const real = await llamar(base);
-    if (!real.ok) { msg.textContent = 'No se importó: ' + (real.j.error || 'error del servidor'); return; }
+    if (!real.ok) { msg.textContent = 'No se importó: ' + (real.j.error || 'error'); return; }
     await recargar();
     cerrarCapa();
     exito();
@@ -346,7 +290,7 @@
       if (!confirm('¿Vaciar la papelera?\n\nSe quitan ' + canciones.length + ' canciones y ya no se podrán restaurar desde la app:\n' + titulos)) return;
       if (!confirm('Última confirmación: esto no se puede deshacer desde la app. ¿Vaciar la papelera?')) return;
       const r = await llamar({ accion: 'vaciarPapelera', confirmar: 'VACIAR-PAPELERA' });
-      if (!r.ok) { msg.textContent = 'No se pudo vaciar: ' + (r.j.error || 'error del servidor'); return; }
+      if (!r.ok) { msg.textContent = 'No se pudo vaciar: ' + (r.j.error || 'error'); return; }
       msg.textContent = '';
       pintar([]);
       exito();
@@ -355,21 +299,17 @@
       el('b', {}, c.titulo), c.artista ? ' · ' + c.artista + ' ' : ' ',
       el('button', { type: 'button', onclick: async () => {
         const r = await llamar({ accion: 'restaurar', id: c.id });
-        if (!r.ok) { msg.textContent = 'No se pudo restaurar: ' + (r.j.error || 'error del servidor'); return; }
+        if (!r.ok) { msg.textContent = 'No se pudo restaurar: ' + (r.j.error || 'error'); return; }
         lista().push(r.j.cancion);
         app.render();
         pintar(canciones.filter(x => x.id !== c.id));
         exito();
       } }, 'Restaurar'))) : [el('p', { className: 'pista-ayuda' }, 'La papelera está vacía.')])); };
     pintar(ok ? j.canciones : []);
-    if (!ok) msg.textContent = 'No se pudo leer la papelera: ' + (j.error || 'error del servidor');
-    abrirCapa('Papelera', [el('p', { className: 'pista-ayuda' }, 'Las canciones que mandas a la papelera siguen guardadas en el servidor. Aquí las restauras o la vacías (las copias diarias del servidor no se tocan).'), filas, acciones, msg]);
+    if (!ok) msg.textContent = 'No se pudo leer la papelera: ' + (j.error || 'error');
+    abrirCapa('Papelera', [el('p', { className: 'pista-ayuda' }, 'Las canciones que mandas a la papelera siguen guardadas en este dispositivo. Aquí las restauras o la vacías.'), filas, acciones, msg]);
   }
 
-  function cerrarSesion() {
-    olvidarSesion();
-    salir();
-  }
 
   function abrirAjustes() {
     const msg = el('p', { className: 'aviso-e' });
@@ -379,7 +319,7 @@
         const antes = app.data[k] || '';
         app.data[k] = ev.target.value.trim();
         const { ok, j } = await llamar({ accion: 'ajustes', nombre: app.data.nombre || '', intro: app.data.intro || '' });
-        if (!ok) { app.data[k] = antes; ev.target.value = antes; msg.textContent = 'No se guardó: ' + (j.error || 'error del servidor'); return; }
+        if (!ok) { app.data[k] = antes; ev.target.value = antes; msg.textContent = 'No se guardó: ' + (j.error || 'error'); return; }
         msg.textContent = '';
         app.render();
         exito();
@@ -394,10 +334,8 @@
         el('p', { className: 'pista-ayuda' }, 'Importar suma y actualiza canciones; nunca quita ninguna.')),
       el('div', { className: 'grupo' }, el('h3', {}, 'Papelera'),
         el('p', {}, el('button', { type: 'button', onclick: abrirPapelera }, 'Ver papelera'))),
-      el('div', { className: 'grupo' }, el('h3', {}, 'Sesión'),
-        el('p', { className: 'pista-ayuda' }, 'Volver a la página: sales del editor y sigues con tu sesión. Cerrar sesión: la próxima vez te pedirá la contraseña.'),
-        el('p', {}, el('button', { type: 'button', onclick: salir }, 'Volver a la página'), ' ',
-          el('button', { type: 'button', onclick: cerrarSesion }, 'Cerrar sesión'))),
+      el('div', { className: 'grupo' }, el('h3', {}, 'Salir'),
+        el('p', {}, el('button', { type: 'button', onclick: salir }, 'Volver a la página'))),
       msg
     ]);
   }
@@ -412,5 +350,4 @@
   app.acciones = i => el('div', { className: 'fila-acciones' }, el('button', { type: 'button', onclick: () => abrirForm(i) }, 'Editar'));
 
   app.render();
-  if (!token) pedirLogin('');
 })();

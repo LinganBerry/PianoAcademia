@@ -4,10 +4,9 @@
 // La copia de la página (BASE) es UN PAQUETE: se baja completo o no se guarda, y se renueva completo (no archivo por archivo),
 // así sin internet nunca se mezcla HTML de una versión con JS de otra. Cambia CACHE solo si cambia esta estrategia o la lista de archivos.
 // La primera visita debe ser con internet. No toca el editor ni los POST (guardar / entrar).
-const CACHE = 'acordes-v36';
+const CACHE = 'acordes-v37';
 // Tone.js, Tonal y las muestras del piano NO se precargan: se guardan la primera vez que abres Teoría (con internet).
-const BASE = ['/', '/index.html', '/estilos.css', '/icono.svg', '/app.js', '/hoja.js', '/transponer.js', '/metronomo.js', '/romanos.js', '/analisis.js', '/local.js', '/canciones.js', '/editor.js', '/teoria.js', '/notacion.js', '/lecciones.js', '/repaso.js', '/practicar.js', '/retos.js', '/ritmo.js', '/digitacion.js', '/servicios.js', '/timer.js', '/temporizador.js', '/progresiones.js', '/rearmonizar.js', '/preparar.js', '/manifest.webmanifest', '/icono-192.png'];
-const API = '/api/canciones';
+const BASE = ['/', '/index.html', '/estilos.css', '/icono.svg', '/app.js', '/hoja.js', '/transponer.js', '/metronomo.js', '/romanos.js', '/analisis.js', '/local.js', '/canciones.js', '/almacen-local.js', '/editor.js', '/teoria.js', '/notacion.js', '/lecciones.js', '/repaso.js', '/practicar.js', '/retos.js', '/ritmo.js', '/digitacion.js', '/servicios.js', '/timer.js', '/temporizador.js', '/progresiones.js', '/rearmonizar.js', '/preparar.js', '/manifest.webmanifest', '/icono-192.png'];
 const ESPERA_MS = 4000;          // si la red tarda más, se muestra la copia guardada
 const ESPERA_FRESCA_MS = 12000;  // archivos de una página que ya salió de la red: se espera más para no mezclar versiones
 const PAQUETE = [...BASE];
@@ -58,7 +57,6 @@ self.addEventListener('install', e => {
     const c = await caches.open(CACHE);
     // Si el paquete no baja completo, la instalación falla y sigue la versión anterior (con su copia completa); se reintenta luego.
     if (!(await armarPaquete())) throw new Error('paquete incompleto');
-    await c.add(new Request(API, { cache: 'reload' })).catch(() => { /* se guarda luego */ });
     await self.skipWaiting();
   })());
 });
@@ -76,7 +74,7 @@ const marcada = g => {
   return new Response(g.body, { status: g.status, statusText: g.statusText, headers: h });
 };
 
-const guardable = url => url.origin === location.origin && (!url.pathname.startsWith('/api/') || (url.pathname === API && !url.search));
+const guardable = url => url.origin === location.origin;
 
 // De dónde salió cada página abierta ('red' o 'copia'), mientras el service worker sigue vivo: sus archivos salen de la misma fuente.
 const fuentes = new Map();

@@ -41,21 +41,21 @@ const redOk = { fetch: async r => new Response(new URL(r.url).pathname.startsWit
 test('instalación: guarda la página y los datos, pero NO precarga Tone.js, Tonal ni el piano', async () => {
   const e = entorno(redOk); await e.instalar();
   const guardado = [...e.almacenes.get(CACHE).keys()];
-  for (const u of ['/', '/index.html', '/estilos.css', '/app.js', '/teoria.js', '/notacion.js', '/lecciones.js', '/practicar.js', '/editor.js', '/canciones.js', '/local.js', '/romanos.js', '/analisis.js', '/manifest.webmanifest', '/icono-192.png', '/api/canciones']) assert.ok(guardado.includes(u), 'falta ' + u);
+  for (const u of ['/', '/index.html', '/estilos.css', '/app.js', '/teoria.js', '/notacion.js', '/lecciones.js', '/practicar.js', '/editor.js', '/canciones.js', '/almacen-local.js', '/local.js', '/romanos.js', '/analisis.js', '/manifest.webmanifest', '/icono-192.png']) assert.ok(guardado.includes(u), 'falta ' + u);
   assert.ok(!guardado.some(u => u.startsWith('/vendor/')), 'no debe precargar /vendor/: ' + guardado.filter(u => u.startsWith('/vendor/')));
 });
 
 test('con internet: devuelve lo más nuevo y NO lo marca como copia', async () => {
   const e = entorno(redOk); await e.instalar();
-  const r = await (await e.pedir(pedido('/api/canciones'))).resp;
+  const r = await (await e.pedir(pedido('/app.js'))).resp;
   assert.equal(r.status, 200); assert.equal(r.headers.get('X-Copia'), null);
 });
 
 test('sin internet: devuelve la copia guardada marcada con X-Copia: 1', async () => {
   const red = { fetch: redOk.fetch }; const e = entorno(red); await e.instalar();
   red.fetch = async () => { throw new TypeError('sin red'); };
-  const api = await (await e.pedir(pedido('/api/canciones'))).resp;
-  assert.equal(api.headers.get('X-Copia'), '1'); assert.deepEqual(await api.json(), { canciones: [] });
+  const api = await (await e.pedir(pedido('/app.js'))).resp;
+  assert.equal(api.headers.get('X-Copia'), '1'); assert.equal(await api.text(), 'ok:/app.js');
   const nav = await (await e.pedir({ url: ORIGEN + '/?editar', method: 'GET', mode: 'navigate' })).resp;   // Node no permite crear Request con mode 'navigate'
   assert.equal(nav.headers.get('X-Copia'), '1'); assert.equal(await nav.text(), 'ok:/', 'cualquier /?algo usa la página guardada');
 });
@@ -63,15 +63,13 @@ test('sin internet: devuelve la copia guardada marcada con X-Copia: 1', async ()
 test('red muy lenta (pasa el tiempo de espera): usa la copia guardada', async () => {
   const red = { fetch: redOk.fetch }; const e = entorno(red); await e.instalar();
   red.fetch = () => new Promise(() => {});                      // nunca responde
-  const r = await (await e.pedir(pedido('/api/canciones'))).resp;
+  const r = await (await e.pedir(pedido('/app.js'))).resp;
   assert.equal(r.headers.get('X-Copia'), '1');
 });
 
-test('los POST (guardar, entrar) y otras rutas /api/ no se tocan', async () => {
+test('los POST no se tocan', async () => {
   const e = entorno(redOk); await e.instalar();
-  assert.equal((await e.pedir(pedido('/api/canciones', { method: 'POST', body: '{}' }))).resp, undefined);
-  assert.equal((await e.pedir(pedido('/api/entrar', { method: 'POST', body: '{}' }))).resp, undefined);
-  assert.equal((await e.pedir(pedido('/api/canciones?x=1'))).resp, undefined);
+  assert.equal((await e.pedir(pedido('/app.js', { method: 'POST', body: '{}' }))).resp, undefined);
 });
 
 test('los archivos de teoría se guardan la primera vez que se piden y luego sirven sin red', async () => {
@@ -143,7 +141,7 @@ test('paquete: con internet se renueva completo, como mucho una vez por hora', a
   const red = { fetch: async r => { pedidos++; return redOk.fetch(r); } };
   const e = entorno(red); await e.instalar();
   const alInstalar = pedidos;
-  assert.equal(alInstalar, paquete(e).length + 1, 'instalación: el paquete entero + los datos');
+  assert.equal(alInstalar, paquete(e).length, 'instalación: el paquete entero');
   let ev = await e.pedir(nav(), { resultingClientId: 'a' }); await ev.resp; await ev.espera;
   assert.equal(pedidos, alInstalar + 1, 'recién renovado: solo la página, sin bajar el paquete otra vez');
   marcaEn(e, 0, true);                                                       // hace más de una hora
@@ -163,14 +161,15 @@ test('paquete: una renovación que falla a medias no toca la copia anterior', as
   assert.equal(JSON.parse(await copia.get('/__paquete').clone().text()).ok, false, 'queda anotado el fallo (se reintenta a los 10 min)');
 });
 
-test('red lenta: lo que sigue en camino se guarda al llegar (datos), para la próxima vez', async () => {
+test('red lenta: lo que sigue en camino se guarda al llegar, para la próxima vez', async () => {
   const red = { fetch: redOk.fetch }; const e = entorno(red); await e.instalar();
-  red.fetch = () => new Promise(res => setTimeout(() => res(new Response(JSON.stringify({ canciones: ['nueva'] }), { status: 200 })), 80));
-  const ev = await e.pedir(pedido('/api/canciones'));
+  await (await e.pedir(pedido('/vendor/Tone.js'))).resp;   // primera vez con internet: queda guardado
+  red.fetch = () => new Promise(res => setTimeout(() => res(new Response('nuevo', { status: 200 })), 80));
+  const ev = await e.pedir(pedido('/vendor/Tone.js'));
   const r = await ev.resp;
   assert.equal(r.headers.get('X-Copia'), '1', 'esta vez sale la copia');
   await ev.espera;
   red.fetch = async () => { throw new TypeError('sin red'); };
-  const luego = await (await e.pedir(pedido('/api/canciones'))).resp;
-  assert.deepEqual(await luego.json(), { canciones: ['nueva'] });
+  const luego = await (await e.pedir(pedido('/vendor/Tone.js'))).resp;
+  assert.equal(await luego.text(), 'nuevo');
 });

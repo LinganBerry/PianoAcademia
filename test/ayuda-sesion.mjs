@@ -1,4 +1,4 @@
-// Validación de las sesiones de práctica. Una sesión: { id, t: tema, l: nivel, f: 'AAAA-MM-DD', n, a, ms, q: [[item, 1|0, ms], ...] }
+// Ayuda de pruebas: valida la forma de una sesión de Practicar (la usan las pruebas de notacion.js).
 export const MAX_SESIONES = 500;     // se conservan las más recientes
 export const MAX_PREGUNTAS = 100;
 const ID = /^[a-z0-9]{8,24}$/, TEMA = /^[a-z0-9-]{1,30}$/, FECHA = /^\d{4}-\d{2}-\d{2}$/, ITEM = /^[A-Za-z0-9#/_.:-]{1,24}$/;

@@ -556,7 +556,7 @@
     }
   };
 
-  // Datos en el servidor (/api/canciones); si no responde, la copia incluida (canciones.js).
+  // Datos en este dispositivo (almacen-local.js); la primera vez, la copia incluida (canciones.js).
   let copia = false, editorCargado = false;
   const avisoRed = () => {
     const a = $('sin-red');
@@ -565,12 +565,7 @@
   };
   async function cargar(inicial = true) {
     if (inicial) $('cuenta').textContent = '…';
-    let d = window.REPERTORIO, deCopia = false;
-    try {
-      const r = await fetch('/api/canciones', { cache: 'no-store' });
-      if (r.ok) { d = await r.json(); deCopia = r.headers.get('X-Copia') === '1'; }
-    } catch (e) { deCopia = true; /* sin red: se usa la copia guardada o la del sitio */ }
-    if (!inicial && deCopia) return;               // reintento que sigue sin red: no se toca nada
+    const d = window.AlmacenCanciones.publico(), deCopia = false;
     data = normalizar(d);
     copia = deCopia;
     if (actual) { const nueva = data.canciones.find(c => c.id && c.id === actual.id); if (nueva) actual = ultima = nueva; }

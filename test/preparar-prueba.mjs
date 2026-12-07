@@ -16,8 +16,8 @@ test('armarLista: solo archivos propios, sin repetidos ni "?algo", y siempre inc
     pagina: ['estilos.css', '/app.js?v=3', 'https://otro.com/x.js', '/app.js', 'manifest.webmanifest', 'http://[malo'],
     audio: ['/vendor/Tone.js', '/vendor/piano/A0.mp3', '/vendor/Tone.js']
   }));
-  assert.deepEqual(l.sort(), ['/', '/api/canciones', '/app.js', '/estilos.css', '/manifest.webmanifest', '/vendor/Tone.js', '/vendor/atril-notas.woff2', '/vendor/piano/A0.mp3'].sort());
-  assert.deepEqual(J(P.armarLista({ origen })).sort(), ['/', '/api/canciones', '/vendor/atril-notas.woff2'].sort());
+  assert.deepEqual(l.sort(), ['/', '/app.js', '/estilos.css', '/manifest.webmanifest', '/vendor/Tone.js', '/vendor/atril-notas.woff2', '/vendor/piano/A0.mp3'].sort());
+  assert.deepEqual(J(P.armarLista({ origen })).sort(), ['/', '/vendor/atril-notas.woff2'].sort());
 });
 
 test('ejecutar: todo bien → todo guardado; avisa el avance y nunca pasa del límite en paralelo', async () => {

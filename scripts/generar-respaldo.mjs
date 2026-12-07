@@ -3,7 +3,8 @@
 // Usa la copia que baja el editor ("Descargar copia"). Las canciones en papelera no se incluyen.
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { limpiarCancion, idValido, texto } from '../lib/limpiar.js';
+import '../almacen-local.js';
+const { limpiarCancion, idValido, texto } = globalThis.AlmacenCanciones;
 
 export function construir(copia) {
   const canciones = (Array.isArray(copia?.canciones) ? copia.canciones : [])
