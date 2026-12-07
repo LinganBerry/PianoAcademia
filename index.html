@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="es" data-tema="papel">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>EarPiano</title>
+<meta name="description" content="Repertorio personal de canciones con acordes, tonos y partes, y una sección de teoría musical.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#07051a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="EarPiano">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_DO">
+<meta property="og:site_name" content="EarPiano">
+<meta property="og:title" content="EarPiano">
+<meta property="og:description" content="Repertorio de canciones con acordes, tonos y partes.">
+<meta property="og:url" content="https://zaenlly.vercel.app/">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icono-180.png">
+<link rel="icon" type="image/svg+xml" href="icono.svg">
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<svg class="defs-svg" width="0" height="0" aria-hidden="true" focusable="false"><defs>
+<linearGradient id="g-blanca" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffefb"/><stop offset=".85" stop-color="#f1ecdf"/><stop offset="1" stop-color="#d9d2c0"/></linearGradient>
+<linearGradient id="g-negra" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4a54"/><stop offset=".12" stop-color="#2a2a32"/><stop offset=".9" stop-color="#0b0b10"/><stop offset="1" stop-color="#26262e"/></linearGradient>
+<linearGradient id="g-activa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7aa2ff"/><stop offset="1" stop-color="#2b59c3"/></linearGradient>
+<linearGradient id="g-raiz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a78"/><stop offset="1" stop-color="#b8432f"/></linearGradient>
+</defs></svg>
+<a class="saltar" href="#q">Ir al buscador</a>
+<div id="app">
+  <header>
+    <div class="marca"><img class="logo" src="icono.svg" alt="" width="46" height="46"><h1 id="titulo">EarPiano</h1></div>
+    <div class="acciones"><a id="enlace-editor" class="enlace" href="?editar" aria-label="Abrir el editor" title="Editor"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a><button id="tema" type="button"></button></div>
+  </header>
+  <div id="franja" aria-hidden="true"></div>
+  <p id="intro"></p>
+  <div id="editor"></div>
+  <div id="barra">
+    <div class="busca"><input id="q" type="search" placeholder="Buscar canción o artista" aria-label="Buscar canción o artista" autocomplete="off" enterkeyhint="search" title="Atajo: tecla /"><span id="cuenta" class="badge" aria-live="polite"></span></div>
+    <div id="pastillas" class="pastillas" role="group" aria-label="Filtrar por tono"></div>
+  </div>
+  <p id="sin-red" class="aviso-red" role="status" hidden></p>
+  <main id="lista"></main>
+  <hr>
+  <p id="pie"></p>
+  <nav id="nav" aria-label="Secciones">
+    <button id="nav-canciones" type="button" aria-current="page"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span>Canciones</span></button>
+    <button id="servicios-btn" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Servicios</span></button>
+    <button id="teoria-btn" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/></svg><span>Teoría</span></button>
+    <button id="practica-btn" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 12l3 3 5-6"/></svg><span>Practicar</span></button>
+  </nav>
+</div>
+<div id="cancion" role="dialog" aria-modal="true" aria-label="Canción" tabindex="-1" hidden></div>
+<noscript><p>EarPiano necesita JavaScript para mostrar el repertorio.</p></noscript>
+
+<script src="local.js"></script>
+<script src="canciones.js"></script>
+<script src="hoja.js"></script>
+<script src="transponer.js"></script>
+<script src="metronomo.js"></script>
+<script src="romanos.js"></script>
+<script src="analisis.js"></script>
+<script src="app.js"></script>
+<script src="teoria.js"></script>
+<script src="servicios.js"></script>
+<script src="notacion.js"></script>
+<script src="lecciones.js"></script>
+<script src="retos.js"></script>
+<script src="timer.js"></script>
+<script src="temporizador.js"></script>
+<script src="progresiones.js"></script>
+<script src="rearmonizar.js"></script>
+<script src="preparar.js"></script>
+<script src="repaso.js"></script>
+<script src="ritmo.js"></script>
+<script src="digitacion.js"></script>
+<script src="practicar.js"></script>
+</body>
+</html>
