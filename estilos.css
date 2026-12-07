@@ -1081,3 +1081,10 @@ details.rel[open] { padding-bottom: .6rem; }
 .tp-area { margin: 1.2rem 0 .2rem; }
 .tp-reloj { font: 700 4.5rem/1.1 var(--sans); font-variant-numeric: tabular-nums; margin: .6rem 0; }
 .tp-sesion progress { width: min(90%, 24rem); height: .6rem; }
+
+/* Arreglos: acordes que se salían del borde en Rearmonizar y barra de abajo que parpadeaba al bajar rápido */
+.rr-acordes { max-width: 100%; }
+.rr-comp { display: inline-flex; flex-wrap: wrap; max-width: 100%; min-width: 0; }
+.rr-acorde { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+#nav { transform: translateZ(0); -webkit-backface-visibility: hidden; backface-visibility: hidden; will-change: transform; contain: layout paint; }
+html, body { overscroll-behavior-y: none; }
