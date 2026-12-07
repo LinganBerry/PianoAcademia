@@ -1072,15 +1072,29 @@ details.rel[open] { padding-bottom: .6rem; }
 #teoria .teo-inv .chips { margin-top: .25rem; }
 
 
-/* Temporizador */
+/* Temporizador (mismo vidrio que el resto: tarjetas, pastillas y botón primario con brillo) */
 .tp-fila { cursor: default; }
-.tp-ctrl { display: inline-flex; align-items: center; gap: .5rem; }
-.tp-ctrl button { min-width: var(--toque, 44px); min-height: var(--toque, 44px); font-size: 1.2rem; }
-.tp-min { min-width: 4.2rem; text-align: center; font-variant-numeric: tabular-nums; }
-.tp-sesion { text-align: center; }
-.tp-area { margin: 1.2rem 0 .2rem; }
-.tp-reloj { font: 700 4.5rem/1.1 var(--sans); font-variant-numeric: tabular-nums; margin: .6rem 0; }
-.tp-sesion progress { width: min(90%, 24rem); height: .6rem; }
+.tp-ctrl { display: inline-flex; align-items: center; gap: .35rem; }
+.tp-ctrl button { min-width: var(--toque, 44px); min-height: var(--toque, 44px); padding: 0; font-size: 1.3rem; line-height: 1; border-radius: 999px; }
+.tp-min { min-width: 4.4rem; text-align: center; font-variant-numeric: tabular-nums; font-size: 1.05rem; }
+.pr-datos#tp-total { margin: .9rem 0 .2rem; font-size: 1.15rem; text-align: center; }
+#practica #tp-empezar { min-height: 52px; min-width: 12rem; font-size: 1.1rem; border-radius: 999px; }
+.tp-sesion { text-align: center; display: flex; flex-direction: column; align-items: center; gap: .3rem; }
+.tp-area { margin: 1rem 0 0; font-size: 1.7rem; }
+.tp-aro-caja { position: relative; width: min(74vw, 17rem); aspect-ratio: 1; margin: .8rem 0 .4rem; }
+.tp-svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.tp-svg circle { fill: none; stroke-width: 7; }
+.tp-aro-bg { stroke: color-mix(in srgb, var(--ink) 12%, transparent); }
+.tp-aro-fg { stroke: var(--accent); stroke-linecap: round; stroke-dasharray: 100; transition: stroke-dashoffset .3s linear; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 55%, transparent)); }
+.tp-reloj { position: absolute; inset: 0; display: grid; place-items: center; font: 700 clamp(2.6rem, 17vw, 3.8rem)/1 var(--sans); font-variant-numeric: tabular-nums; letter-spacing: -.02em; margin: 0; }
+.tp-puntos { display: flex; flex-wrap: wrap; justify-content: center; gap: .35rem; max-width: 22rem; margin: .2rem 0 .6rem; }
+.tp-punto { width: .55rem; height: .55rem; border-radius: 50%; background: color-mix(in srgb, var(--ink) 18%, transparent); }
+.tp-punto.hecho { background: var(--accent); opacity: .55; }
+.tp-punto.ahora { background: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); }
+.tp-sesion .pr-botones { display: flex; gap: .6rem; justify-content: center; flex-wrap: wrap; }
+.tp-sesion #tp-pausa { min-width: 8rem; min-height: 48px; border-radius: 999px; }
+.tp-sesion #tp-omitir { min-height: 48px; border-radius: 999px; }
+@media (prefers-reduced-motion: reduce) { .tp-aro-fg { transition: none; } }
 
 /* Arreglos: acordes que se salían del borde en Rearmonizar y barra de abajo que parpadeaba al bajar rápido */
 .rr-acordes { max-width: 100%; }

@@ -139,7 +139,7 @@
     const r = restante();
     if (r <= 0) return siguiente(false);
     const n = document.getElementById('tp-reloj'); if (n) n.textContent = mmss(r);
-    const a = document.getElementById('tp-aro'); if (a) a.value = S.bloques[S.i].seg - r;
+    const a = document.getElementById('tp-aro'); if (a) a.style.strokeDashoffset = String(100 * (1 - r / S.bloques[S.i].seg));
   }
   function pausa() {
     if (S.estado === 'corre') { S.resto = restante(); S.estado = 'pausa'; } else { S.fin = Date.now() + S.resto * 1000; S.estado = 'corre'; }
@@ -151,6 +151,19 @@
     const guardado = vector.reduce((a, b) => a + b, 0) >= 1 && raiz.RepertorioTimer && raiz.RepertorioTimer.registrar ? raiz.RepertorioTimer.registrar(vector) : false;
     pitar(); pintarFin(hechos, guardado);
   }
+  // Aro de progreso: un círculo SVG que se vacía; el reloj va dentro.
+  function aroSvg(b, rest) {
+    const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 120 120'); svg.setAttribute('class', 'tp-svg'); svg.setAttribute('aria-hidden', 'true');
+    const c = (cls, id) => {
+      const x = document.createElementNS(NS, 'circle');
+      x.setAttribute('cx', '60'); x.setAttribute('cy', '60'); x.setAttribute('r', '54'); x.setAttribute('pathLength', '100'); x.setAttribute('class', cls);
+      if (id) x.id = id; return x;
+    };
+    const fg = c('tp-aro-fg', 'tp-aro'); fg.style.strokeDashoffset = String(100 * (1 - rest / b.seg));
+    svg.append(c('tp-aro-bg'), fg);
+    return svg;
+  }
   function pintarSesion() {
     const b = S.bloques[S.i], pausado = S.estado === 'pausa';
     const proximo = S.bloques[S.i + 1];
@@ -159,8 +172,9 @@
       el('div', { className: 'contenido tp-sesion' },
         el('h2', { className: 'tp-area', id: 'tp-area' }, nombreDe(b.area)),
         el('p', { className: 'a' }, AREAS.find(a => a.id === b.area).pista),
-        el('div', { className: 'tp-reloj', id: 'tp-reloj', rol: 'timer', 'aria-label': 'Tiempo restante del bloque' }, mmss(restante())),
-        el('progress', { id: 'tp-aro', max: b.seg, value: b.seg - restante(), 'aria-label': 'Avance del bloque' }),
+        el('div', { className: 'tp-aro-caja' }, aroSvg(b, restante()),
+          el('div', { className: 'tp-reloj', id: 'tp-reloj', rol: 'timer', 'aria-label': 'Tiempo restante del bloque' }, mmss(restante()))),
+        el('div', { className: 'tp-puntos', 'aria-hidden': 'true' }, ...S.bloques.map((x, k) => el('span', { className: 'tp-punto' + (k < S.i ? ' hecho' : k === S.i ? ' ahora' : '') }))),
         el('p', { className: 'pr-botones' },
           el('button', { type: 'button', className: 'primario', id: 'tp-pausa', onclick: pausa }, pausado ? 'Seguir' : 'Pausa'), ' ',
           el('button', { type: 'button', id: 'tp-omitir', onclick: () => siguiente(true) }, 'Omitir bloque')),
