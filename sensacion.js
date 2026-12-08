@@ -3,6 +3,8 @@
 (function () {
   'use strict';
   if (typeof document === 'undefined' || typeof matchMedia !== 'function') return;
+  // Aparato modesto (poca memoria o pocos núcleos): modo ligero, con menos sombras y animaciones más cortas.
+  try { if ((navigator.deviceMemory && navigator.deviceMemory <= 4) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4)) document.documentElement.classList.add('ligero'); } catch (e) { /* nada */ }
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   let ultimo = 0, etiqueta = null;
   const ios = () => {

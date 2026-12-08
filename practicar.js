@@ -64,11 +64,6 @@
   const mmss = ms => { const s = Math.round(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   const barra = (izq, centro) => el('div', { className: 'cbarra' }, izq, el('span', { className: 'ctitulo' }, centro));
 
-  // Fila del Temporizador: lo practicado hoy o lo que ofrece.
-  function textoTimer() {
-    const T = window.RepertorioTimer, r = T.resumenActual();
-    return r.registros ? `Bloques mezclados. Hoy: ${T.minutos(r.hoy)} min.` : 'Bloques cortos y mezclados de solfeo, Hanon, oído y repertorio.';
-  }
   let temasAbiertos = false;
   function pintarInicio() {
     const yVuelta = pantalla === 'inicio' ? caja.scrollTop : yInicio;
@@ -107,7 +102,6 @@
       window.Progresiones && window.Progresiones.abrir ? fila('pr-progs', 'Progresiones', 'De tus canciones, en números romanos.', 'Abrir', 'pr-progs-ir', pintarProgresiones) : null
     ].filter(Boolean);
     const filasHerr = [
-      window.Temporizador && window.Temporizador.abrir ? fila('pr-temp', 'Temporizador', textoTimer(), 'Abrir', 'pr-temp-ir', pintarTemporizador) : null,
       window.Digitacion && window.Digitacion.abrir ? fila('pr-dig', 'Digitación de escalas', 'Los dedos de cada mano, nota por nota.', 'Abrir', 'pr-dig-ir', pintarDigitacion) : null,
       window.Rearmonizar && window.Rearmonizar.abrir ? fila('pr-rearm', 'Rearmonizar', 'Ideas para adornar tus canciones.', 'Abrir', 'pr-rearm-ir', pintarRearmonizar) : null
     ].filter(Boolean);
@@ -133,12 +127,6 @@
     dejarInicio();
     clearTimeout(temporizador); ses = null; mod = 0; pantalla = 'retos'; modRetos = window.Digitacion;
     window.Digitacion.abrir(caja, pintarInicio);
-  }
-  function pintarTemporizador() {
-    dejarInicio();
-    clearTimeout(temporizador); ses = null; mod = 0; pantalla = 'retos'; modRetos = window.Temporizador;
-    window.RepertorioAudio?.detener();
-    window.Temporizador.abrir(caja, pintarInicio);
   }
   function pintarRearmonizar() {
     dejarInicio();
