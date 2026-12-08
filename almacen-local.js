@@ -85,6 +85,25 @@
       return { quitadas: antes - d.canciones.length };
     },
     ajustes(b) { actual().nombre = texto(b.nombre, 120); actual().intro = texto(b.intro, 300); return {}; },
+    // Sincronización: gana la versión más reciente de cada canción (también si fue a la papelera). Nunca borra de verdad.
+    fusionar(b) {
+      const d = actual();
+      if (!b || !Array.isArray(b.canciones)) return { error: 'Datos de sincronización inválidos.' };
+      let nuevas = 0, actualizadas = 0, omitidas = 0;
+      const valido = t => typeof t === 'string' && !Number.isNaN(Date.parse(t));
+      for (const o of b.canciones.slice(0, MAX_CANCIONES)) {
+        const c = limpiarCancion(o);
+        if (!o || !idValido(o.id) || !guardable(c)) { omitidas++; continue; }
+        const ts = valido(o.actualizada) ? o.actualizada : '1970-01-01T00:00:00.000Z';
+        const nueva = { id: o.id, ...c, creada: valido(o.creada) ? o.creada : ts, actualizada: ts, ...(o.borrada === true ? { borrada: true } : {}) };
+        const i = buscar(o.id);
+        if (i < 0) { if (d.canciones.length >= MAX_CANCIONES) { omitidas++; continue; } d.canciones.push(nueva); nuevas++; }
+        else if (!valido(d.canciones[i].actualizada) || Date.parse(ts) > Date.parse(d.canciones[i].actualizada)) { d.canciones[i] = { ...nueva, creada: d.canciones[i].creada || nueva.creada }; actualizadas++; }
+      }
+      if (typeof b.nombre === 'string' && !d.nombre) d.nombre = texto(b.nombre, 120);
+      if (typeof b.intro === 'string' && !d.intro) d.intro = texto(b.intro, 300);
+      return { nuevas, actualizadas, omitidas };
+    },
     importar(b) {
       const d = actual();
       if (!Array.isArray(b.canciones) || !b.canciones.length) return { error: 'La copia no trae canciones.' };
@@ -126,5 +145,5 @@
     const { solo, ...salida } = res;
     return { ok: true, status: 200, j: { ok: true, ...salida } };
   }
-  raiz.AlmacenCanciones = { publico, aplicar, limpiarCancion, idValido, texto, guardable, LIM };
+  raiz.AlmacenCanciones = { crudo: () => JSON.parse(JSON.stringify(actual())), publico, aplicar, limpiarCancion, idValido, texto, guardable, LIM };
 })(typeof window !== 'undefined' ? window : globalThis);

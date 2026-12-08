@@ -1395,3 +1395,47 @@ html.ligero #cancion:not([hidden]), html.ligero #teoria:not([hidden]), html.lige
 .dg .paso button { min-width: 44px; min-height: 40px; font-size: 1.4rem; }
 .dg .dg-bpm { min-width: 2.8rem; }
 @media (max-height: 700px) { .dg .dg-teclado { max-height: 22vh; } .dg .dg-tt .a { display: none; } }
+
+/* Metrónomo completo: una pantalla en el iPhone */
+#practica .ccuerpo.mp { display: flex; flex-direction: column; gap: .5rem; min-height: calc(100vh - 4rem - env(safe-area-inset-top, 0px)); min-height: calc(100dvh - 4rem - env(safe-area-inset-top, 0px)); padding: .3rem max(.8rem, env(safe-area-inset-right, 0px)) calc(.5rem + env(safe-area-inset-bottom, 0px)) max(.8rem, env(safe-area-inset-left, 0px)); }
+.mp .mp-cab { display: flex; flex-direction: column; gap: .4rem; }
+.mp .mp-bpm-caja { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.mp .mp-bpm-num { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.mp .mp-bpm { font-size: clamp(3.6rem, 16vw, 5.4rem); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.mp .mp-paso { min-width: 62px; min-height: 56px; font-size: 1.15rem; font-weight: 700; }
+.mp input[type=range] { width: 100%; accent-color: var(--acento, #5b3df5); min-height: 32px; }
+.mp .mp-fino { display: grid; grid-template-columns: 1fr 2fr 1fr; gap: .4rem; }
+.mp .mp-fino button { min-height: 46px; }
+.mp .mp-tiempos { display: flex; gap: .35rem; justify-content: center; flex-wrap: wrap; margin-top: .2rem; }
+.mp .mp-tiempo { flex: 1 1 0; min-width: 34px; max-width: 64px; aspect-ratio: 1; padding: 0; border-radius: 50%; font-weight: 800; font-size: 1.05rem; transition: transform .06s ease, background .06s ease; }
+.mp .mp-tiempo.a3 { border-width: 3px; font-size: 1.25rem; }
+.mp .mp-tiempo.a1 { opacity: .8; } .mp .mp-tiempo.a0 { opacity: .35; text-decoration: line-through; }
+.mp .mp-tiempo.ahora { transform: scale(1.14); background: var(--acento, #5b3df5); color: #fff; }
+.mp .mp-nota { margin: 0; text-align: center; font-size: .78rem; }
+.mp .mp-chips { display: flex; gap: .3rem; overflow-x: auto; scrollbar-width: none; margin: 0 -.8rem; padding: .1rem .8rem; }
+.mp .mp-chips::-webkit-scrollbar { display: none; }
+.mp .mp-chips button { flex: none; min-width: 48px; min-height: 40px; padding: 0 .7rem; }
+.mp .mp-doble { display: grid; grid-template-columns: auto 1fr; gap: .6rem; align-items: center; }
+.mp .mp-doble .mp-chips { margin: 0; padding: 0; }
+.mp .mp-swing { display: flex; flex-direction: column; font-size: .8rem; gap: 0; } .mp .off { opacity: .45; }
+.mp .mp-mas { border-radius: 14px; } .mp .mp-mas summary { min-height: 40px; display: flex; align-items: center; cursor: pointer; font-weight: 700; }
+.mp .mp-check { display: flex; align-items: center; gap: .5rem; min-height: 40px; }
+.mp .mp-ent { display: flex; gap: .5rem; flex-wrap: wrap; } .mp .mp-num { display: flex; align-items: center; gap: .3rem; }
+.mp .mp-num input { width: 4.2rem; min-height: 40px; text-align: center; font-size: 1rem; }
+.mp .mp-vol { display: flex; flex-direction: column; font-size: .8rem; }
+.mp .mp-dock { margin-top: auto; position: sticky; bottom: 0; padding-top: .3rem; background: var(--bg); }
+.mp .mp-dock .primario { width: 100%; min-height: 58px; font-size: 1.15rem; }
+#sync-clave { width: 100%; min-height: 44px; font-size: 1rem; margin: .3rem 0; }
+
+/* Teoría inmersiva: el piano queda fijo arriba y lo demás se desliza dentro de su propia zona */
+#teoria:not([hidden]) { display: flex; flex-direction: column; overflow: hidden; }
+#teoria > .cbarra, #teoria > .tpanel { flex: none; }
+#teoria .tpanel svg { max-height: min(20dvh, 150px); width: 100%; }
+#teoria > .ccuerpo { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); }
+/* Practicar: la pantalla de inicio cabe sin bajar en el iPhone */
+@media (max-height: 820px) {
+  #practica .pr-filas .pr-fila { min-height: 50px; padding: .25rem .2rem; }
+  #practica .pr-grupo { margin: .6rem 0 .1rem; }
+  #practica .pr-diaria-acc p { margin: .3rem 0; }
+  #practica .pr-temas summary { min-height: 44px; }
+}

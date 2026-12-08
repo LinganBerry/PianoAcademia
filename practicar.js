@@ -102,6 +102,7 @@
       window.Progresiones && window.Progresiones.abrir ? fila('pr-progs', 'Progresiones', 'De tus canciones, en números romanos.', 'Abrir', 'pr-progs-ir', pintarProgresiones) : null
     ].filter(Boolean);
     const filasHerr = [
+      window.MetronomoPro && window.MetronomoPro.abrir ? fila('pr-metro', 'Metrónomo', 'Compás, subdivisión, acentos, swing y tempo que sube solo.', 'Abrir', 'pr-metro-ir', pintarMetronomo) : null,
       window.Digitacion && window.Digitacion.abrir ? fila('pr-dig', 'Digitación de escalas', 'Los dedos de cada mano, nota por nota.', 'Abrir', 'pr-dig-ir', pintarDigitacion) : null,
       window.Rearmonizar && window.Rearmonizar.abrir ? fila('pr-rearm', 'Rearmonizar', 'Ideas para adornar tus canciones.', 'Abrir', 'pr-rearm-ir', pintarRearmonizar) : null
     ].filter(Boolean);
@@ -127,6 +128,11 @@
     dejarInicio();
     clearTimeout(temporizador); ses = null; mod = 0; pantalla = 'retos'; modRetos = window.Digitacion;
     window.Digitacion.abrir(caja, pintarInicio);
+  }
+  function pintarMetronomo() {
+    dejarInicio();
+    clearTimeout(temporizador); ses = null; mod = 0; pantalla = 'retos'; modRetos = window.MetronomoPro;
+    window.MetronomoPro.abrir(caja, pintarInicio);
   }
   function pintarRearmonizar() {
     dejarInicio();
@@ -273,7 +279,8 @@
     const L = window.RepertorioLocal; if (!L.copiaProgreso) return null;
     const archivo = el('input', { type: 'file', accept: 'application/json,.json', hidden: true, onchange: e => { const f = e.target.files[0]; e.target.value = ''; if (f) importarProgreso(f); } });
     const nota = avisoCopia; avisoCopia = '';
-    return el('div', { className: 'parte', id: 'pr-copia' }, el('h3', {}, 'Copia de tu progreso'),
+    const sinc = window.Sincronizar && window.Sincronizar.tarjeta ? window.Sincronizar.tarjeta() : null;
+    return el('div', { className: 'parte', id: 'pr-copia' }, sinc, el('h3', {}, 'Copia de tu progreso'),
       el('p', { className: 'a' }, 'Un archivo con tus sesiones y estadísticas de este dispositivo. Importar suma lo que falte y no borra nada.'),
       el('p', {}, el('button', { type: 'button', id: 'pr-copia-bajar', onclick: descargarProgreso }, 'Descargar copia'), ' ',
         el('button', { type: 'button', id: 'pr-copia-subir', onclick: () => archivo.click() }, 'Importar copia'), archivo),

@@ -7,6 +7,13 @@
     mayor: { nombre: 'Mayor', grados: [0, 2, 4, 5, 7, 9, 11], familia: 'M' },
     menor: { nombre: 'Menor natural', grados: [0, 2, 3, 5, 7, 8, 10], familia: 'm' },
     armonica: { nombre: 'Menor armónica', grados: [0, 2, 3, 5, 7, 8, 11], familia: 'm' },
+    melodica: { nombre: 'Menor melódica', grados: [0, 2, 3, 5, 7, 9, 11], familia: 'm' },   // subiendo; los dedos son los de la menor natural
+    // Modos: mismas notas que una mayor (rot = en qué grado de ella empiezan). Cada nota lleva el dedo que tiene en esa mayor.
+    dorica: { nombre: 'Dórica', grados: [0, 2, 3, 5, 7, 9, 10], familia: 'M', rot: 1 },
+    frigia: { nombre: 'Frigia', grados: [0, 1, 3, 5, 7, 8, 10], familia: 'M', rot: 2 },
+    lidia: { nombre: 'Lidia', grados: [0, 2, 4, 6, 7, 9, 11], familia: 'M', rot: 3 },
+    mixolidia: { nombre: 'Mixolidia', grados: [0, 2, 4, 5, 7, 9, 10], familia: 'M', rot: 4 },
+    locria: { nombre: 'Locria', grados: [0, 1, 3, 5, 6, 8, 10], familia: 'M', rot: 6 },
     cromatica: { nombre: 'Cromática', grados: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], familia: 'M', cromatica: true }
   };
   const NOMBRES = {
@@ -27,6 +34,8 @@
     }
   };
   // En la menor armónica la 7.ª sube medio tono y a veces cambia dónde cae el pulgar: estas tónicas llevan dedos propios.
+  // Melódica subiendo: en estas tónicas el La♯/Re♯ sube y el pulgar de la menor natural caería en negra, así que el dedo 4 pasa por esa nota.
+  const MELODICA = { 1: ['34123412', null], 6: ['34123412', null], 11: [null, '43214321'] };
   const ARMONICA = { 11: ['12312345', '43214321'] };   // Si menor armónica, izquierda: el pulgar no puede caer en el La♯
   const NEGRAS = [1, 3, 6, 8, 10];
   const esNegra = midi => NEGRAS.includes(((midi % 12) + 12) % 12);
@@ -45,8 +54,11 @@
   function escala(modo, pc, mano, octavas) {
     const M = MODOS[modo]; if (!M) return [];
     if (M.cromatica) return cromatica(pc, mano, octavas);
-    const par = (modo === 'armonica' && ARMONICA[pc]) || DEDOS[M.familia][pc];
-    const patron = par[mano === 'd' ? 0 : 1].split('').map(Number);
+    const MAYOR = [0, 2, 4, 5, 7, 9, 11];
+    const padre = M.rot ? (pc - MAYOR[M.rot] + 12) % 12 : pc;
+    const par = (modo === 'armonica' && ARMONICA[pc]) || (M.rot ? DEDOS.M[padre] : DEDOS[M.familia][pc]);
+    const sobre = modo === 'melodica' && MELODICA[pc] && MELODICA[pc][mano === 'd' ? 0 : 1];
+    const patron = (sobre || par[mano === 'd' ? 0 : 1]).split('').map(Number);
     const n = octavas === 2 ? 2 : 1;
     const base = (mano === 'd' ? 60 : 48) + pc;
     const semis = [];
@@ -54,6 +66,11 @@
     semis.push(12 * n);
     let dedos = patron;
     if (n === 2) dedos = [...patron.slice(0, 7), mano === 'd' ? patron[0] : patron[7], ...patron.slice(1)];
+    if (n === 2 && modo === 'melodica' && sobre && mano === 'd') dedos = [3, 4, 1, 2, 3, 4, 1, 2, 3, 1, 2, 3, 4, 1, 2];
+    if (M.rot) {   // el ciclo de la mayor, empezando en el grado `rot`
+      const dedoDe = d => { const r = d % 7; return d < 7 ? patron[d] : r === 0 ? (mano === 'd' ? patron[0] : patron[7]) : patron[r]; };
+      dedos = semis.map((_, i) => dedoDe(M.rot + i));
+    }
     return semis.map((s, i) => ({ midi: base + s, dedo: dedos[i] }));
   }
   /** Aviso cuando hay cruce entre dos notas seguidas (según el orden en que se tocan): pulgar por debajo, o dedo por encima del pulgar. */
@@ -163,7 +180,8 @@
         el('button', { type: 'button', id: 'dg-reto-ir', className: 'dg-dado', 'aria-label': 'Reto al azar', title: 'Reto al azar', onclick: nuevoReto }, '🎲')),
       el('div', { className: 'dg-tonos', rol: 'group', 'aria-label': 'Tonalidad' }, ...NOMBRES[MODOS[pref.modo].familia].map((t, pc) =>
         el('button', { type: 'button', 'data-pc': String(pc), 'aria-pressed': String(pref.pc === pc), onclick: () => cambiar({ pc }) }, t))),
-      seg('modo', [['mayor', 'Mayor'], ['menor', 'Menor'], ['armonica', 'Armónica'], ['cromatica', 'Cromática']], 'Tipo de escala'),
+      el('div', { className: 'dg-tonos dg-modos', rol: 'group', 'aria-label': 'Tipo de escala' }, ...Object.entries(MODOS).map(([k, m]) =>
+        el('button', { type: 'button', 'data-modo': k, 'aria-pressed': String(pref.modo === k), onclick: () => cambiar({ modo: k }) }, m.nombre.replace('Menor ', 'Men. ').replace('natural', 'nat.')))),
       el('div', { className: 'dg-doble' },
         seg('mano', [['d', 'Der.'], ['i', 'Izq.'], ['ambas', 'Ambas', pref.octavas === 2]], 'Mano'),
         seg('octavas', [[1, '1 oct.'], [2, '2 oct.']], 'Octavas')),
