@@ -72,3 +72,16 @@ test('copia de progreso: rechaza archivos que no son una copia', () => {
   L.restaurarProgreso({ 'repertorio-sesion-v3': { pase: 'x' }, 'otra-cosa': 1 }, fake);
   assert.deepEqual(fake.m, {}, 'ignora claves que no son de progreso');
 });
+
+test('respaldo: las listas de Servicios entran y se suman por id sin pisar las de aquí', () => {
+  const a = almacen(); a.setItem('repertorio-servicios-v1', JSON.stringify({ servicios: [{ id: 's1', nombre: 'Domingo', items: [] }] }));
+  const copia = L.copiaProgreso(a); assert.equal(copia.app, 'PianoAcademia'); assert.ok(copia.datos['repertorio-servicios-v1']);
+  const b = almacen(); b.setItem('repertorio-servicios-v1', JSON.stringify({ servicios: [{ id: 's2', nombre: 'Jueves', items: [] }] }));
+  L.restaurarProgreso(copia.datos, b);
+  assert.deepEqual(JSON.parse(b.getItem('repertorio-servicios-v1')).servicios.map(s => s.id), ['s2', 's1']);
+});
+
+test('guardar devuelve false (y no lanza) si el almacenamiento falla', () => {
+  const real = globalThis.localStorage; globalThis.localStorage = { getItem() { return null; }, setItem() { throw new Error('lleno'); } };
+  assert.equal(L.guardar('x', 1), false); globalThis.localStorage = real; assert.equal(L.guardar('x', 1), true);
+});

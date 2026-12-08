@@ -7,7 +7,7 @@
   const NOTAS = { C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3, E: 4, F: 5, 'F#': 6, Gb: 6, G: 7, 'G#': 8, Ab: 8, A: 9, 'A#': 10, Bb: 10, B: 11 };
 
   // Nombre por defecto de la página (si en Ajustes → Página no hay otro). Debe coincidir con <title> de index.html.
-  const NOMBRE = 'EarPiano';
+  const NOMBRE = 'PianoAcademia';
   const $ = id => document.getElementById(id);
   const clone = o => JSON.parse(JSON.stringify(o));
   const norm = s => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -492,7 +492,7 @@
   }
 
   function render() {
-    document.title = data.nombre && data.nombre !== NOMBRE ? data.nombre + ' · ' + NOMBRE : NOMBRE;      // p. ej. "Zaenlly · EarPiano"
+    document.title = data.nombre && data.nombre !== NOMBRE ? data.nombre + ' · ' + NOMBRE : NOMBRE;      // p. ej. "Mi lista · PianoAcademia"
     $('titulo').textContent = data.nombre || NOMBRE;
     $('intro').textContent = data.intro || '';
     $('pie').textContent = data.actualizado ? 'Actualizado: ' + data.actualizado + '.' : '';

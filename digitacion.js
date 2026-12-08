@@ -100,19 +100,19 @@
     let ini = Math.min(...todas), fin = Math.max(...todas);
     while (esNegra(ini)) ini--; while (esNegra(fin)) fin++;
     const blancas = []; for (let m = ini; m <= fin; m++) if (!esNegra(m)) blancas.push(m);
-    const W = 24, H = 170, ancho = blancas.length * W, X = new Map();
+    const W = 24, H = 150, ancho = blancas.length * W, X = new Map();
     blancas.forEach((m, k) => X.set(m, k * W + W / 2));
     const negras = []; for (let m = ini; m <= fin; m++) if (esNegra(m) && X.has(m - 1) && X.has(m + 1)) { X.set(m, (X.get(m - 1) + X.get(m + 1)) / 2); negras.push(m); }
     const dos = notas.d.length && notas.i.length;
     const act = new Set(activo.map(a => a.midi));
     let s = '<svg class="dg-teclado" viewBox="0 0 ' + ancho + ' ' + (H + 18) + '" role="img" aria-label="Teclado con los dedos de la escala">';
     blancas.forEach(m => { s += '<rect class="dg-b' + (act.has(m) ? ' act' : '') + '" x="' + (X.get(m) - W / 2 + .5) + '" y="0" width="' + (W - 1) + '" height="' + H + '" rx="3"/>'; });
-    negras.forEach(m => { s += '<rect class="dg-n' + (act.has(m) ? ' act' : '') + '" x="' + (X.get(m) - 7.5) + '" y="0" width="15" height="100" rx="2.5"/>'; });
+    negras.forEach(m => { s += '<rect class="dg-n' + (act.has(m) ? ' act' : '') + '" x="' + (X.get(m) - 7.5) + '" y="0" width="15" height="92" rx="2.5"/>'; });
     const pon = (lista, cls, yB, yN) => lista.forEach(({ midi, dedo }) => {
       const y = esNegra(midi) ? yN : yB;
       s += '<g class="' + cls + (act.has(midi) ? ' act' : '') + '"><circle cx="' + X.get(midi) + '" cy="' + y + '" r="10"/><text x="' + X.get(midi) + '" y="' + (y + 4.5) + '" text-anchor="middle">' + dedo + '</text></g>';
     });
-    if (!sinDedos) { pon(notas.d, 'dg-d', dos ? 112 : 128, dos ? 38 : 76); pon(notas.i, 'dg-i', dos ? 142 : 128, dos ? 68 : 76); }
+    if (!sinDedos) { pon(notas.d, 'dg-d', dos ? 100 : 114, dos ? 36 : 68); pon(notas.i, 'dg-i', dos ? 128 : 114, dos ? 62 : 68); }
     blancas.forEach(m => { if (m % 12 === 0) s += '<text class="dg-et" x="' + X.get(m) + '" y="' + (H + 14) + '" text-anchor="middle">Do' + (Math.floor(m / 12) - 1) + '</text>'; });
     return s + '</svg>';
   }
@@ -152,36 +152,34 @@
     const avisos = [['Derecha', n.d], ['Izquierda', n.i]].filter(([, l]) => l.length).map(([t, l]) => ({ t, txt: paso > 0 ? aviso(l[previo].dedo, l[idx].dedo) : '' })).filter(x => x.txt);
     const seg = (campo, opciones, etiqueta) => el('div', { className: 'tg', rol: 'group', 'aria-label': etiqueta }, ...opciones.map(([v, t, off]) =>
       el('button', { type: 'button', 'data-op': campo + ':' + v, 'aria-pressed': String(pref[campo] === v), disabled: !!off, onclick: () => cambiar({ [campo]: v }) }, t)));
-    const filaDedos = (titulo, lista, cls) => lista.length && el('div', { className: 'dg-fila' }, el('span', { className: 'dg-tit ' + cls }, titulo),
-      el('div', { className: 'dg-nums' }, ...lista.map((x, k) => el('span', { className: 'dg-num' + (k === idx ? ' ahora ' + cls : '') }, String(x.dedo)))));
+    const filaDedos = (titulo, lista, cls) => lista.length ? el('div', { className: 'dg-fila' }, el('span', { className: 'dg-tit ' + cls }, titulo),
+      el('div', { className: 'dg-nums' }, ...lista.map((x, k) => el('span', { className: 'dg-num' + (k === idx ? ' ahora ' + cls : '') }, String(x.dedo))))) : null;
+    const titulo = nombre(pref.modo, pref.pc) + ' ' + MODOS[pref.modo].nombre.toLowerCase();
+    const oculto = !!(reto && reto.oculto), manoTxt = pref.mano === 'd' ? 'derecha' : pref.mano === 'i' ? 'izquierda' : 'ambas manos';
+    const nota = pref.modo === 'cromatica' ? 'Pulgar en blancas, dedo 3 en negras; dos pulgares entre Mi–Fa y Si–Do.' : pref.octavas === 2 ? 'Con dos octavas se toca una mano a la vez.' : '';
     const caja2 = el('div', { className: 'ccuerpo dg', 'data-digitacion': '1' },
-      el('h2', {}, 'Digitación de escalas'),
-      el('p', { className: 'a' }, 'Los dedos van sobre cada nota: 1 es el pulgar y 5 el meñique.'),
-      reto && reto.oculto ? el('div', { className: 'parte dg-reto', id: 'dg-reto' }, el('h3', {}, 'Reto: ' + nombre(pref.modo, pref.pc) + ' ' + MODOS[pref.modo].nombre.toLowerCase() + ', mano ' + (pref.mano === 'd' ? 'derecha' : 'izquierda')),
-        el('p', { className: 'a' }, 'Tócala en tu piano con los dedos que recuerdes y luego míralos.'),
-        el('button', { type: 'button', className: 'primario', id: 'dg-ver', onclick: () => { reto.oculto = false; pintar(); } }, 'Ver los dedos'))
-        : el('p', {}, el('button', { type: 'button', id: 'dg-reto-ir', onclick: nuevoReto }, '🎲 Reto al azar')),
-      el('div', { className: 'parte' }, el('h3', {}, 'Tonalidad'),
-        el('div', { className: 'dg-tonos', rol: 'group', 'aria-label': 'Tonalidad' }, ...NOMBRES[MODOS[pref.modo].familia].map((t, pc) =>
-          el('button', { type: 'button', 'data-pc': String(pc), 'aria-pressed': String(pref.pc === pc), onclick: () => cambiar({ pc }) }, t))),
-        seg('modo', [['mayor', 'Mayor'], ['menor', 'Menor'], ['armonica', 'Armónica'], ['cromatica', 'Cromática']], 'Tipo de escala'),
-        pref.modo === 'cromatica' ? el('p', { className: 'a' }, 'Cromática: pulgar en las teclas blancas, dedo 3 en las negras (y dos pulgares seguidos entre Mi–Fa y Si–Do).') : null),
-      el('div', { className: 'parte' }, el('h3', {}, 'Mano y octavas'),
-        seg('mano', [['d', 'Derecha'], ['i', 'Izquierda'], ['ambas', 'Ambas', pref.octavas === 2]], 'Mano'),
-        seg('octavas', [[1, '1 octava'], [2, '2 octavas']], 'Octavas'),
-        pref.octavas === 2 ? el('p', { className: 'a' }, 'Con dos octavas se toca una mano a la vez.') : null),
+      el('div', { className: 'dg-cab' },
+        el('div', { className: 'dg-tt' }, el('h2', {}, titulo), el('span', { className: 'a' }, oculto ? 'Reto: tócala y luego mira los dedos' : (pref.mano === 'ambas' ? 'Ambas manos' : 'Mano ' + manoTxt) + ' · 1 pulgar … 5 meñique')),
+        el('button', { type: 'button', id: 'dg-reto-ir', className: 'dg-dado', 'aria-label': 'Reto al azar', title: 'Reto al azar', onclick: nuevoReto }, '🎲')),
+      el('div', { className: 'dg-tonos', rol: 'group', 'aria-label': 'Tonalidad' }, ...NOMBRES[MODOS[pref.modo].familia].map((t, pc) =>
+        el('button', { type: 'button', 'data-pc': String(pc), 'aria-pressed': String(pref.pc === pc), onclick: () => cambiar({ pc }) }, t))),
+      seg('modo', [['mayor', 'Mayor'], ['menor', 'Menor'], ['armonica', 'Armónica'], ['cromatica', 'Cromática']], 'Tipo de escala'),
+      el('div', { className: 'dg-doble' },
+        seg('mano', [['d', 'Der.'], ['i', 'Izq.'], ['ambas', 'Ambas', pref.octavas === 2]], 'Mano'),
+        seg('octavas', [[1, '1 oct.'], [2, '2 oct.']], 'Octavas')),
       el('div', { className: 'dg-tec', id: 'dg-tec' }),
-      el('div', { className: 'dg-leyenda' }, n.d.length ? el('span', {}, el('i', { className: 'pt d' }), 'Derecha') : null, n.i.length ? el('span', {}, el('i', { className: 'pt i' }), 'Izquierda') : null),
-      reto && reto.oculto ? null : filaDedos('Derecha', n.d, 'd'), reto && reto.oculto ? null : filaDedos('Izquierda', n.i, 'i'),
-      el('div', { className: 'dg-aviso', 'aria-live': 'polite', id: 'dg-aviso' }, el('b', {}, 'Paso ' + (paso + 1) + ' de ' + r.length + (hay ? ' · sonando' : '')),
-        avisos.length ? avisos.map(a => el('span', {}, ' ' + (n.d.length && n.i.length ? a.t + ': ' : '') + a.txt)) : null),
-      el('div', { className: 'dg-mandos' },
-        el('button', { type: 'button', className: 'primario', id: 'dg-play', onclick: reproducir }, hay ? 'Parar' : 'Reproducir'),
-        el('button', { type: 'button', id: 'dg-ant', 'aria-label': 'Nota anterior', disabled: paso === 0, onclick: () => ir(-1) }, '‹'),
-        el('button', { type: 'button', id: 'dg-sig', 'aria-label': 'Nota siguiente', disabled: paso >= r.length - 1, onclick: () => ir(1) }, 'Paso ›')),
-      el('div', { className: 'dg-tempo' }, seg('dir', [['sube', 'Subir'], ['baja', 'Bajar'], ['ida', 'Subir y bajar']], 'Dirección'),
-        el('div', { className: 'panel-fila' }, el('span', { className: 'a' }, 'Tempo · 2 notas por pulso'),
-          el('div', { className: 'paso', rol: 'group', 'aria-label': 'Tempo' },
+      oculto
+        ? el('div', { className: 'dg-reto', id: 'dg-reto' }, el('button', { type: 'button', className: 'primario', id: 'dg-ver', onclick: () => { reto.oculto = false; pintar(); } }, 'Ver los dedos'))
+        : el('div', { className: 'dg-dedos' }, filaDedos('Der.', n.d, 'd'), filaDedos('Izq.', n.i, 'i')),
+      el('div', { className: 'dg-aviso', 'aria-live': 'polite', id: 'dg-aviso' }, el('b', {}, 'Paso ' + (paso + 1) + '/' + r.length + (hay ? ' · sonando' : '')),
+        avisos.length ? avisos.map(a => el('span', {}, ' ' + (n.d.length && n.i.length ? a.t + ': ' : '') + a.txt)) : (nota ? el('span', { className: 'a' }, ' ' + nota) : null)),
+      el('div', { className: 'dg-dock' },
+        el('div', { className: 'dg-mandos' },
+          el('button', { type: 'button', id: 'dg-ant', 'aria-label': 'Nota anterior', disabled: paso === 0, onclick: () => ir(-1) }, '‹'),
+          el('button', { type: 'button', className: 'primario', id: 'dg-play', onclick: reproducir }, hay ? 'Parar' : 'Reproducir'),
+          el('button', { type: 'button', id: 'dg-sig', 'aria-label': 'Nota siguiente', disabled: paso >= r.length - 1, onclick: () => ir(1) }, '›')),
+        el('div', { className: 'dg-tempo' }, seg('dir', [['sube', '↑'], ['baja', '↓'], ['ida', '↕']], 'Dirección'),
+          el('div', { className: 'paso', rol: 'group', 'aria-label': 'Tempo: 2 notas por pulso' },
             el('button', { type: 'button', id: 'dg-menos', 'aria-label': 'Más lento', onclick: () => cambiar({ bpm: Math.max(30, pref.bpm - 5) }) }, '−'),
             el('span', { className: 'dg-bpm', id: 'dg-bpm' }, String(pref.bpm)),
             el('button', { type: 'button', id: 'dg-mas', 'aria-label': 'Más rápido', onclick: () => cambiar({ bpm: Math.min(160, pref.bpm + 5) }) }, '+')))));

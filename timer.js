@@ -1,14 +1,8 @@
-// Puente con TimerPiano (tu otra app de práctica: bloques aleatorios con micro-pausas, https://zaenlly1.vercel.app/).
-// Sin cuentas ni servidores nuevos: las dos apps se pasan los datos por el enlace.
-//   TimerPiano -> EarPiano: al terminar una sesión, TimerPiano ofrece un botón que abre esta página con
-//     "#timer=ID.FECHA.s-h-o-t" (segundos por área). Aquí se valida, se guarda en este dispositivo (sin repetir) y se avisa.
-//   EarPiano -> TimerPiano: la fila "TimerPiano" de Practicar abre la otra app con "#plan=solfeo-5,oido-5"
-//     (minutos sugeridos por área; ella los pone y tú le das a empezar).
+// Tiempo practicado (temporizador de esta misma app): sesiones, racha y totales por área.
 // La lógica (leer el enlace, sumar, racha) no usa el DOM y se prueba en test/. Lo guardado vive en localStorage.
 (function (raiz) {
   'use strict';
-  const URL_TIMER = 'https://zaenlly1.vercel.app/';
-  const AREAS = ['solfeo', 'hanon', 'oido', 'thompson'];                     // el mismo orden que usa TimerPiano
+  const AREAS = ['solfeo', 'hanon', 'oido', 'thompson'];                     // orden fijo de las áreas
   const NOMBRES = { solfeo: 'Solfeo', hanon: 'Hanon', oido: 'Canción a oído', thompson: 'John Thompson' };
   const PLAN = { solfeo: 5, oido: 5 };                                         // lo que esta app entrena: leer (solfeo) y oído
   const MAX_REG = 400, MIN_RACHA = 60, MAX_AREA = 14400, MAX_TOTAL = 43200;
@@ -71,9 +65,8 @@
     return { version: 1, sesiones: Number.isInteger(x.sesiones) && x.sesiones >= 0 ? x.sesiones : 0, dias };
   }
   const resumenDeTotales = (t, hoy = fecha()) => ({ ...resumirDias(limpiarTotales(t).dias, hoy), registros: limpiarTotales(t).sesiones });
-  const enlace = (plan = PLAN) => URL_TIMER + '#plan=' + Object.entries(plan).map(([a, m]) => a + '-' + m).join(',');
 
-  const api = { URL_TIMER, AREAS, NOMBRES, PLAN, fecha, leerHash, limpiar, agregar, resumen, limpiarTotales, resumenDeTotales, enlace, minutos };
+  const api = { AREAS, NOMBRES, PLAN, fecha, leerHash, limpiar, agregar, resumen, limpiarTotales, resumenDeTotales, minutos };
   raiz.RepertorioTimer = api;
   if (typeof document === 'undefined') return;
 

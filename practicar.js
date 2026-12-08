@@ -248,7 +248,7 @@
   let avisoCopia = '';
   function descargarProgreso() {
     const L = window.RepertorioLocal; if (!L.copiaProgreso) return;
-    const copia = L.copiaProgreso(), nombre = 'earpiano-progreso-' + hoy() + '.json';
+    const copia = L.copiaProgreso(), nombre = 'pianoacademia-progreso-' + hoy() + '.json';
     const url = URL.createObjectURL(new Blob([JSON.stringify(copia, null, 2)], { type: 'application/json' }));
     const a = el('a', { href: url, download: nombre }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
     const m = document.getElementById('pr-copia-msg'); if (m) m.textContent = 'Listo: ' + nombre;

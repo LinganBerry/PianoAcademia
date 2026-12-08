@@ -385,7 +385,7 @@ body.presentando { overflow: hidden; }
 
 
 /* =====================================================================================
-   EarPiano · cristal de noche (pensado primero para teléfono)
+   PianoAcademia · cristal de noche (pensado primero para teléfono)
    - Un fondo profundo con dos luces suaves (rosa y turquesa) y superficies de vidrio esmerilado.
    - El desenfoque solo va en lo que flota (barra de abajo, barras de arriba, metrónomo, avisos): las listas largas llevan vidrio sin desenfoque para ir fluidas.
    - Movimiento corto y con rebote suave; se apaga con "reducir movimiento". Si el aparato no sabe desenfocar, el vidrio se vuelve opaco.
@@ -488,7 +488,7 @@ body.presentando { overflow: hidden; }
   }
 
 /* =====================================================================================
-   EarPiano · pulido visual v3 (mobile-first, noche primero)
+   PianoAcademia · pulido visual v3 (mobile-first, noche primero)
    Va al FINAL de estilos.css. No toca HTML ni JS: solo cambia cómo se ve.
    - Jerarquía: título > acorde/tono > texto de apoyo; una sola acción principal por zona.
    - Toque: todo lo pulsable mide 44 px o más; los filtros se deslizan en una sola fila en el teléfono.
@@ -1358,3 +1358,40 @@ html.ligero #cancion:not([hidden]), html.ligero #teoria:not([hidden]), html.lige
 /* el pie del resumen se queda fijo abajo: el contenedor no puede ser un "scroll" propio */
 #timer .tm-fin, #timer .tm-ses { overflow: clip; }
 #timer .tm-sup.tm-gold { color: var(--tm-gold); }
+
+/* Aviso cuando no se puede guardar en el dispositivo */
+.aviso-guardado { position: fixed; left: .75rem; right: .75rem; top: calc(.6rem + env(safe-area-inset-top, 0px)); z-index: 60; max-width: 30rem; margin: 0 auto; padding: .7rem .9rem; border-radius: 12px; background: var(--peligro); color: var(--bg); font-weight: 700; font-size: .9rem; box-shadow: 0 6px 24px rgba(0,0,0,.35); }
+
+/* Digitación de escalas: una sola pantalla, sin bajar (iPhone: 100dvh) */
+#practica .ccuerpo.dg { display: flex; flex-direction: column; gap: .4rem; min-height: calc(100vh - 4rem - env(safe-area-inset-top, 0px)); min-height: calc(100dvh - 4rem - env(safe-area-inset-top, 0px)); padding: .3rem max(.8rem, env(safe-area-inset-right, 0px)) calc(.5rem + env(safe-area-inset-bottom, 0px)) max(.8rem, env(safe-area-inset-left, 0px)); }
+.dg .dg-cab { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
+.dg .dg-tt { min-width: 0; display: flex; flex-direction: column; }
+.dg .dg-tt h2 { margin: 0; font-size: 1.35rem; line-height: 1.15; }
+.dg .dg-tt .a { margin: 0; font-size: .78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dg .dg-dado { flex: none; width: 44px; height: 44px; padding: 0; font-size: 1.3rem; border-radius: 14px; }
+#practica .dg-tonos { display: flex; gap: .3rem; margin: 0 -.8rem; padding: .1rem .8rem; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+#practica .dg-tonos::-webkit-scrollbar { display: none; }
+#practica .dg-tonos button { flex: none; min-width: 46px; min-height: 40px; padding: 0 .7rem; scroll-snap-align: center; }
+.dg .tg { flex-wrap: nowrap; gap: .3rem; margin: 0; padding: 0; }
+.dg .tg button { flex: 1; min-width: 0; min-height: 38px; padding: .2rem .3rem; font-size: .88rem; }
+.dg .dg-doble { display: grid; grid-template-columns: 3fr 2fr; gap: .5rem; }
+.dg .dg-tec { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; margin: 0; }
+.dg .dg-teclado { width: 100%; height: auto; max-height: 27dvh; max-height: 27vh; max-height: min(23dvh, 210px); }
+.dg .dg-dedos { display: flex; flex-direction: column; gap: .15rem; }
+.dg .dg-fila { margin: 0; gap: .4rem; }
+.dg .dg-tit { width: 2.6rem; font-size: .78rem; }
+.dg .dg-nums { flex-wrap: nowrap; gap: 2px; flex: 1; }
+.dg .dg-num { flex: 1; min-width: 0; height: 1.7rem; font-size: .85rem; border-radius: 7px; }
+.dg .dg-reto { display: flex; }
+.dg .dg-reto .primario { flex: 1; min-height: 46px; }
+.dg .dg-aviso { margin: 0; padding: .4rem .7rem; min-height: 2.4rem; font-size: .85rem; border-radius: 12px; }
+.dg .dg-dock { display: flex; flex-direction: column; gap: .4rem; position: sticky; bottom: 0; padding-top: .3rem; background: var(--bg); }
+.dg .dg-mandos { display: flex; gap: .5rem; }
+.dg .dg-mandos .primario { flex: 1; min-height: 50px; font-size: 1.05rem; }
+.dg .dg-mandos button:not(.primario) { min-width: 56px; min-height: 50px; font-size: 1.5rem; }
+.dg .dg-tempo { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin: 0; }
+.dg .dg-tempo .tg { flex: 1; }
+.dg .paso { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 12px; background: var(--fila2); }
+.dg .paso button { min-width: 44px; min-height: 40px; font-size: 1.4rem; }
+.dg .dg-bpm { min-width: 2.8rem; }
+@media (max-height: 700px) { .dg .dg-teclado { max-height: 22vh; } .dg .dg-tt .a { display: none; } }

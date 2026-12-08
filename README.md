@@ -1,7 +1,7 @@
 # PianoAcademia
 
 Repertorio de canciones con acordes y zona de práctica de piano, para la academia Charles A. Música.
-Sucesora de EarPiano y TimerPiano. **Sin servidor, sin cuentas**: todo vive en el dispositivo.
+Fusión de EarPiano y TimerPiano (ya no existen aparte). **Sin servidor, sin cuentas**: todo vive en el dispositivo.
 
 ## Usar
 - **Local:** `python3 -m http.server 8000` y abre http://localhost:8000

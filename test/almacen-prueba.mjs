@@ -81,3 +81,19 @@ test('los límites de editor.js coinciden con los de almacen-local.js', async ()
   assert.ok(m, 'editor.js debe declarar LIM');
   assert.deepEqual(Function('return ' + m[1])(), A.LIM);
 });
+
+test('importar que falla a medias (o simulada) no cambia nada', async () => {
+  const A = globalThis.AlmacenCanciones;
+  const lote = n => Array.from({ length: n }, (_, i) => ({ titulo: 'Lote ' + i + Math.random(), tono: 'C', partes: [{ nombre: 'A', tono: 'C', prog: 'C G' }] }));
+  const base = A.publico().canciones.length;
+  const sim = A.aplicar({ accion: 'importar', canciones: lote(2), simular: true });
+  assert.equal(sim.ok, true); assert.equal(A.publico().canciones.length, base, 'simular no deja huella');
+  const llenar = A.aplicar({ accion: 'importar', canciones: lote(300) });
+  assert.equal(llenar.ok, true);
+  let total = A.publico().canciones.length;
+  while (total + 300 <= 999) { A.aplicar({ accion: 'importar', canciones: lote(300) }); total = A.publico().canciones.length; }
+  const resto = 999 - total; if (resto > 0) A.aplicar({ accion: 'importar', canciones: lote(resto) });
+  assert.equal(A.publico().canciones.length, 999);
+  const mal = A.aplicar({ accion: 'importar', canciones: lote(2) });
+  assert.equal(mal.ok, false); assert.equal(A.publico().canciones.length, 999, 'el error no deja 1000 en memoria');
+});

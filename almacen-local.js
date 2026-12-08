@@ -118,12 +118,11 @@
   // Misma forma que antes devolvía el servidor: { ok, status, j }.
   function aplicar(b) {
     if (!b || !Object.hasOwn(ACCIONES, b.accion)) return { ok: false, status: 400, j: { error: 'Acción desconocida' } };
-    const antes = b.simular || b.accion === 'papelera' ? null : JSON.stringify(actual());
+    const antes = b.accion === 'papelera' ? null : JSON.stringify(actual());
     const res = ACCIONES[b.accion](b);
-    if (res.error) return { ok: false, status: 400, j: { error: res.error } };
-    if (antes !== null) {
-      if (!persistir()) { doc = JSON.parse(antes); return { ok: false, status: 507, j: { error: 'No hay espacio para guardar en este dispositivo.' } }; }
-    } else if (b.simular) { doc = null; }   // una simulación no deja huella: se vuelve a leer lo guardado
+    if (res.error) { if (antes !== null) doc = JSON.parse(antes); return { ok: false, status: 400, j: { error: res.error } }; }   // un error no deja nada a medias
+    if (b.simular) { doc = JSON.parse(antes); }                                                                                   // una simulación no deja huella
+    else if (antes !== null && !persistir()) { doc = JSON.parse(antes); return { ok: false, status: 507, j: { error: 'No hay espacio para guardar en este dispositivo.' } }; }
     const { solo, ...salida } = res;
     return { ok: true, status: 200, j: { ok: true, ...salida } };
   }

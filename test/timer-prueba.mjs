@@ -61,9 +61,7 @@ test('resumen: hoy, últimos 7 días, por área y racha', () => {
   assert.equal(T.resumen({ ses: [s('aaaaaaaa0001', '2027-01-01', [60, 0, 0, 0]), s('aaaaaaaa0002', '2026-12-31', [60, 0, 0, 0]), s('aaaaaaaa0003', '2026-12-30', [60, 0, 0, 0])] }, '2027-01-01').racha, 3);
 });
 
-test('enlace hacia TimerPiano: plan sugerido con minutos de 5 en 5, solo áreas válidas', () => {
-  assert.equal(T.enlace(), 'https://zaenlly1.vercel.app/#plan=solfeo-5,oido-5');
-  assert.equal(T.enlace({ hanon: 10 }), 'https://zaenlly1.vercel.app/#plan=hanon-10');
+test('plan sugerido: minutos de 5 en 5, solo áreas válidas', () => {
   assert.ok(Object.values(T.PLAN).every(m => m % 5 === 0 && m >= 0 && m <= 120) && Object.keys(T.PLAN).every(a => T.AREAS.includes(a)));
   assert.equal(T.minutos(480), 8); assert.equal(T.minutos(29), 0); assert.equal(T.minutos(30), 1);
 });
