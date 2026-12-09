@@ -147,7 +147,7 @@
   }
   // --- Oído: intervalos, acordes, progresiones y ritmo en una sola pantalla ---
   const OIDO_K = 'repertorio-oido-sel';
-  const TIPOS_OIDO = [['int', 'Intervalos'], ['acorde', 'Acordes'], ['prog', 'Progresiones'], ['ritmo', 'Ritmo']];
+  const TIPOS_OIDO = [['int', 'Intervalos'], ['acorde', 'Acordes'], ['prog', 'Progresiones']];
   const MODOS_INT = [['int-asc', 'Suben'], ['int-desc', 'Bajan'], ['int-arm', 'A la vez']];
   const temaOido = sel => (sel.tipo === 'int' ? sel.modo : sel.tipo === 'acorde' ? 'acordes' : sel.tipo === 'prog' ? 'prog-oido' : null);
   function pintarOido() {

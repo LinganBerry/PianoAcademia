@@ -142,18 +142,18 @@
     if (raiz.RepertorioAudio) raiz.RepertorioAudio.tocar([{ midis, en: 0, dur: 1.1 }]).catch(() => {});
   }
   function reproducir() {
-    if (reloj) { parar(); return pintar(); }
-    paso = 0; pintar(); sonarPaso();
+    if (reloj) { parar(); return pintar(true); }
+    paso = 0; pintar(true); sonarPaso();
     const siguiente = () => {
       reloj = setTimeout(() => {
-        if (paso >= ruta().length - 1) { reloj = null; return pintar(); }
-        paso++; pintar(); sonarPaso(); siguiente();
+        if (paso >= ruta().length - 1) { reloj = null; return pintar(true); }
+        paso++; pintar(true); sonarPaso(); siguiente();
       }, 30000 / pref.bpm);
     };
     siguiente();
   }
-  const ir = d => { parar(); paso = Math.max(0, Math.min(ruta().length - 1, paso + d)); pintar(); sonarPaso(); };
-  const cambiar = c => { parar(); reto = null; Object.assign(pref, c); if (pref.octavas === 2 && pref.mano === 'ambas') pref.mano = 'd'; paso = 0; guardar(PREF, pref); pintar(); };
+  const ir = d => { parar(); paso = Math.max(0, Math.min(ruta().length - 1, paso + d)); pintar(true); sonarPaso(); };
+  const cambiar = c => { const sonaba = !!reloj; parar(); reto = null; Object.assign(pref, c); if (pref.octavas === 2 && pref.mano === 'ambas') pref.mano = 'd'; paso = 0; guardar(PREF, pref); pintar(); if (sonaba) reproducir(); };
 
   function nuevoReto() {
     parar();
@@ -161,7 +161,8 @@
     Object.assign(pref, { modo: r.modo, pc: r.pc, mano: r.mano, octavas: 1 });
     reto = { oculto: true }; paso = 0; guardar(PREF, pref); pintar();
   }
-  function pintar() {
+  // parcial: mientras suena la escala solo se redibujan las piezas que cambian (teclado, dedos, aviso, mandos); así las filas de tonos y modos no se interrumpen al deslizarlas.
+  function pintar(parcial) {
     vista = 'menu';
     const n = tonos(), r = ruta(), idx = r[Math.min(paso, r.length - 1)], hay = !!reloj;
     const activo = [n.d[idx], n.i[idx]].filter(Boolean);
@@ -203,6 +204,11 @@
             el('button', { type: 'button', id: 'dg-mas', 'aria-label': 'Más rápido', onclick: () => cambiar({ bpm: Math.min(160, pref.bpm + 5) }) }, '+')))));
     caja2.querySelector('#dg-tec').innerHTML = teclado(n, activo, !!(reto && reto.oculto));
     const barra = el('div', { className: 'cbarra' }, el('button', { type: 'button', title: 'Volver a Practicar', onclick: () => { parar(); vista = 'fuera'; volverFn(); } }, '← Practicar'), el('span', { className: 'ctitulo visto' }, 'Digitación'));
+    const actual = parcial && caja.querySelector('[data-digitacion]');
+    if (actual) {
+      for (const sel of ['.dg-tt', '#dg-tec', '.dg-dedos', '.dg-reto', '#dg-aviso', '.dg-mandos']) { const v = actual.querySelector(sel), nu = caja2.querySelector(sel); if (v && nu) v.replaceWith(nu); }
+      return;
+    }
     const y = caja.scrollTop;
     caja.replaceChildren(barra, caja2); caja.scrollTop = y;
   }
