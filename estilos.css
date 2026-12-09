@@ -1538,12 +1538,3 @@ html:not([data-dueno]) #enlace-editor { display: none !important; }
 .hoy .hoy-listo { margin: .4rem 0 0; text-align: center; font-size: 1.2rem; font-weight: 800; color: #3fcf7a; }
 .hoy .hoy-racha { text-align: center; margin: .2rem 0 0; }
 
-/* Voice leading en los retos de progresiones */
-.vl .vl-fila { display: flex; gap: .5rem; overflow-x: auto; padding: .2rem 0 .5rem; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-.vl .vl-fila::-webkit-scrollbar { display: none; }
-.vl .vl-acorde { flex: none; width: 4.6rem; display: flex; flex-direction: column; align-items: center; gap: .25rem; padding: .5rem .3rem; border: 1px solid var(--line); border-radius: 14px; background: var(--fila2); }
-.vl .vl-nombre { font-size: 1.05rem; }
-.vl .vl-notas { display: flex; flex-direction: column; gap: 2px; width: 100%; }
-.vl .vl-nota { text-align: center; padding: .15rem 0; border-radius: 7px; font-weight: 800; background: var(--accent); color: var(--sobre-accent, #fff); }
-.vl .vl-bajo { width: 100%; text-align: center; padding: .15rem 0; border-radius: 7px; font-weight: 800; border: 2px solid var(--line); }
-.vl .vl-comunes { color: var(--muted); font-size: .68rem; min-height: .9rem; text-align: center; }
