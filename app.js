@@ -2,7 +2,9 @@
   'use strict';
 
   const PARAMS = new URLSearchParams(location.search);
-  const EDITOR = PARAMS.has('editar');   // ?editar = modo editor (pide tu contraseña)
+  // Solo el dueño edita: hace falta tener en este dispositivo la clave de sincronización que el servidor ya aceptó una vez.
+  const DUENO = (() => { try { const c = JSON.parse(localStorage.getItem('repertorio-sync-v1')); return !!(c && c.clave && c.ultima); } catch (e) { return false; } })();
+  const EDITOR = PARAMS.has('editar') && DUENO;   // ?editar = modo editor (solo con tu clave)
   if (EDITOR) { const e = document.getElementById('enlace-editor'); if (e) e.hidden = true; }   // ya estás en el editor: ahí el botón es "Salir"
   const NOTAS = { C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3, E: 4, F: 5, 'F#': 6, Gb: 6, G: 7, 'G#': 8, Ab: 8, A: 9, 'A#': 10, Bb: 10, B: 11 };
 
@@ -513,7 +515,7 @@
   document.querySelector('.marca').addEventListener('click', () => {
     const t = Date.now();
     toques = toques.filter(x => t - x < 3000).concat(t);
-    if (!EDITOR && toques.length >= 5) location.search = '?editar';
+    if (!EDITOR && DUENO && toques.length >= 5) location.search = '?editar';
   });
 
   $('q').addEventListener('input', e => { vista.q = e.target.value; render(); });

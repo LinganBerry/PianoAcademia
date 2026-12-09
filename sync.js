@@ -35,7 +35,7 @@
 
   const cfg = () => { const v = raiz.RepertorioLocal.leer(CLAVE); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; };
   // Solo el dueño (quien puso su clave de sincronización en este dispositivo) ve el lápiz del editor.
-  const marcarDueno = () => document.documentElement.toggleAttribute('data-dueno', !!cfg().clave);
+  const marcarDueno = () => { const c = cfg(); document.documentElement.toggleAttribute('data-dueno', !!(c.clave && c.ultima)); };
   marcarDueno();
   let enCurso = null, aviso = '';
   async function hacer(forzar) {
@@ -44,7 +44,7 @@
     if (!forzar && c.ultima && Date.now() - Date.parse(c.ultima) < MIN_ENTRE) return null;
     enCurso = (async () => {
       let res; try { res = await sincronizar(c.clave); } catch (e) { res = { ok: false, motivo: 'Sin conexión: se sincroniza cuando vuelva.' }; }
-      if (res.ok) raiz.RepertorioLocal.guardar(CLAVE, { ...cfg(), ultima: new Date().toISOString() });
+      if (res.ok) { raiz.RepertorioLocal.guardar(CLAVE, { ...cfg(), ultima: new Date().toISOString() }); marcarDueno(); }
       aviso = res.ok ? 'Sincronizado ahora mismo.' : res.motivo;
       const m = document.getElementById('sync-msg'); if (m) m.textContent = aviso;
       enCurso = null; return res;
