@@ -172,7 +172,21 @@
     try { if (ctx.state === 'suspended') ctx.resume(); } catch (e) { /* nada */ }
     return ctx;
   }
+  // Cuatro luces: la cuenta (4 pulsos) y luego el compás que debes reconocer, al ritmo real del audio.
+  let luces = [];
+  function apagarLuces() { luces.forEach(clearTimeout); luces = []; document.querySelectorAll('.rd-luz').forEach(x => { x.className = 'rd-luz'; }); }
+  function encenderLuces(patron, bpm) {
+    apagarLuces();
+    const t = 60 / bpm * 1000, total = TIEMPOS * (1 + patron.compases);
+    for (let k = 0; k < total; k++) luces.push(setTimeout(() => {
+      const l = [...document.querySelectorAll('.rd-luz')]; l.forEach(x => { x.className = 'rd-luz'; });
+      if (l[k % TIEMPOS]) l[k % TIEMPOS].className = 'rd-luz ' + (k < TIEMPOS ? 'cuenta' : 'toca');
+      const m = document.getElementById('rd-fase'); if (m) m.textContent = k < TIEMPOS ? 'Cuenta…' : 'Escucha el ritmo';
+    }, 120 + k * t));
+    luces.push(setTimeout(() => { apagarLuces(); const m = document.getElementById('rd-fase'); if (m) m.textContent = ''; }, 120 + total * t));
+  }
   function parar() {
+    apagarLuces();
     if (fin) { clearTimeout(fin); fin = null; }
     if (bus) { try { bus.gain.cancelScheduledValues(0); bus.gain.value = 0; bus.disconnect(); } catch (e) { /* nada */ } bus = null; }
   }
@@ -242,6 +256,7 @@
     const ok = reproducir(patron || ses.q.patron, pref.bpm, pref.pulso, () => { const x = document.getElementById('rd-oir'); if (x) { x.disabled = false; x.textContent = ses.fase === 'pregunta' ? '▶ Otra vez' : '▶ Oír el correcto'; } });
     if (!ok) { const a = document.getElementById('rd-aviso'); if (a) a.textContent = 'Este navegador no puede reproducir sonido.'; return; }
     if (b) { b.disabled = true; b.textContent = 'Sonando…'; }
+    encenderLuces(patron || ses.q.patron, pref.bpm);
   }
   function elegir_(i) {
     if (!ses || ses.fase !== 'pregunta') return;
@@ -287,7 +302,8 @@
     poner(barra(atrasBtn('← Salir', 'Salir (Esc)'), `${ses.i} / ${ses.total}`),
       el('div', { className: 'ccuerpo pr-sesion rd', 'data-ritmo': '1' }, segmentos(ses),
         el('h2', {}, ses.repetido && !rev ? 'Este lo fallaste antes' : '¿Cuál ritmo escuchaste?'),
-        el('p', { className: 'a' }, 'Compás de 4/4 · primero la cuenta y luego el ritmo'),
+        el('div', { className: 'rd-cuenta', 'aria-hidden': 'true' }, ...[1, 2, 3, 4].map(n => el('span', { className: 'rd-luz' }, String(n)))),
+        el('p', { className: 'a rd-fase', id: 'rd-fase', 'aria-live': 'polite' }, 'Compás de 4/4 · primero la cuenta y luego el ritmo'),
         !rev && el('p', {}, el('button', { type: 'button', className: 'rd-oir', id: 'rd-oir', disabled: true, onclick: () => escuchar(), 'aria-label': 'Escuchar otra vez' }, 'Sonando…')),
         el('div', { className: 'rd-ops', rol: 'radiogroup', 'aria-label': 'Ritmos posibles' }, ...opciones), ...pie));
     const primero = caja.querySelector(rev ? '#rd-sig' : '.rd-op'); if (primero) primero.focus({ preventScroll: true });

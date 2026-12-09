@@ -34,6 +34,9 @@
   if (typeof document === 'undefined' || !raiz.RepertorioLocal || !raiz.AlmacenCanciones) return;
 
   const cfg = () => { const v = raiz.RepertorioLocal.leer(CLAVE); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; };
+  // Solo el dueño (quien puso su clave de sincronización en este dispositivo) ve el lápiz del editor.
+  const marcarDueno = () => document.documentElement.toggleAttribute('data-dueno', !!cfg().clave);
+  marcarDueno();
   let enCurso = null, aviso = '';
   async function hacer(forzar) {
     const c = cfg(); if (!c.clave) return null;
@@ -57,7 +60,7 @@
     return h('div', {}, h('h3', {}, 'Sincronizar mis dispositivos'),
       h('p', { className: 'a' }, 'Pon la misma clave en el iPhone y en la PC. Se suma todo: nada se pierde.'), campo,
       h('p', {}, h('button', { type: 'button', id: 'sync-ir', className: 'primario', onclick: async () => {
-        const v = campo.value.trim(); raiz.RepertorioLocal.guardar(CLAVE, { ...cfg(), clave: v });
+        const v = campo.value.trim(); raiz.RepertorioLocal.guardar(CLAVE, { ...cfg(), clave: v }); marcarDueno();
         if (!v) { msg.textContent = 'Sincronización apagada en este dispositivo.'; return; }
         msg.textContent = 'Sincronizando…'; await hacer(true);
       } }, 'Sincronizar ahora')), msg);

@@ -286,6 +286,11 @@
         el('button', { type: 'button', id: 'pr-copia-subir', onclick: () => archivo.click() }, 'Importar copia'), archivo),
       el('p', { className: 'a', id: 'pr-copia-msg', 'aria-live': 'polite' }, nota));
   }
+  // Secciones que se abren y cierran: la pantalla queda corta y ves el resumen de cada una antes de abrirla.
+  const plegable = (titulo, resumen, ...cont) => {
+    const hijos = cont.filter(Boolean); if (!hijos.length) return null;
+    return el('details', { className: 'est-plegable' }, el('summary', {}, el('span', { className: 'est-t' }, titulo), resumen ? el('small', {}, resumen) : null, el('span', { className: 'est-flecha', 'aria-hidden': 'true' }, '⌄')), ...hijos);
+  };
   function pintarEstadisticas() {
     dejarInicio();
     clearTimeout(temporizador); ses = null; pantalla = 'estadisticas'; window.RepertorioAudio?.detener();
@@ -295,19 +300,20 @@
     const filas = Object.entries(est.temas).map(([k, t]) => { const i = k.lastIndexOf(':'), tema = k.slice(0, i), nivel = Number(k.slice(i + 1)); return { tema, nivel, t }; })
       .filter(x => N.TEMAS[x.tema] && N.TEMAS[x.tema].niveles.some(v => v.id === x.nivel)).sort((a, b) => Object.keys(N.TEMAS).indexOf(a.tema) - Object.keys(N.TEMAS).indexOf(b.tema) || a.nivel - b.nivel);
     caja.replaceChildren(barra(el('button', { type: 'button', title: 'Volver a Practicar', onclick: () => pintarInicio() }, '← Practicar'), 'Estadísticas'),
-      el('div', { className: 'ccuerpo' },
+      el('div', { className: 'ccuerpo est' },
         el('h2', { id: 'pr-stats', tabIndex: -1 }, total ? `${total} preguntas · ${pct(aciertos / total)}` : 'Aún no hay práctica'),
-        !total && el('p', {}, 'Haz una sesión y aquí verás tu progreso.'),
-        tiempoTimer(),
-        tarjetaOtros(),
+        !total && el('p', { className: 'a' }, 'Haz una sesión y aquí verás tu progreso.'),
         total ? el('div', { className: 'est-resumen' }, tarjeta(semana[semana.length - 1].n, 'hoy'), tarjeta(sumaSemana, '7 días'), tarjeta(pct(aciertos / total), 'aciertos'), tarjeta(seguidos, seguidos === 1 ? 'día seguido' : 'días seguidos')) : null,
         total ? el('div', { className: 'parte' }, el('h3', {}, 'Últimos 7 días'), barrasSemana(semana)) : null,
-        filas.length ? el('div', { className: 'parte' }, el('h3', {}, 'Por tema'), ...filas.map(x => medidorTema(x, est))) : null,
-        mapaCalorUI(est),
-        deb.length ? el('div', { className: 'parte' }, el('h3', {}, 'Puntos débiles'), el('div', { className: 'chips' }, ...deb.map(d => el('span', { className: 'chip' }, el('b', {}, d.rotulo), el('i', { className: 'rom' }, pct(d.acierto) + ' · ' + d.intentos + ' int.'))))) : null,
-        len.length ? el('div', { className: 'parte' }, el('h3', {}, 'Los más lentos'), el('div', { className: 'chips' }, ...len.map(d => el('span', { className: 'chip' }, el('b', {}, d.rotulo), el('i', { className: 'rom' }, d.seg + ' s'))))) : null,
-        tarjetaCopia(),
-        el('p', {}, el('button', { type: 'button', className: 'primario', onclick: () => empezarDiaria() }, 'Empezar sesión diaria · ' + CFG.minutos + ' min'))));
+        deb.length ? el('div', { className: 'parte' }, el('h3', {}, 'Para repasar ahora'), el('div', { className: 'chips' }, ...deb.slice(0, 4).map(d => el('span', { className: 'chip' }, el('b', {}, d.rotulo), el('i', { className: 'rom' }, pct(d.acierto)))))) : null,
+        el('div', { className: 'est-mas' },
+          plegable('Tiempo practicado', 'sesiones y áreas', tiempoTimer()),
+          plegable('Por tema', filas.length ? filas.length + (filas.length === 1 ? ' tema' : ' temas') : '', filas.length ? el('div', { className: 'parte' }, ...filas.map(x => medidorTema(x, est))) : null),
+          plegable('Mapa de aciertos', 'dónde fallas', mapaCalorUI(est)),
+          plegable('Puntos débiles y lentos', (deb.length + len.length) + ' señales', deb.length ? el('div', { className: 'parte' }, el('h3', {}, 'Puntos débiles'), el('div', { className: 'chips' }, ...deb.map(d => el('span', { className: 'chip' }, el('b', {}, d.rotulo), el('i', { className: 'rom' }, pct(d.acierto) + ' · ' + d.intentos + ' int.'))))) : null, len.length ? el('div', { className: 'parte' }, el('h3', {}, 'Los más lentos'), el('div', { className: 'chips' }, ...len.map(d => el('span', { className: 'chip' }, el('b', {}, d.rotulo), el('i', { className: 'rom' }, d.seg + ' s'))))) : null),
+          plegable('Otros ejercicios', 'ritmo, escalas…', tarjetaOtros()),
+          plegable('Copia y sincronización', 'respaldo y dispositivos', tarjetaCopia())),
+        el('p', { className: 'est-dock' }, el('button', { type: 'button', className: 'primario', onclick: () => empezarDiaria() }, 'Empezar sesión diaria · ' + CFG.minutos + ' min'))));
     $('pr-stats').focus(); caja.scrollTop = 0;
   }
 

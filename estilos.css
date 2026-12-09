@@ -1439,3 +1439,73 @@ html.ligero #cancion:not([hidden]), html.ligero #teoria:not([hidden]), html.lige
   #practica .pr-diaria-acc p { margin: .3rem 0; }
   #practica .pr-temas summary { min-height: 44px; }
 }
+/* Teoría: la zona que se desliza ocupa todo el ancho (con margen automático se encogía al contenido y desbordaba) */
+#teoria > .ccuerpo { width: 100%; min-width: 0; box-sizing: border-box; align-self: center; max-width: 46rem; }
+#teoria > .ccuerpo > * { min-width: 0; max-width: 100%; }
+#teoria .tg, #teoria .teo-doble { -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity; overscroll-behavior-x: contain; }
+
+/* TimerPiano: más compacto, para bajar menos en el iPhone */
+@media (max-height: 860px) {
+  #timer .tm-main { padding-bottom: 1rem; }
+  #timer .tm-resumen { margin-top: .6rem; }
+  #timer .tm-grande { font-size: 3.4rem; }
+  #timer .tm-min { font-size: 1.15rem; }
+  #timer .tm-aviso { margin-top: .7rem; padding: .6rem .75rem; }
+  #timer .tm-areas { margin-top: .8rem; }
+  #timer .tm-area { margin-bottom: .4rem; padding: .45rem .65rem; gap: .6rem; }
+  #timer .tm-barra { height: 2rem; }
+  #timer .tm-signo, #timer .tm-campo { height: 2.5rem; }
+  #timer .tm-bloque { margin-top: .9rem; }
+  #timer .tm-bloque .tm-et { margin-bottom: .3rem; }
+  #timer .tm-seg { padding: .25rem; gap: .35rem; }
+  #timer .tm-seg button { height: 2.4rem; }
+  #timer .tm-orden, #timer .tm-meta, #timer .tm-barras, #timer .tm-por-area, #timer .tm-mapa { margin-top: .8rem; padding: .75rem; }
+  #timer .tm-sec { margin: 1.1rem 0 .5rem; }
+}
+
+/* Metrónomo: «Entrenador y sonido» se ve como botón y dice si está activo */
+.mp .mp-mas { border: 1px solid var(--line); background: var(--fila2); padding: 0 .8rem .6rem; }
+.mp .mp-mas.activo { border-color: var(--acento, #5b3df5); }
+.mp .mp-mas summary { list-style: none; min-height: 52px; gap: .6rem; justify-content: space-between; }
+.mp .mp-mas summary::-webkit-details-marker { display: none; }
+.mp .mp-mas-t { flex: 1; }
+.mp .mp-estado { font-size: .72rem; font-weight: 700; padding: .2rem .55rem; border-radius: 999px; background: rgba(120,120,140,.18); color: var(--muted, #667); white-space: nowrap; }
+.mp .mp-estado.on { background: var(--acento, #5b3df5); color: #fff; }
+.mp .mp-flecha { font-size: 1.3rem; transition: transform .2s ease; }
+.mp .mp-mas[open] .mp-flecha { transform: rotate(180deg); }
+.mp .mp-interruptor { display: flex; align-items: center; gap: .7rem; width: 100%; min-height: 48px; text-align: left; font-weight: 700; }
+.mp .mp-palanca { position: relative; flex: none; width: 46px; height: 28px; border-radius: 999px; background: rgba(120,120,140,.35); transition: background .2s ease; }
+.mp .mp-palanca::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .2s ease; }
+.mp .mp-interruptor[aria-checked=true] .mp-palanca { background: var(--acento, #5b3df5); }
+.mp .mp-interruptor[aria-checked=true] .mp-palanca::after { transform: translateX(18px); }
+/* Filas que se deslizan: un degradado en los bordes avisa que hay más */
+.dg-tonos, .mp-chips, #teoria .tg, #teoria .teo-doble { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 12px, #000 calc(100% - 26px), transparent 100%); mask-image: linear-gradient(90deg, transparent 0, #000 12px, #000 calc(100% - 26px), transparent 100%); }
+
+/* Dictado rítmico: cabe en una pantalla, con luces de pulso y botón fijo abajo */
+#practica .rd .rd-ops { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin: .4rem 0; }
+#practica .rd .rd-op { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: .1rem; min-height: 0; padding: .4rem .55rem .35rem; }
+#practica .rd .rd-letra { align-self: flex-start; }
+.rd-pauta { max-height: 70px; }
+.rd-cuenta { display: flex; justify-content: center; gap: .6rem; margin: .2rem 0; }
+.rd-luz { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 50%; border: 2px solid var(--line); background: var(--fila); font-weight: 800; color: var(--muted); transition: transform .08s ease, background .08s ease; }
+.rd-luz.cuenta { background: #ffb020; border-color: #ffb020; color: #1a1030; transform: scale(1.18); }
+.rd-luz.toca { background: var(--accent); border-color: var(--accent); color: #fff; transform: scale(1.18); box-shadow: 0 0 16px color-mix(in srgb, var(--accent) 60%, transparent); }
+.rd-fase { text-align: center; margin: 0; min-height: 1.3rem; }
+#practica .rd > p:last-child, #practica [data-ritmo] > p:has(#rd-empezar-10) { position: sticky; bottom: 0; z-index: 2; margin: 0; padding: .45rem 0 calc(.3rem + env(safe-area-inset-bottom, 0px)); background: var(--bg); }
+#practica [data-ritmo]:not(.rd) .tg { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+#practica [data-ritmo]:not(.rd) .tg button { flex: none; }
+
+/* Estadísticas: resumen arriba, lo demás plegado y el botón de empezar siempre a mano */
+#practica .est { display: flex; flex-direction: column; gap: .6rem; }
+.est .est-mas { display: flex; flex-direction: column; gap: .5rem; }
+.est .est-plegable { border: 1px solid var(--line); border-radius: 16px; background: var(--fila2); padding: 0 .85rem; }
+.est .est-plegable[open] { padding-bottom: .6rem; }
+.est .est-plegable summary { list-style: none; display: flex; align-items: center; gap: .6rem; min-height: 54px; cursor: pointer; font-weight: 700; }
+.est .est-plegable summary::-webkit-details-marker { display: none; }
+.est .est-t { flex: 1; } .est .est-plegable small { color: var(--muted); font-weight: 600; }
+.est .est-flecha { font-size: 1.3rem; transition: transform .2s ease; } .est .est-plegable[open] .est-flecha { transform: rotate(180deg); }
+.est .est-plegable .parte { box-shadow: none; background: transparent; padding-left: 0; padding-right: 0; }
+.est .est-dock { position: sticky; bottom: 0; z-index: 2; margin: 0; padding: .45rem 0 calc(.3rem + env(safe-area-inset-bottom, 0px)); background: var(--bg); }
+.est .est-dock .primario { width: 100%; min-height: 54px; }
+
+html:not([data-dueno]) #enlace-editor { display: none !important; }

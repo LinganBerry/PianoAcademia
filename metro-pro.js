@@ -53,7 +53,7 @@
   };
   const { leer, guardar } = raiz.RepertorioLocal, CLAVE = 'repertorio-metro-pro-v1';
   let caja = null, volverFn = null, cfg = limpiar(leer(CLAVE)), ctx = null, reloj = null, cuadro = 0, bloqueo = null, marcas = [];
-  let sonando = false, i = 0, sig = 0, cola = [], luz = -1;
+  let masAbierto = false, sonando = false, i = 0, sig = 0, cola = [], luz = -1;
   const FUERZA = { 3: 1, 2: 0.7, 1: 0.45, 0.5: 0.2 };
 
   function clic(t, f, sub) {
@@ -129,8 +129,12 @@
         chips('mp-sub', Object.entries(SUBS), cfg.sub, v => cambiar({ sub: Number(v) }), 'Subdivisión'),
         el('label', { className: 'mp-swing' + (cfg.sub === 2 ? '' : ' off') }, el('span', {}, 'Swing ' + cfg.swing + '%'),
           el('input', { type: 'range', id: 'mp-swing', min: '50', max: '75', value: String(cfg.swing), disabled: cfg.sub !== 2, 'aria-label': 'Swing', onchange: e => cambiar({ swing: e.target.value }) }))),
-      el('details', { className: 'mp-mas', id: 'mp-mas', open: cfg.entrena }, el('summary', {}, 'Entrenador y sonido'),
-        el('label', { className: 'mp-check' }, el('input', { type: 'checkbox', id: 'mp-ent', checked: cfg.entrena, onchange: e => cambiar({ entrena: e.target.checked }) }), ' Subir el tempo solo'),
+      el('details', { className: 'mp-mas' + (cfg.entrena ? ' activo' : ''), id: 'mp-mas', open: masAbierto, ontoggle: e => { masAbierto = e.target.open; } },
+        el('summary', {}, el('span', { className: 'mp-mas-t' }, 'Entrenador y sonido'),
+          el('span', { className: 'mp-estado' + (cfg.entrena ? ' on' : '') }, cfg.entrena ? 'Entrenador activo · +' + cfg.suma + ' cada ' + cfg.cada : 'Entrenador apagado'),
+          el('span', { className: 'mp-flecha', 'aria-hidden': 'true' }, '⌄')),
+        el('button', { type: 'button', className: 'mp-interruptor', id: 'mp-ent', rol: 'switch', 'aria-checked': String(cfg.entrena), onclick: () => cambiar({ entrena: !cfg.entrena }) },
+          el('span', { className: 'mp-palanca' }), el('span', {}, 'Subir el tempo solo: ' + (cfg.entrena ? 'activado' : 'apagado'))),
         el('div', { className: 'mp-ent' + (cfg.entrena ? '' : ' off') },
           num('mp-cada', 'cada', cfg.cada, 1, 32, 'compases', v => cambiar({ cada: v })), num('mp-suma', 'sube', cfg.suma, 1, 20, 'bpm', v => cambiar({ suma: v })), num('mp-tope', 'hasta', cfg.tope, MIN, MAX, 'bpm', v => cambiar({ tope: v }))),
         chips('mp-sonido', [['clic', 'Clic'], ['madera', 'Madera'], ['campana', 'Campana']], cfg.sonido, v => { cambiar({ sonido: v }); }, 'Sonido'),
