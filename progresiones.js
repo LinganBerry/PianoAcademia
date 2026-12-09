@@ -64,7 +64,8 @@
     }
     return out;
   }
-  const calidadesDe = op => (op.calidad === 'M' ? ['M'] : op.calidad === 'm' ? ['m'] : ['M', 'm']);
+  const calidadDeTono = t => (String(t).endsWith('m') ? 'm' : 'M');
+  const calidadesDe = op => (op.fijo ? [calidadDeTono(op.fijo)] : op.calidad === 'M' ? ['M'] : op.calidad === 'm' ? ['m'] : ['M', 'm']);
   const enPool = (pool, op) => pool.filter(x => calidadesDe(op).includes(x.cal));
 
   // Elige el siguiente reto: 4 de cada 10 salen de lo que has fallado (si lo activaste), sin repetir el anterior.
@@ -83,7 +84,7 @@
       if (p.item !== previo || base.length === 1) break;
     }
     const lista = TONOS[p.cal];
-    const destino = op.tono === 'original' ? p.tono : lista[Math.floor(azar() * 12)];
+    const destino = op.fijo && lista.includes(op.fijo) ? op.fijo : op.tono === 'original' ? p.tono : lista[Math.floor(azar() * 12)];
     const acordes = p.grupos.map(g => g.map(a => transponer(a, p.tono, destino)));
     if (acordes.some(g => g.some(a => !a))) return null;
     return { ...p, destino, acordes: acordes.map(g => g.join(' ')).join(' | ') };
@@ -108,6 +109,35 @@
     if (bien) { x.a++; if (ms > 0) { x.ms += ms; x.mejor = x.mejor ? Math.min(x.mejor, ms) : ms; } }
     return est;
   }
+  // --- tus 24 tonalidades: en cuántos retos tocaste cada una y cuántos acertaste ---
+  const TODAS = [...TONOS.M, ...TONOS.m], FECHA_T = /^\d{4}-\d{2}-\d{2}$/;
+  function limpiarTonos(raw) {
+    const o = {};
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return o;
+    for (const t of TODAS) {
+      const x = raw[t]; if (!x || typeof x !== 'object') continue;
+      const n = Math.min(100000, Math.max(0, Math.floor(Number(x.n)) || 0)), a = Math.min(n, Math.max(0, Math.floor(Number(x.a)) || 0));
+      if (n > 0) o[t] = { n, a, f: typeof x.f === 'string' && FECHA_T.test(x.f) ? x.f : '' };
+    }
+    return o;
+  }
+  function registrarTono(tonos, t, bien, f) {
+    if (!TODAS.includes(t)) return tonos;
+    const x = tonos[t] || (tonos[t] = { n: 0, a: 0, f: '' });
+    x.n++; if (bien) x.a++; x.f = f;
+    return tonos;
+  }
+  /** nuevo (sin tocar) · proceso · dominada (4 aciertos o más y 80 % o más). */
+  const estadoTono = x => (!x || !x.n ? 'nuevo' : x.a >= 4 && x.a / x.n >= 0.8 ? 'dominada' : 'proceso');
+  /** La tonalidad que toca trabajar: primero las que nunca has tocado (al azar); luego la que peor te sale, y a igualdad la más antigua. */
+  function siguienteTono(tonos, azar = Math.random, cals = ['M', 'm']) {
+    const lista = TODAS.filter(t => cals.includes(calidadDeTono(t)));
+    if (!lista.length) return TODAS[0];
+    const nuevos = lista.filter(t => !tonos[t] || !tonos[t].n);
+    if (nuevos.length) return nuevos[Math.floor(azar() * nuevos.length)];
+    const flojos = lista.filter(t => estadoTono(tonos[t]) !== 'dominada'), base = flojos.length ? flojos : lista;
+    return base.slice().sort((p, q) => tonos[p].a / tonos[p].n - tonos[q].a / tonos[q].n || (tonos[p].f < tonos[q].f ? -1 : tonos[p].f > tonos[q].f ? 1 : 0))[0];
+  }
   // Solo cuentan las progresiones que todavía existen en tus canciones.
   function resumen(est, pool) {
     const por = new Map(pool.map(x => [x.item, x]));
@@ -117,7 +147,7 @@
     return { v, a, repasar };
   }
 
-  const api = { TONOS, parseTono, calidadDe, transponer, progresiones, crearReto, vacias, limpiar, registrar, resumen, CFG: { guardia: 350 } };
+  const api = { TODAS, limpiarTonos, registrarTono, estadoTono, siguienteTono, TONOS, parseTono, calidadDe, transponer, progresiones, crearReto, vacias, limpiar, registrar, resumen, CFG: { guardia: 350 } };
   raiz.Progresiones = api;
   if (typeof document === 'undefined') return;
 
@@ -128,7 +158,9 @@
     n.append(...kids.flat().filter(k => k != null && k !== false));
     return n;
   };
-  const PREF = 'repertorio-prog-pref', EST = 'repertorio-prog-v1';
+  const PREF = 'repertorio-prog-pref', EST = 'repertorio-prog-v1', TONOS_K = 'repertorio-tonos-v1';
+  const hoyLocal = () => new Date().toLocaleDateString('en-CA');
+  let fijo = null;   // tonalidad elegida desde fuera (la del día): los retos salen siempre en ella
   const { leer, guardar } = window.RepertorioLocal;
   const seg = ms => (ms / 1000).toFixed(1) + ' s';
 
@@ -172,7 +204,7 @@
   }
   function siguiente() {
     if (ses.i >= ses.total) return resultado();
-    const r = crearReto(pool, pref, Math.random, ses.reto && ses.reto.item, est);
+    const r = crearReto(pool, fijo ? { ...pref, fijo } : pref, Math.random, ses.reto && ses.reto.item, est);
     if (!r) return menu();
     ses.reto = r; ses.i++; ses.fase = 'pregunta'; ses.t0 = performance.now(); vista = 'sesion';
     pintarReto();
@@ -187,7 +219,8 @@
   function responder(bien) {
     if (!ses || ses.fase === 'pregunta' || enGuardia()) return;
     const r = ses.reto, cuenta = bien && ses.fase === 'toque';
-    registrar(est, r.item, cuenta, ses.ms); guardar(EST, est); window.RepertorioLocal.contarHoy?.();
+    registrar(est, r.item, cuenta, ses.ms); guardar(EST, est);
+    guardar(TONOS_K, registrarTono(limpiarTonos(leer(TONOS_K)), r.destino, cuenta, hoyLocal())); window.RepertorioLocal.contarHoy?.();
     ses.hechas.push({ item: r.item, rotulo: rotulo(r), bien: cuenta, ms: ses.ms });
     siguiente();
   }
@@ -244,8 +277,8 @@
 
   // Practicar llama a abrir() al entrar y a atras() cuando se usa Atrás: dentro de un reto o del resultado vuelve al menú de
   // los retos (devuelve true); desde el menú devuelve false y Practicar vuelve a su propio menú.
-  api.abrir = (cajaPracticar, volver) => {
-    caja = cajaPracticar; volverFn = volver; ses = null;
+  api.abrir = (cajaPracticar, volver, opciones) => {
+    caja = cajaPracticar; volverFn = volver; ses = null; fijo = opciones && TODAS.includes(opciones.fijo) ? opciones.fijo : null;
     const g = leer(PREF) || {};
     pref = { ...PREF0, ...(typeof g === 'object' ? g : {}) };
     if (!['M', 'm', 'ambos'].includes(pref.calidad)) pref.calidad = 'ambos';
@@ -254,7 +287,8 @@
     est = limpiar(leer(EST));
     const app = raiz.RepertorioApp;
     pool = app && app.data && app.compases && app.romano ? progresiones(app.data.canciones, app) : [];
-    menu(); caja.focus({ preventScroll: true });
+    if (fijo && pool.some(x => x.cal === calidadDeTono(fijo))) empezar(3); else { fijo = null; menu(); }
+    caja.focus({ preventScroll: true });
   };
   api.atras = () => {
     if (vista === 'sesion' || vista === 'resultado') { menu(); return true; }

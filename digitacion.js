@@ -213,7 +213,7 @@
     caja.replaceChildren(barra, caja2); caja.scrollTop = y;
   }
 
-  api.abrir = (cajaPracticar, volver) => {
+  api.abrir = (cajaPracticar, volver, inicio) => {
     caja = cajaPracticar; volverFn = volver; paso = 0; reloj = null; reto = null;
     const g = leer(PREF) || {};
     pref = { ...PREF0, ...(typeof g === 'object' && !Array.isArray(g) ? g : {}) };
@@ -224,6 +224,7 @@
     if (pref.octavas === 2 && pref.mano === 'ambas') pref.mano = 'd';
     if (!['sube', 'baja', 'ida'].includes(pref.dir)) pref.dir = 'ida';
     if (!Number.isInteger(pref.bpm) || pref.bpm < 30 || pref.bpm > 160) pref.bpm = 60;
+    if (inicio && Number.isInteger(inicio.pc) && inicio.pc >= 0 && inicio.pc <= 11 && MODOS[inicio.modo]) { pref.pc = inicio.pc; pref.modo = inicio.modo; paso = 0; guardar(PREF, pref); }
     pintar(); caja.focus({ preventScroll: true });
   };
   api.atras = () => { parar(); return false; };

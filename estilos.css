@@ -1509,3 +1509,31 @@ html.ligero #cancion:not([hidden]), html.ligero #teoria:not([hidden]), html.lige
 .est .est-dock .primario { width: 100%; min-height: 54px; }
 
 html:not([data-dueno]) #enlace-editor { display: none !important; }
+
+/* Mapa de tonalidades (Estadísticas) y ruta «Hoy en el piano» */
+.tn-mapa .tn-fila { display: flex; align-items: center; gap: .5rem; margin: .35rem 0; }
+.tn-et { font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.tn-mapa .tn-et { width: 4.2rem; flex: none; }
+.tn-rejilla { flex: 1; display: grid; grid-template-columns: repeat(6, 1fr); gap: .3rem; }
+.tn { min-width: 0; min-height: 40px; padding: 0; border-radius: 10px; font-weight: 800; font-size: .92rem; border: 1px solid var(--line); }
+.tn-nuevo { background: var(--fila2); color: var(--muted); }
+.tn-proceso { background: #ffb02033; border-color: #ffb020; color: var(--ink); }
+.tn-dominada { background: #3fcf7a; border-color: #3fcf7a; color: #08301a; }
+.tn-leyenda { margin: .3rem 0 0; font-size: .74rem; display: flex; align-items: center; flex-wrap: wrap; gap: .2rem; }
+.tn-p { display: inline-block; width: .8rem; height: .8rem; border-radius: 4px; border: 1px solid var(--line); margin-left: .35rem; }
+.tn-detalle { margin: .4rem 0 0; min-height: 2.2rem; }
+.tn-ir { margin-left: .4rem; min-height: 34px; padding: 0 .8rem; }
+#practica .ccuerpo.hoy { display: flex; flex-direction: column; gap: .6rem; padding-top: .4rem; }
+.hoy .hoy-cab { display: flex; flex-direction: column; align-items: center; text-align: center; gap: .1rem; padding: .6rem 0 .2rem; }
+.hoy .hoy-cab h2 { margin: 0; font-size: 2.3rem; line-height: 1.1; }
+.hoy .hoy-cab .a { margin: 0; }
+.hoy .hoy-otra { margin-top: .4rem; min-height: 38px; font-size: .85rem; }
+.hoy .hoy-paso { display: flex; align-items: center; gap: .7rem; padding: .7rem .75rem; border: 1px solid var(--line); border-radius: 18px; background: var(--fila2); }
+.hoy .hoy-paso.hecho { border-color: #3fcf7a; }
+.hoy .hoy-check { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; font-weight: 800; font-size: 1.05rem; }
+.hoy .hoy-paso.hecho .hoy-check { background: #3fcf7a; border-color: #3fcf7a; color: #08301a; }
+.hoy .hoy-check.auto { border: 2px solid var(--line); color: var(--muted); }
+.hoy .hoy-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.hoy .hoy-ir { flex: none; min-width: 64px; min-height: 46px; }
+.hoy .hoy-listo { margin: .4rem 0 0; text-align: center; font-size: 1.2rem; font-weight: 800; color: #3fcf7a; }
+.hoy .hoy-racha { text-align: center; margin: .2rem 0 0; }

@@ -32,7 +32,7 @@
   }
 
   // Copia del progreso (archivo .json). Solo entran las claves de progreso: nunca el pase de sesión ni las preferencias.
-  const PROGRESO = ['repertorio-practica-v1', 'repertorio-reconocer-v1', 'repertorio-retos-v1', 'repertorio-prog-v1', 'repertorio-esc-v1', 'repertorio-ritmo-v1', 'repertorio-dia-v1', 'repertorio-timer-v1', 'repertorio-timer-totales-v1', 'repertorio-servicios-v1'];
+  const PROGRESO = ['repertorio-practica-v1', 'repertorio-reconocer-v1', 'repertorio-retos-v1', 'repertorio-prog-v1', 'repertorio-esc-v1', 'repertorio-ritmo-v1', 'repertorio-dia-v1', 'repertorio-timer-v1', 'repertorio-timer-totales-v1', 'repertorio-servicios-v1', 'repertorio-tonos-v1'];
   const crudo = (alm, k) => { try { const v = JSON.parse(alm.getItem(k)); return v === undefined ? null : v; } catch (e) { return null; } };
   function copiaProgreso(alm = raiz.localStorage) {
     const datos = {};
@@ -72,6 +72,11 @@
         const base = local && typeof local === 'object' && Array.isArray(local.servicios) ? local.servicios : [];
         const ids = new Set(base.map(s => s && s.id)), nuevos = v.servicios.filter(s => s && typeof s.id === 'string' && !ids.has(s.id));
         if (nuevos.length && escribir(k, { servicios: [...base, ...nuevos].slice(0, 40) })) puso.push(k);
+      } else if (k === 'repertorio-tonos-v1') {
+        if (!v || typeof v !== 'object' || Array.isArray(v)) continue;
+        const base = local && typeof local === 'object' && !Array.isArray(local) ? { ...local } : {}; let cambio = false;
+        for (const [t, r] of Object.entries(v)) if (r && typeof r.n === 'number' && (!base[t] || base[t].n < r.n)) { base[t] = r; cambio = true; }
+        if (cambio && escribir(k, base)) puso.push(k);
       } else if (local === null && escribir(k, v)) puso.push(k);
     }
     return { puso, sesionesNuevas };

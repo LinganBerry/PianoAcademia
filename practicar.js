@@ -40,6 +40,7 @@
   caja.setAttribute('role', 'dialog');
   document.body.append(caja);
   let ses = null, origenFoco = null, temporizador = null, mod = 0, pantalla = 'inicio', modRetos = null;   // modRetos: Retos o Progresiones, el que esté abierto
+  let volverHoy = false;    // Oído se abrió desde «Hoy en el piano»: su flecha vuelve ahí
   let volverOido = false;   // la sesión se empezó desde Oído: Salir y "Otro ejercicio" vuelven a Oído, no al menú de Practicar
   const alMenu = () => ((volverOido && (pantalla === 'sesion' || pantalla === 'resultado')) ? pintarOido : pintarInicio)();
   let yInicio = 0;   // hasta dónde habías bajado en el menú; al volver de una sesión, lección o estadísticas regresas ahí
@@ -67,7 +68,7 @@
   let temasAbiertos = false;
   function pintarInicio() {
     const yVuelta = pantalla === 'inicio' ? caja.scrollTop : yInicio;
-    clearTimeout(temporizador); ses = null; mod = 0; pantalla = 'inicio'; volverOido = false; window.RepertorioAudio?.detener();
+    clearTimeout(temporizador); ses = null; mod = 0; pantalla = 'inicio'; volverOido = false; volverHoy = false; window.RepertorioAudio?.detener();
     const est = N.estadisticas(todas()), lista = todas();
     const hoyN = lista.filter(s => s.f === hoy()).reduce((x, s) => x + s.n, 0) + (diasHechos()[hoy()] || 0), racha = rachaTotal(lista);
     const hoyMinTimer = (() => { try { return window.RepertorioTimer.minutos(window.RepertorioTimer.resumenActual().hoy); } catch (e) { return 0; } })();
@@ -98,7 +99,7 @@
       el('div', { className: 'pr-fila-txt' }, el('b', {}, titulo), el('span', { className: 'a' }, linea)),
       el('button', { type: 'button', className: 'pr-ir', id: idBtn, 'aria-label': textoBtn + ' ' + titulo, onclick: fn }, '›'));
     const filasRetos = [
-      fila('pr-oido', 'Oído', 'Intervalos, acordes, progresiones y ritmo.', 'Abrir', 'pr-oido-ir', pintarOido),
+      fila('pr-oido', 'Oído', 'Intervalos, acordes y progresiones.', 'Abrir', 'pr-oido-ir', pintarOido),
       window.Progresiones && window.Progresiones.abrir ? fila('pr-progs', 'Progresiones', 'De tus canciones, en números romanos.', 'Abrir', 'pr-progs-ir', pintarProgresiones) : null
     ].filter(Boolean);
     const filasHerr = [
@@ -112,7 +113,7 @@
     const grupo = (titulo, id, filas, nota) => filas.length ? el('section', { id }, el('h2', { className: 'pr-grupo' }, titulo),
       nota ? el('p', { className: 'a' }, nota) : null, el('div', { className: 'parte pr-filas' }, ...filas)) : null;
     const diaria = el('div', { className: 'pr-diaria-acc' },
-      el('p', { className: 'pr-botones' }, el('button', { type: 'button', className: 'primario', id: 'pr-diaria-ir', title: 'Mezcla de todos los temas. Sale más lo que menos dominas.', onclick: () => empezarDiaria() }, 'Sesión diaria · ' + CFG.minutos + ' min'), ' ',
+      el('p', { className: 'pr-botones' }, el('button', { type: 'button', className: 'primario', id: 'pr-hoy-ir', title: 'Oído, una progresión y una escala en la tonalidad que toca trabajar.', onclick: () => pintarHoy() }, 'Hoy en el piano'), ' ',
         el('button', { type: 'button', id: 'pr-stats-ir', onclick: () => pintarEstadisticas() }, 'Estadísticas')));
     estado.append(diaria);   // Hoy y Sesión diaria en una sola tarjeta
     if (repaso) estado.append(repaso);
@@ -178,7 +179,7 @@
         partes.push(el('div', { className: 'parte' }, el('h3', {}, 'Dictado rítmico'), el('p', { className: 'a' }, 'Escuchas un compás y eliges el ritmo escrito con figuras.'),
           el('p', {}, el('button', { type: 'button', className: 'primario', id: 'pr-oido-ritmo', onclick: () => pintarRitmo(pintarOido) }, window.Ritmo && window.Ritmo.abrir ? 'Abrir dictado rítmico' : 'No disponible'))));
       }
-      caja.replaceChildren(barra(el('button', { type: 'button', title: 'Volver a Practicar', onclick: () => pintarInicio() }, '← Practicar'), 'Oído'),
+      caja.replaceChildren(barra(el('button', { type: 'button', title: volverHoy ? 'Volver a Hoy' : 'Volver a Practicar', onclick: () => (volverHoy ? pintarHoy() : pintarInicio()) }, volverHoy ? '← Hoy' : '← Practicar'), 'Oído'),
         el('div', { className: 'ccuerpo', 'data-oido': '1' }, el('h2', {}, 'Oído'), el('p', { className: 'a' }, 'Escucha y responde. Lo que fallas vuelve a salir más adelante.'), ...partes));
     }
     dibujar(); caja.focus({ preventScroll: true });
@@ -291,6 +292,69 @@
     const hijos = cont.filter(Boolean); if (!hijos.length) return null;
     return el('details', { className: 'est-plegable' }, el('summary', {}, el('span', { className: 'est-t' }, titulo), resumen ? el('small', {}, resumen) : null, el('span', { className: 'est-flecha', 'aria-hidden': 'true' }, '⌄')), ...hijos);
   };
+  // --- tus 24 tonalidades y la ruta «Hoy en el piano» ---
+  const TONOS_K = 'repertorio-tonos-v1', HOY_K = 'repertorio-hoy-v1', FECHA_D = /^\d{4}-\d{2}-\d{2}$/;
+  const tonosGuardados = () => (window.Progresiones ? window.Progresiones.limpiarTonos(leer(TONOS_K, null)) : {});
+  const largoTono = t => (t.endsWith('m') ? t.slice(0, -1) + ' menor' : t + ' mayor');
+  const pcDe = t => { const r = t.replace(/m$/, ''); return ({ C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[r[0]] + (r[1] === '#' ? 1 : r[1] === 'b' ? -1 : 0) + 12) % 12; };
+  const diasDesde = f => (f ? Math.max(0, Math.round((new Date(hoy() + 'T00:00') - new Date(f + 'T00:00')) / 864e5)) : null);
+  const haceTxt = f => { const d = diasDesde(f); return d === null ? '' : d === 0 ? 'hoy' : d === 1 ? 'ayer' : 'hace ' + d + ' días'; };
+  const poolProgs = () => { const app = window.RepertorioApp; try { return app && app.data && app.compases && app.romano && window.Progresiones ? window.Progresiones.progresiones(app.data.canciones, app) : []; } catch (e) { return []; } };
+  function irAProgresion(t, volver) {
+    dejarInicio(); clearTimeout(temporizador); ses = null; mod = 0; pantalla = 'retos'; modRetos = window.Progresiones; window.RepertorioAudio?.detener();
+    window.Progresiones.abrir(caja, volver, { fijo: t });
+  }
+  function mapaTonalidades() {
+    const P = window.Progresiones; if (!P) return null;
+    const tonos = tonosGuardados(), dom = P.TODAS.filter(t => P.estadoTono(tonos[t]) === 'dominada').length;
+    const detalle = el('p', { className: 'a tn-detalle', id: 'tn-detalle', 'aria-live': 'polite' }, dom + ' de 24 dominadas · toca una para ver el detalle');
+    const celda = t => el('button', { type: 'button', className: 'tn tn-' + P.estadoTono(tonos[t]), 'aria-label': largoTono(t), onclick: () => {
+      const r = tonos[t];
+      detalle.replaceChildren(el('b', {}, largoTono(t)), r ? ` · ${r.a} de ${r.n} bien · ${haceTxt(r.f)} ` : ' · aún sin tocar ',
+        el('button', { type: 'button', className: 'tn-ir', onclick: () => irAProgresion(t, pintarEstadisticas) }, 'Practicar'));
+    } }, t.replace(/m$/, ''));
+    return el('div', { className: 'parte tn-mapa' }, el('h3', {}, 'Tus 24 tonalidades'),
+      el('div', { className: 'tn-fila' }, el('span', { className: 'tn-et' }, 'Mayores'), el('div', { className: 'tn-rejilla' }, ...P.TONOS.M.map(celda))),
+      el('div', { className: 'tn-fila' }, el('span', { className: 'tn-et' }, 'Menores'), el('div', { className: 'tn-rejilla' }, ...P.TONOS.m.map(celda))),
+      el('p', { className: 'tn-leyenda a' }, el('i', { className: 'tn-p tn-nuevo' }), ' sin tocar  ', el('i', { className: 'tn-p tn-proceso' }), ' en proceso  ', el('i', { className: 'tn-p tn-dominada' }), ' dominada (4 bien y 80 %)'),
+      detalle);
+  }
+  const rachaDias = dias => { let k = 0; const d = new Date(hoy() + 'T00:00'); if (!dias.includes(hoy())) d.setDate(d.getDate() - 1); while (dias.includes(d.toLocaleDateString('en-CA'))) { k++; d.setDate(d.getDate() - 1); } return k; };
+  function pintarHoy() {
+    dejarInicio(); clearTimeout(temporizador); ses = null; mod = 0; pantalla = 'hoy'; volverOido = false; volverHoy = false; modRetos = null; window.RepertorioAudio?.detener();
+    const P = window.Progresiones, tonos = tonosGuardados(), lista = todas();
+    let h = leer(HOY_K, null); h = h && typeof h === 'object' && !Array.isArray(h) ? h : {};
+    const dias = Array.isArray(h.dias) ? h.dias.filter(d => typeof d === 'string' && FECHA_D.test(d)).slice(-90) : [];
+    const guardarHoy = () => guardar(HOY_K, h);
+    const elegir = () => { const cals = [...new Set(poolProgs().map(x => x.cal))]; return P ? P.siguienteTono(tonos, Math.random, cals.length ? cals : ['M', 'm']) : 'C'; };
+    if (h.f !== hoy() || !(P && P.TODAS.includes(h.tono))) h = { f: hoy(), tono: elegir(), pasos: [false, false, false], dias };
+    h.dias = dias; if (!Array.isArray(h.pasos) || h.pasos.length !== 3) h.pasos = [false, false, false];
+    const t = h.tono, rec = tonos[t];
+    // Oído y la progresión se marcan solos; la escala la marcas tú al terminarla.
+    const oidoHoy = lista.filter(s => s.f === hoy() && N.TEMAS[s.t] && N.TEMAS[s.t].grupo === 'Oído').reduce((x, s) => x + s.n, 0);
+    if (oidoHoy >= 10) h.pasos[0] = true;
+    if (rec && rec.f === hoy()) h.pasos[1] = true;
+    const completa = h.pasos.every(Boolean);
+    if (completa && !h.dias.includes(hoy())) h.dias.push(hoy());
+    guardarHoy();
+    const paso = (i, titulo, linea, boton, ir, manual) => el('div', { className: 'hoy-paso' + (h.pasos[i] ? ' hecho' : ''), 'data-paso': String(i) },
+      manual ? el('button', { type: 'button', className: 'hoy-check', 'aria-pressed': String(h.pasos[i]), 'aria-label': 'Marcar hecho: ' + titulo, onclick: () => { h.pasos[i] = !h.pasos[i]; guardarHoy(); pintarHoy(); } }, h.pasos[i] ? '✓' : String(i + 1))
+        : el('span', { className: 'hoy-check auto', 'aria-hidden': 'true' }, h.pasos[i] ? '✓' : String(i + 1)),
+      el('div', { className: 'hoy-txt' }, el('b', {}, titulo), el('span', { className: 'a' }, linea)),
+      el('button', { type: 'button', className: h.pasos[i] ? 'hoy-ir' : 'primario hoy-ir', id: 'hoy-ir-' + i, onclick: ir }, boton));
+    const progOk = poolProgs().some(x => x.cal === (t.endsWith('m') ? 'm' : 'M'));
+    const racha = rachaDias(h.dias);
+    caja.replaceChildren(barra(el('button', { type: 'button', title: 'Volver a Practicar', onclick: () => pintarInicio() }, '← Practicar'), 'Hoy en el piano'),
+      el('div', { className: 'ccuerpo hoy' },
+        el('div', { className: 'hoy-cab' }, el('span', { className: 'tn-et' }, 'Tonalidad de hoy'), el('h2', { id: 'hoy-tono' }, largoTono(t)),
+          el('p', { className: 'a' }, rec ? `${rec.a} de ${rec.n} bien · ${haceTxt(rec.f)}` : 'Aún no la has tocado en un reto'),
+          el('button', { type: 'button', className: 'hoy-otra', id: 'hoy-otra', onclick: () => { const cals = [...new Set(poolProgs().map(x => x.cal))], otras = P.TODAS.filter(x => x !== t && (!cals.length || cals.includes(x.endsWith('m') ? 'm' : 'M'))); h.tono = otras.length ? otras[Math.floor(Math.random() * otras.length)] : t; h.pasos = [false, false, false]; guardarHoy(); pintarHoy(); } }, 'Cambiar tonalidad')),
+        paso(0, 'Oído · 10 preguntas', oidoHoy >= 10 ? 'Hecho hoy.' : (oidoHoy ? oidoHoy + ' de 10 hoy.' : 'Intervalos, acordes o progresiones.'), 'Ir', () => { volverHoy = true; pintarOido(); }),
+        paso(1, 'Progresión en ' + t, progOk ? 'Una progresión de tus canciones, tocada en ' + t + '.' : 'No hay canciones de esa calidad en tu repertorio.', 'Ir', () => (progOk ? irAProgresion(t, pintarHoy) : null)),
+        paso(2, 'Escala de ' + largoTono(t), 'Los dedos de cada mano, en el piano.', 'Ir', () => { dejarInicio(); clearTimeout(temporizador); ses = null; mod = 0; pantalla = 'retos'; modRetos = window.Digitacion; window.Digitacion.abrir(caja, pintarHoy, { pc: pcDe(t), modo: t.endsWith('m') ? 'menor' : 'mayor' }); }, true),
+        completa ? el('p', { className: 'hoy-listo', id: 'hoy-listo' }, 'Ruta completa. Ve a tocar.' + (racha > 1 ? ' ' + racha + ' días seguidos.' : '')) : (racha ? el('p', { className: 'a hoy-racha' }, racha + (racha === 1 ? ' día' : ' días') + ' completando la ruta') : null)));
+    caja.scrollTop = 0;
+  }
   function pintarEstadisticas() {
     dejarInicio();
     clearTimeout(temporizador); ses = null; pantalla = 'estadisticas'; window.RepertorioAudio?.detener();
@@ -303,6 +367,7 @@
       el('div', { className: 'ccuerpo est' },
         el('h2', { id: 'pr-stats', tabIndex: -1 }, total ? `${total} preguntas · ${pct(aciertos / total)}` : 'Aún no hay práctica'),
         !total && el('p', { className: 'a' }, 'Haz una sesión y aquí verás tu progreso.'),
+        mapaTonalidades(),
         total ? el('div', { className: 'est-resumen' }, tarjeta(semana[semana.length - 1].n, 'hoy'), tarjeta(sumaSemana, '7 días'), tarjeta(pct(aciertos / total), 'aciertos'), tarjeta(seguidos, seguidos === 1 ? 'día seguido' : 'días seguidos')) : null,
         total ? el('div', { className: 'parte' }, el('h3', {}, 'Últimos 7 días'), barrasSemana(semana)) : null,
         deb.length ? el('div', { className: 'parte' }, el('h3', {}, 'Para repasar ahora'), el('div', { className: 'chips' }, ...deb.slice(0, 4).map(d => el('span', { className: 'chip' }, el('b', {}, d.rotulo), el('i', { className: 'rom' }, pct(d.acierto)))))) : null,
@@ -313,7 +378,7 @@
           plegable('Puntos débiles y lentos', (deb.length + len.length) + ' señales', deb.length ? el('div', { className: 'parte' }, el('h3', {}, 'Puntos débiles'), el('div', { className: 'chips' }, ...deb.map(d => el('span', { className: 'chip' }, el('b', {}, d.rotulo), el('i', { className: 'rom' }, pct(d.acierto) + ' · ' + d.intentos + ' int.'))))) : null, len.length ? el('div', { className: 'parte' }, el('h3', {}, 'Los más lentos'), el('div', { className: 'chips' }, ...len.map(d => el('span', { className: 'chip' }, el('b', {}, d.rotulo), el('i', { className: 'rom' }, d.seg + ' s'))))) : null),
           plegable('Otros ejercicios', 'ritmo, escalas…', tarjetaOtros()),
           plegable('Copia y sincronización', 'respaldo y dispositivos', tarjetaCopia())),
-        el('p', { className: 'est-dock' }, el('button', { type: 'button', className: 'primario', onclick: () => empezarDiaria() }, 'Empezar sesión diaria · ' + CFG.minutos + ' min'))));
+        el('p', { className: 'est-dock' }, el('button', { type: 'button', className: 'primario', onclick: () => pintarHoy() }, 'Hoy en el piano'))));
     $('pr-stats').focus(); caja.scrollTop = 0;
   }
 
