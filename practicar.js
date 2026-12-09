@@ -100,7 +100,7 @@
       el('button', { type: 'button', className: 'pr-ir', id: idBtn, 'aria-label': textoBtn + ' ' + titulo, onclick: fn }, '›'));
     const filasRetos = [
       fila('pr-oido', 'Oído', 'Intervalos, acordes y progresiones.', 'Abrir', 'pr-oido-ir', pintarOido),
-      window.Progresiones && window.Progresiones.abrir ? fila('pr-progs', 'Progresiones', 'De tus canciones, en números romanos.', 'Abrir', 'pr-progs-ir', pintarProgresiones) : null
+      window.Progresiones && window.Progresiones.abrir ? fila('pr-progs', 'Progresiones', 'Tus canciones en cualquier tono, con voice leading.', 'Abrir', 'pr-progs-ir', pintarProgresiones) : null
     ].filter(Boolean);
     const filasHerr = [
       window.MetronomoPro && window.MetronomoPro.abrir ? fila('pr-metro', 'Metrónomo', 'Compás, subdivisión, acentos, swing y tempo que sube solo.', 'Abrir', 'pr-metro-ir', pintarMetronomo) : null,

@@ -230,6 +230,27 @@
     const c = A && A.data && (A.data.canciones || []).find(x => claveCancion(x) === id);
     if (c) A.abrirCancion(c, document.getElementById('pg-abrir'));
   }
+  // Cómo tocar la progresión con las notas moviéndose lo mínimo: izquierda el bajo, derecha el acorde.
+  function voiceLeading(r) {
+    const V = raiz.Voces; if (!V) return null;
+    const simbolos = r.acordes.split(/[\s|]+/).filter(Boolean), v = V.conducir(simbolos);
+    if (!v.some(x => x.mano.length)) return null;
+    const nombre = (m) => V.nombreNota(m, r.destino);
+    const oir = () => {
+      const A = raiz.RepertorioAudio; if (!A || !A.tocar) return;
+      A.detener && A.detener();
+      A.tocar(v.filter(x => x.mano.length).map((x, i) => ({ midis: [x.bajo, ...x.mano], en: i * 1.25, dur: 1.15 }))).catch(() => {});
+    };
+    return el('div', { className: 'parte vl', id: 'pg-voces' },
+      el('h3', {}, 'Voice leading'),
+      el('p', { className: 'a' }, 'Izquierda: el bajo. Derecha: el acorde, moviéndose lo menos posible.'),
+      el('div', { className: 'vl-fila' }, ...v.map(x => el('div', { className: 'vl-acorde' },
+        el('b', { className: 'vl-nombre' }, x.nombre),
+        el('div', { className: 'vl-notas' }, ...[...x.mano].reverse().map(m => el('span', { className: 'vl-nota' }, nombre(m)))),
+        el('span', { className: 'vl-bajo' }, x.bajo === null ? '' : nombre(x.bajo)),
+        el('small', { className: 'vl-comunes' }, x.comunes ? x.comunes + (x.comunes === 1 ? ' nota quieta' : ' notas quietas') : '')))),
+      el('p', {}, el('button', { type: 'button', id: 'pg-oir', onclick: oir }, '▶ Oír con estas voces')));
+  }
   function pintarReto() {
     const r = ses.reto, f = ses.fase, ultimo = ses.i >= ses.total;
     const boton = (texto, id, fn, primario) => el('button', { type: 'button', id, className: primario ? 'primario' : '', onclick: fn }, texto);
@@ -237,7 +258,8 @@
       el('h3', {}, 'En ' + r.destino.replace(/m$/, ' menor').replace(/^([A-G][#b]?)$/, '$1 mayor')), el('p', { className: 'rt-prog', id: 'pg-acordes' }, r.acordes),
       el('p', { className: 'a' }, `Es «${r.titulo}»${r.artista ? ' — ' + r.artista : ''} · ${r.parte}`),
       el('button', { type: 'button', id: 'pg-abrir', className: 'abrir-cancion', onclick: () => abrirDelReto(r) }, 'Abrir «' + r.titulo + '»'),
-      r.destino !== r.tono ? el('p', { className: 'a' }, `En el tono de la canción (${r.tono}): ${r.original}`) : null);
+      r.destino !== r.tono ? el('p', { className: 'a' }, `En el tono de la canción (${r.tono}): ${r.original}`) : null,
+      voiceLeading(r));
     const botones = f === 'pregunta' ? [boton('Ya la toqué', 'pg-toque', () => revelar('toque'), true), boton('No me sale (ver)', 'pg-ver', () => revelar('visto'))]
       : f === 'toque' ? [el('p', { className: 'a', id: 'pg-tiempo' }, 'Tardaste ' + seg(ses.ms) + '. ¿La tocaste bien?'), boton('Sí, bien', 'pg-bien', () => responder(true), true), boton('Fallé', 'pg-fallo', () => responder(false))]
         : [boton(ultimo ? 'Ver resultado' : 'Siguiente', 'pg-sig', () => responder(false), true)];
