@@ -12,7 +12,7 @@ export function requerir<T extends HTMLElement = HTMLElement>(id: string): T {
 }
 
 export type Props<K extends keyof HTMLElementTagNameMap> =
-  Partial<Omit<HTMLElementTagNameMap[K], 'style' | 'children'>> & { rol?: string; [atributo: `${string}-${string}`]: string | number | boolean };
+  Partial<Omit<HTMLElementTagNameMap[K], 'style' | 'children'>> & { style?: string; rol?: string; [atributo: `${string}-${string}`]: string | number | boolean };
 
 export function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Props<K> = {}, ...hijos: Array<Hijo | Hijo[]>): HTMLElementTagNameMap[K] {
   const n = document.createElement(tag);

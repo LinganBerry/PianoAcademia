@@ -6,6 +6,7 @@ import { iniciarEditor } from './ui/editor';
 import { activarFondo } from './ui/fondo';
 import { iniciarLista } from './ui/lista';
 import { iniciarTema } from './ui/tema';
+import { iniciarTimer } from './ui/timer/timer';
 
 activarSensacion();
 activarFilasLaterales();
@@ -16,5 +17,6 @@ pintarFranja();
 iniciarCancion();
 iniciarLista();
 iniciarEditor();
+iniciarTimer();
 registrarServiceWorker();
 pedirPersistenciaSiInstalada();
