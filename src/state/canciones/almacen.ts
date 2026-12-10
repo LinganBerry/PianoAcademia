@@ -16,7 +16,8 @@ type Salida = { error: string } | (Record<string, unknown> & { error?: undefined
 
 const esObjeto = (v: unknown): v is Entrada => typeof v === 'object' && v !== null;
 const campo = (v: unknown, k: string): unknown => (esObjeto(v) ? v[k] : undefined);
-const esTono = (t: string): t is Tono => TONO.test(t);
+/** true si el texto tiene forma de tono válido ("C", "Eb", "F#m"…). */
+export const esTono = (t: string): t is Tono => TONO.test(t);
 const tonoOpc = (t: string): TonoOpcional => (esTono(t) ? t : '');
 
 export const texto = (v: unknown, max: number): string => (typeof v === 'string' ? v.trim().slice(0, max) : '');

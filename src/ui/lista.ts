@@ -21,7 +21,7 @@ const DUENO = esDueno();
 /** ?editar = modo editor (solo con tu clave). */
 export const modoEditor = new URLSearchParams(location.search).has('editar') && DUENO;
 
-/** Puntos de conexión para el editor (aún sin portar). */
+/** Punto de conexión del editor: si define `acciones`, cada fila muestra sus botones (en modo editor). */
 export const ganchos: { acciones: ((i: number) => HTMLElement | null) | null } = { acciones: null };
 
 const vacio = (): RepertorioPublico => ({ version: 2, nombre: '', intro: '', canciones: [] });
@@ -36,7 +36,7 @@ let data: RepertorioPublico = normalizar(null);
 const vista = { q: '', tono: '' };
 
 export const datos = (): RepertorioPublico => data;
-/** Reemplaza el repertorio mostrado y vuelve a dibujar (lo usará el editor). */
+/** Reemplaza el repertorio mostrado y vuelve a dibujar (lo usa el editor tras cada cambio). */
 export function fijarDatos(d: RepertorioPublico): void { data = d; fijarCanciones(data.canciones); renderLista(); }
 
 const tonosPresentes = (): string[] => [...new Set(data.canciones.map(c => c.tono).filter(Boolean))].sort((a, b) => posTono(a) - posTono(b));
