@@ -37,6 +37,9 @@ export interface Repertorio {
   canciones: Cancion[];
 }
 
+/** Canción tal como la ve la pantalla (sin la marca de papelera). */
+export type CancionPublica = Omit<Cancion, 'borrada'>;
+
 /** Repertorio sin las canciones borradas. */
 export type RepertorioPublico = Omit<Repertorio, 'canciones'> & { canciones: Omit<Cancion, 'borrada'>[] };
 
