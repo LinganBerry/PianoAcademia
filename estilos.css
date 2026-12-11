@@ -300,7 +300,6 @@ button:active { background: var(--fila); color: var(--ink); border-color: var(--
 .vistas { padding-top: .2rem; }
 .v-acordes .hoja-caja { display: none; }
 .v-letra .parte, .v-letra .pista-enfoque { display: none; }
-.hoja-barra { margin: .2rem 0 .6rem; }
 .hoja { font-size: calc(1.1rem * var(--z, 1)); line-height: 1.3; padding-bottom: 1rem; overflow-wrap: anywhere; }
 .hl { margin: 0 0 .15rem; white-space: pre-wrap; }
 .hl.con-ac { margin-top: .15em; margin-bottom: .3em; }
@@ -311,22 +310,8 @@ button:active { background: var(--fila); color: var(--ink); border-color: var(--
 .ac { font: 700 .82em/1.15 ui-monospace, Menlo, Consolas, monospace; color: var(--accent); padding-right: .35em; min-height: 1.15em; white-space: pre; }
 .tx { white-space: pre-wrap; min-height: 1.3em; }
 .hl:not(.con-ac) .sg { display: inline; }
-@media print { .vistas, .hoja-barra { display: none !important; } .hoja { color: #000; } .ac { color: #000; } }
+@media print { .vistas { display: none !important; } .hoja { color: #000; } .ac { color: #000; } }
 body.presentando { overflow: hidden; }
-.presentar { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); --pr-tam: 30px; }
-.pr-barra { flex: none; display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; padding: max(.5rem, env(safe-area-inset-top, 0px)) max(.6rem, env(safe-area-inset-right, 0px)) .5rem max(.6rem, env(safe-area-inset-left, 0px)); border-bottom: 2px solid var(--ink); background: var(--bg); }
-.pr-barra button { min-width: 40px; min-height: 44px; padding: .3rem .4rem; font-weight: 700; }
-.pr-barra button[aria-pressed=true] { border: 2px solid var(--ink); text-decoration: underline; text-underline-offset: 3px; }
-.pr-vel { color: var(--muted); font-size: .9rem; min-width: 2rem; text-align: center; }
-.pr-texto { flex: 1; overflow-y: auto; padding: 1rem max(1rem, env(safe-area-inset-right, 0px)) 0 max(1rem, env(safe-area-inset-left, 0px)); font-size: var(--pr-tam); line-height: 1.3; outline: none; overscroll-behavior: contain; }
-.pr-texto > h2 { font: 700 .8em/1.2 var(--tit); color: var(--muted); margin: 0 0 .8em; }
-.pr-texto .hoja { font-size: 1em; max-width: 60rem; margin: 0 auto; }
-.pr-texto .ac { font-size: .75em; }
-.pr-fin { height: 70vh; }
-.presentar.sin-ac .ac { display: none; }
-.presentar.sin-ac .hl.con-ac { margin-top: 0; }
-.presentar.sin-ac .sg { display: inline; }
-@media print { .presentar { display: none !important; } }
 
 
 /* --- Canciones con la misma progresión (pantalla de canción) ---
@@ -1485,7 +1470,6 @@ html:not([data-dueno]) #enlace-editor { display: none !important; }
 body { padding-top: calc(.9rem + var(--arriba)); }
 #timer .tm-main, #timer .tm-ses, #timer .tm-fin { padding-top: var(--arriba); }
 #timer .tm-foco-b { top: calc(var(--arriba) + 10px); }
-.pr-barra { padding-top: var(--arriba); }
 .aviso-guardado { top: var(--arriba); }
 
 /* ===== Movimiento: todo responde al toque ===== */
@@ -1530,3 +1514,29 @@ button:not(:disabled):active, summary:active { transform: scale(.93); transition
 #teoria .teo-uso h3 { margin: 0 0 .35rem; }
 #teoria .teo-uso p { margin: .3rem 0; line-height: 1.4; }
 #teoria .teo-uso .tbot { margin-top: .5rem; }
+
+/* ===== «Canciones con la misma progresión» en oscuro: sin cajas dentro de la caja (igual que en claro) ===== */
+:root[data-tema=escenario] .rel .fila { box-shadow: none; border-color: transparent; border-top-color: var(--line); background: none; }
+
+/* ===== Más movimiento: solo transform y opacity (baratos); se apaga con «reducir movimiento» y en modo ligero ===== */
+@keyframes sube { from { opacity: 0; transform: translateY(16px) scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes pop { 0% { transform: scale(.82); opacity: .4; } 55% { transform: scale(1.07); opacity: 1; } 100% { transform: none; } }
+@keyframes sacude { 0%, 100% { transform: none; } 18% { transform: translateX(-8px); } 36% { transform: translateX(7px); } 54% { transform: translateX(-5px); } 72% { transform: translateX(3px); } }
+@keyframes crece-y { from { transform: scaleY(0); } }
+@keyframes crece-x { from { transform: scaleX(0); } }
+@keyframes abre { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.ligero) .sube { animation: sube .5s var(--suave) backwards; animation-delay: calc(var(--i, 0) * 45ms); }
+  html:not(.ligero) .pr-sesion.nueva .pr-visual { animation: pop .5s var(--muelle); }
+  html:not(.ligero) .pr-feedback.ok { animation: pop .45s var(--muelle); }
+  html:not(.ligero) .pr-feedback.mal { animation: sacude .42s var(--suave); }
+  html:not(.ligero) details[open] > :not(summary) { animation: abre .3s var(--suave); }
+  html:not(.ligero) .est-barra { transform-origin: bottom; animation: crece-y .65s var(--muelle) backwards; }
+  html:not(.ligero) .est-col:nth-child(2) .est-barra { animation-delay: .04s; } html:not(.ligero) .est-col:nth-child(3) .est-barra { animation-delay: .08s; }
+  html:not(.ligero) .est-col:nth-child(4) .est-barra { animation-delay: .12s; } html:not(.ligero) .est-col:nth-child(5) .est-barra { animation-delay: .16s; }
+  html:not(.ligero) .est-col:nth-child(6) .est-barra { animation-delay: .2s; } html:not(.ligero) .est-col:nth-child(7) .est-barra { animation-delay: .24s; }
+  html:not(.ligero) .est-medidor > span { transform-origin: left; animation: crece-x .8s var(--suave) backwards; }
+  html:not(.ligero) #panel-tono .tono, html:not(.ligero) .rel-n, html:not(.ligero) .hoy-paso.hecho .hoy-check { animation: pop .5s var(--muelle); }
+  .pr-fila { transition: transform .4s var(--muelle), background-color .2s; }
+  .pr-fila:active { transform: scale(.975); background-color: var(--fila); transition-duration: .09s, .12s; }
+}

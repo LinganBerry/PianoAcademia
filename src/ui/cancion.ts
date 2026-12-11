@@ -12,7 +12,7 @@ import type { CancionPublica, LineaHoja, Parte, VistaAcordes } from '../types';
 import { ZOOM_MAX, ZOOM_MIN } from '../types/zoom';
 import { sincronizarFondo } from './fondo';
 import { dibujarHoja } from './hoja-vista';
-import { cerrarPresentar, presentar } from './presentar';
+import { cascada } from './movimiento';
 import { pastilla } from './tono';
 
 const VISTAS_ACORDES: ReadonlyArray<readonly [VistaAcordes, string]> = [['letras', 'Letras'], ['romanos', 'Romanos'], ['numeros', 'Números']];
@@ -149,8 +149,7 @@ function bloqueRelacionadas(c: CancionPublica): HTMLElement | null {
     ...filas, mas);
 }
 
-function mostrar(): void {
-  cerrarPresentar();
+function mostrar(animar = true): void {
   if (!actual) return;
   if (transpDe !== actual) { transpDe = actual; transp = 0; }   // otra canción: vuelve al tono original
   const orig = actual, c = transponerCancion(orig, transp), caja = requerir('cancion');
@@ -164,7 +163,10 @@ function mostrar(): void {
   const alternarMetro = (): void => { metro.alternar(); pintarMetro(); };
   const cambiarBpm = (d: number): void => { metro.fijar(metro.bpm() + d); pintarMetro(); };
   const alternarHuecos = (): void => { metro.fijarHuecos(!metro.huecos()); pintarMetro(); };
-  const fijarTr = (n: number): void => { transp = norm12(n); mostrar(); };
+  const fijarTr = (n: number): void => {   // transponer redibuja la canción, pero te deja donde estabas
+    const y = caja.scrollTop; transp = norm12(n); mostrar(false);
+    caja.scrollTop = y; ultimoY = y;
+  };
 
   const hoja: LineaHoja[] = c.letra ? interpretar(c.letra) : [];
   const conHoja = hoja.length > 0, verLetra = conHoja && vistaLetra;
@@ -218,7 +220,6 @@ function mostrar(): void {
         el('button', { type: 'button', 'data-v': 'acordes', 'aria-pressed': String(!verLetra), onclick: () => cambiarVista(false) }, 'Acordes'),
         el('button', { type: 'button', 'data-v': 'letra', 'aria-pressed': String(verLetra), onclick: () => cambiarVista(true) }, 'Letra')),
       conHoja && el('div', { className: 'hoja-caja' },
-        el('p', { className: 'noimp hoja-barra' }, el('button', { type: 'button', onclick: () => presentar(c, hoja) }, '▶ Presentar')),
         dibujarHoja(hoja)),
       partes.length > 0 && el('div', { className: 'pastillas n-sel noimp', rol: 'group', 'aria-label': 'Cómo ver los acordes' },
         ...VISTAS_ACORDES.map(([id, texto]) => el('button', { type: 'button', 'data-n': id, 'aria-pressed': String(id === vistaAcordes), onclick: () => cambiarAcordes(id) }, texto))),
@@ -241,6 +242,7 @@ function mostrar(): void {
   aplicarFoco();
   caja.hidden = false;
   document.body.classList.add('fija');
+  if (animar) cascada(caja.querySelector('.ccuerpo'), 8);
 }
 
 // A− / A+ se apagan al llegar al límite, para que se note que no hay más.
@@ -267,7 +269,6 @@ export function abrirCancion(c: CancionPublica, origen?: HTMLElement | null, lis
 }
 
 function cerrarCancion(): void {
-  cerrarPresentar();
   actual = null; desde = [];
   metro.parar();
   requerir('cancion').hidden = true;

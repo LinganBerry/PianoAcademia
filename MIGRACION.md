@@ -15,6 +15,8 @@ El código anterior está en `legacy/` (referencia; se borra al terminar). `esti
 - Teoría (`legacy/teoria.js` ya portado): `src/ui/teoria.ts` (`iniciarTeoria()` en `main.ts`), `src/ui/piano.ts` (carga de Tonal/Tone y piano compartido; reemplaza `window.RepertorioAudio`/`RepertorioTeoria`: Practicar importa `tocarPasos`, `parar`, `esPiano`, `archivosAudio`, `cargarTonal` de ahí y `MODOS` de `music/teoria`), `src/music/teoria.ts` (nombres, grados, círculo). Probado en jsdom contra el código viejo: 81 comparaciones (escalas, modos, otras escalas, 18 tipos de acorde, más acordes, círculo, «Más», cambios de pestaña) idénticas. Única diferencia: los grupos de pastillas ahora sí llevan `role="group"` (el código viejo ponía una propiedad `rol` muerta). Sin probar: audio real.
 - Cambios visuales pedidos después del port (ver «Cambios de interfaz»).
 - Sigue sin existir `window.RepertorioApp`.
+- Eliminado a pedido: «▶ Presentar» de la canción (`ui/presentar.ts` y su CSS).
+- Movimiento extra (`estilos.css` final + `cascada()` en `ui/movimiento.ts`): entradas en cascada al abrir pantallas, pop en acierto, sacudida en fallo, barras que crecen, desplegables suaves. Solo transform/opacity; se apagan con «reducir movimiento» y con `html.ligero`.
 - Quitado por ser código muerto: aviso «sin conexión» (`#sin-red`, nunca se activaba) y el botón «Imprimir» de la canción.
 - Eliminados: servicios.js (+ botón, prueba y clave de respaldo). Impresión: no se porta (botón «Imprimir» de `legacy/app.js`).
 - Aislamiento: timer, zoom y música no se importan entre sí (`scripts/aislamiento.mjs`).

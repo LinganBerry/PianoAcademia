@@ -53,3 +53,9 @@ export function vivirGrupos(raiz: ParentNode, prefijo: string): void {
     } else poner(x, y, w, h);
   });
 }
+
+/** Los hijos directos de `raiz` entran en cascada (clase `.sube` de estilos.css). Solo al abrir una pantalla, no al redibujar por un toque. */
+export function cascada(raiz: Element | null, max = 12): void {
+  if (!raiz || sinMovimiento()) return;
+  [...raiz.children].slice(0, max).forEach((h, i) => { if (h instanceof HTMLElement) { h.style.setProperty('--i', String(i)); h.classList.add('sube'); } });
+}

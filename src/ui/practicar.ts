@@ -15,6 +15,7 @@ import type {
   Pregunta, PreferenciasPractica, RegistroTono, Respuesta, RespuestaDada, SesionPractica, TemaId
 } from '../types';
 import { cerroCancionEn } from './cancion';
+import { cascada } from './movimiento';
 import { parar, tocarPasos, esPiano } from './piano';
 
 export const CFG = { pausa: 650 };   // ms antes de pasar sola a la siguiente tras un acierto
@@ -95,6 +96,7 @@ const alVolverDe = (m: ModuloPantalla<never> | null): void => { dejarInicio(); c
 
 let temasAbiertos = false;
 function pintarInicio(): void {
+  const nueva = pantalla !== 'inicio';
   const yVuelta = pantalla === 'inicio' ? caja.scrollTop : yInicio;
   clearTimeout(temporizador); ses = null; mod = 0; pantalla = 'inicio'; volverOido = false; volverHoy = false; parar();
   const lista = todas(), est = N.estadisticas(lista);
@@ -147,6 +149,7 @@ function pintarInicio(): void {
       grupo('Retos', 'pr-g-retos', filasRetos), grupo('Herramientas', 'pr-g-herr', filasHerr),
       temas));
   caja.scrollTop = yVuelta;
+  if (nueva) cascada(caja.querySelector('.ccuerpo'));
 }
 
 // --- pantallas enchufadas ---
@@ -187,6 +190,7 @@ function pintarOido(): void {
       el('div', { className: 'ccuerpo', 'data-oido': '1' }, el('h2', {}, 'Oído'), el('p', { className: 'a' }, 'Escucha y responde. Lo que fallas vuelve a salir más adelante.'), ...partes));
   }
   dibujar(); caja.focus({ preventScroll: true });
+  cascada(caja.querySelector('.ccuerpo'));
 }
 
 // Tarjeta con el tiempo practicado que llegó desde el temporizador (solo si ya llegó alguna sesión).
@@ -324,6 +328,7 @@ function leerHoy(): DatosHoy {
   return { f: typeof h['f'] === 'string' ? h['f'] as Fecha : '' as Fecha, tono: typeof h['tono'] === 'string' ? h['tono'] : '', pasos, dias };
 }
 function pintarHoy(): void {
+  const nueva = pantalla !== 'hoy';
   dejarInicio(); clearTimeout(temporizador); ses = null; mod = 0; pantalla = 'hoy'; volverOido = false; volverHoy = false; modRetos = null; parar();
   const P = ganchos.progresiones, tonos = tonosGuardados(), lista = todas();
   let h = leerHoy();
@@ -360,8 +365,10 @@ function pintarHoy(): void {
       paso(2, 'Escala de ' + largoTono(t), 'Los dedos de cada mano, en el piano.', 'Ir', () => { const D = ganchos.digitacion; if (!D) return; alVolverDe(D); D.abrir(caja, pintarHoy, { pc: pcDe(t), modo: t.endsWith('m') ? 'menor' : 'mayor' }); }, true),
       completa ? el('p', { className: 'hoy-listo', id: 'hoy-listo' }, 'Ruta completa. Ve a tocar.' + (racha > 1 ? ' ' + racha + ' días seguidos.' : '')) : (racha ? el('p', { className: 'a hoy-racha' }, racha + (racha === 1 ? ' día' : ' días') + ' completando la ruta') : null)));
   caja.scrollTop = 0;
+  if (nueva) cascada(caja.querySelector('.ccuerpo'));
 }
 function pintarEstadisticas(): void {
+  const nueva = pantalla !== 'estadisticas';
   dejarInicio();
   clearTimeout(temporizador); ses = null; pantalla = 'estadisticas'; parar();
   const lista = todas(), est = N.estadisticas(lista), semana = N.resumenSemana(lista, hoy()), deb = N.debiles(est, 8), len = N.lentos(est, 5);
@@ -387,6 +394,7 @@ function pintarEstadisticas(): void {
   ];
   caja.replaceChildren(barra(el('button', { type: 'button', title: 'Volver a Practicar', onclick: () => pintarInicio() }, '← Practicar'), 'Estadísticas'), el('div', { className: 'ccuerpo est' }, ...cuerpo));
   requerir('pr-stats').focus(); caja.scrollTop = 0;
+  if (nueva) cascada(caja.querySelector('.ccuerpo'));
 }
 
 // --- sonido (oído) ---
@@ -450,7 +458,7 @@ function pintarPregunta(feedback?: Retroalimentacion): void {
     !feedback.ok && el('p', {}, el('button', { type: 'button', className: 'primario', id: 'pr-sig', onclick: () => siguiente() }, s.i >= s.total ? 'Ver resultado' : 'Siguiente')));
   caja.replaceChildren(
     barra(el('button', { type: 'button', title: 'Salir (Esc)', onclick: () => history.back() }, '← Salir'), `${Math.min(hechas + (feedback ? 0 : 1), s.total)} / ${s.total}`),
-    el('div', { className: 'ccuerpo pr-sesion' },
+    el('div', { className: 'ccuerpo pr-sesion' + (feedback ? '' : ' nueva') },
       el('p', { className: 'a' }, T.nombre + ' · nivel ' + (niv?.id ?? s.nivel) + ' · ' + (niv?.nombre ?? '') + ' · ' + pct(hechas ? aciertos / hechas : null)),
       area, respuestas, cierre));
   if (feedback && !feedback.ok) $('pr-sig')?.focus();
@@ -512,6 +520,7 @@ function terminar(): void {
       el('p', {}, el('button', { type: 'button', className: 'primario', id: 'pr-repetir', onclick: () => empezar(cfg.tema, cfg.nivel, cfg.total) }, 'Repetir'), ' ',
         el('button', { type: 'button', onclick: () => { alMenu(); } }, 'Otro ejercicio'))));
   requerir('pr-resultado').focus();
+  cascada(caja.querySelector('.ccuerpo'));
 }
 
 // --- teclado del ordenador / tablet con teclado ---
@@ -544,6 +553,7 @@ function abrir(): void {
   pantalla = 'inicio'; yInicio = 0;
   caja.hidden = false; document.body.classList.add('fija');
   pintarInicio(); caja.focus({ preventScroll: true }); caja.scrollTop = 0;
+  cascada(caja.querySelector('.ccuerpo'));
 }
 function cerrar(): void {
   parar();

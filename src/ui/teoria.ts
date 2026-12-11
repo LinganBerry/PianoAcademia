@@ -9,7 +9,7 @@ import {
   grado, gradoBonito, limpiarSimbolo, MAS_ACORDES, MODOS, nombreIntervalo, OTRAS, partir, pesoAlt, romano, ROM, signo, TIPOS, TONICAS
 } from '../music/teoria';
 import type { EstadoTeoria, ParOpcion, TonalCampo, TonalLib } from '../types';
-import { guardarGrupos, vivirGrupos } from './movimiento';
+import { cascada, guardarGrupos, vivirGrupos } from './movimiento';
 import { cargarTonal, cargarTone, crearPiano, encolar, estadoPiano, frecuencia, instrumento, parar, toneCargado } from './piano';
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -332,7 +332,7 @@ function circulo(): Resultado {
 // --- pantalla ---
 async function dibujar(): Promise<void> {
   parar();
-  const mi = ++gen, y = caja.scrollTop;
+  const mi = ++gen, cu0 = caja.querySelector<HTMLElement>('.ccuerpo'), y = caja.scrollTop, yCuerpo = cu0 ? cu0.scrollTop : 0;   // el que se desliza es .ccuerpo
   guardarGrupos(caja, tabDibujada);
   const enfocables = (): HTMLElement[] => [...caja.querySelectorAll<HTMLElement>('button, select, a, [tabindex="0"]')];
   const idxFoco = enfocables().indexOf(document.activeElement as HTMLElement);
@@ -359,9 +359,13 @@ async function dibujar(): Promise<void> {
   }
   caja.replaceChildren(...[barra, panel, el('div', { className: 'ccuerpo' }, ...cuerpo)].filter((n): n is HTMLElement => n !== null));
   if (panel) panel.style.top = barra.offsetHeight + 'px';
+  const otraPestana = tabDibujada !== est.tab;
   tabDibujada = est.tab;
   vivirGrupos(caja, tabDibujada);
   caja.scrollTop = y;
+  const cu1 = caja.querySelector<HTMLElement>('.ccuerpo');
+  if (cu1 && !otraPestana) cu1.scrollTop = yCuerpo;      // elegir tónica o modo no te devuelve arriba
+  if (otraPestana) cascada(cu1);
   if (idxFoco >= 0) enfocables()[idxFoco]?.focus({ preventScroll: true });   // el foco no se pierde al redibujar
 }
 
