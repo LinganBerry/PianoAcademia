@@ -12,16 +12,26 @@ El código anterior está en `legacy/` (referencia; se borra al terminar). `esti
 - Lista + canción (`legacy/app.js` ya portado): `src/ui/lista.ts`, `cancion.ts`, `presentar.ts`, `hoja-vista.ts`, `tono.ts`, `tema.ts`, `fondo.ts`, `arranque.ts`; `src/core/busqueda.ts`; `src/music/analisis.ts` (solo `relacionadas`). `src/main.ts` ya arranca todo. Probado en navegador (lista, búsqueda, canción, transponer, enfoque, zoom, metrónomo, letra, presentar, tema) y `relacionadas` da lo mismo que el código viejo en las 16 canciones.
 - Editor (`legacy/editor.js` ya portado): `src/ui/editor.ts`, activo solo con `?editar` y clave del dueño (`iniciarEditor()` en `main.ts`). Usa `ganchos.acciones` y `fijarDatos` de `ui/lista.ts`; tras cada cambio relee `publico()` y repinta. Límites (`LIM`) y `esTono` vienen de `state/canciones/almacen.ts` (ya no hay copia). Quitados por muertos: parámetros `cerrable`/`apilada` de `abrirCapa`. `src/music/analisis.ts` ahora incluye `sugerirTono`, `sugerirTonosPartes`, `revisarGrafias`, `corregirCancion` (idénticos al código viejo en 4000 casos aleatorios + las 16 canciones). Probado en jsdom: nueva, error de partes, guardar, editar, papelera, ajustes.
 - Timer UI (`legacy/timerpiano.js` ya portado, parte DOM): `src/ui/timer/timer.ts` (inicio, sesión, resumen, hoja de áreas, abrir/cerrar/atrás; `iniciarTimer()` en `main.ts`, `abrirTimer()` exportado para Practicar), `sonido.ts` (Web Audio) y `svg.ts`. `core/dom.ts`: `el` ahora acepta `style` como texto. Probado en jsdom contra el código viejo con los mismos datos: el HTML de inicio, cambio de minutos, bloque de 10, hoja de edición, cuenta, pausa, saltar, metrónomo, descanso, modo foco, fin, volver al inicio y recuperar sesión tras cerrar es idéntico (26 comparaciones). Sin probar: audio real y vibración.
+- Teoría (`legacy/teoria.js` ya portado): `src/ui/teoria.ts` (`iniciarTeoria()` en `main.ts`), `src/ui/piano.ts` (carga de Tonal/Tone y piano compartido; reemplaza `window.RepertorioAudio`/`RepertorioTeoria`: Practicar importa `tocarPasos`, `parar`, `esPiano`, `archivosAudio`, `cargarTonal` de ahí y `MODOS` de `music/teoria`), `src/music/teoria.ts` (nombres, grados, círculo). Probado en jsdom contra el código viejo: 81 comparaciones (escalas, modos, otras escalas, 18 tipos de acorde, más acordes, círculo, «Más», cambios de pestaña) idénticas. Única diferencia: los grupos de pastillas ahora sí llevan `role="group"` (el código viejo ponía una propiedad `rol` muerta). Sin probar: audio real.
+- Cambios visuales pedidos después del port (ver «Cambios de interfaz»).
 - Sigue sin existir `window.RepertorioApp`.
 - Quitado por ser código muerto: aviso «sin conexión» (`#sin-red`, nunca se activaba) y el botón «Imprimir» de la canción.
 - Eliminados: servicios.js (+ botón, prueba y clave de respaldo). Impresión: no se porta (botón «Imprimir» de `legacy/app.js`).
 - Aislamiento: timer, zoom y música no se importan entre sí (`scripts/aislamiento.mjs`).
 
 ## Falta (un chat nuevo por pantalla)
-4. Teoría (`legacy/teoria.js`, usa Tonal/Tone de `public/vendor`).
-5. Practicar (`legacy/practicar.js`) + `notacion`, `lecciones`, `retos`, `ritmo`, `digitacion`, `progresiones`, `rearmonizar`, `metro-pro`, `preparar`, `analisis`.
-6. `sync` (se mantiene; `api/sync.js` + Redis). 7. `public/sw.js`: su lista BASE usa nombres viejos; adaptarla al build de Vite (ya se registra desde `ui/arranque.ts`).
-8. Tests: portar `test/*.mjs` (apuntan a archivos de `legacy/`); script actual `test:legacy`.
+4. Practicar (`legacy/practicar.js`) + `notacion`, `lecciones`, `retos`, `ritmo`, `digitacion`, `progresiones`, `rearmonizar`, `metro-pro`, `preparar`, `analisis`.
+5. `sync` (se mantiene; `api/sync.js` + Redis).
+6. Tests: portar `test/*.mjs` (apuntan a archivos de `legacy/`); script actual `test:legacy`.
+
+## Cambios de interfaz (pedidos por el usuario, ya no es «UI idéntica»)
+- iPhone: `--arriba` (inset superior con mínimo 8px) en `.capa-t` (Ajustes y demás ventanas del editor), `.cbarra`, `body` y avisos; `.capa-p` respeta el borde inferior.
+- Movimiento global (`estilos.css`, final): botones con rebote al soltar, aro deslizante entre pastillas (`ui/movimiento.ts`, usado en Canciones y Teoría), filas de canciones entran en cascada al abrir o cambiar de tono, sectores del círculo con rebote. Respeta «reducir movimiento».
+- Teoría › Acordes: tónica, tipo y «Más acordes» juntos arriba (sin rótulos sueltos), teclado más bajo, inversiones compactas: las 4 caben en un iPhone sin bajar.
+- Editor: «Nota» sin «capo 2»; ayuda de «¿Cómo escribo las partes?» con ejemplo; quitado el aviso de derechos de autor.
+- Practicar (en `legacy/`, para cuando se porte): Rearmonizar sin «★ Mejor ajuste aquí» (también la marca `mejor` y su CSS); Metrónomo sin «negra = bpm»; Estadísticas › «Otros ejercicios» ya no dice «ritmo»; «Tu progreso» de Retos de progresiones con fichas pequeñas (solo CSS).
+- PWA: `public/manifest.webmanifest` (id, standalone), metas de iPhone, rutas absolutas a `public/` en `index.html`; `vite.config.ts` (`paqueteOffline`) pone en `public/sw.js` la lista real de `dist/` y una marca nueva de caché en cada build. `test/sw-prueba.mjs` ahora lee `public/sw.js`.
+- Seguridad: `vercel.json` suma HSTS, COOP/CORP, `upgrade-insecure-requests`, Permissions-Policy ampliada y `Cache-Control: no-cache` para `/sw.js`; `api/sync.js` responde 400 (no 500) a un JSON roto.
 
 ## Decisiones del usuario
 Quitar solo servicios.js (el service worker se queda) · sin React · mantener sync · tests después · UI/estilos idénticos.

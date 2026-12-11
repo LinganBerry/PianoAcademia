@@ -241,11 +241,11 @@ function abrirForm(existente: CancionPublica | null): void {
         ...['Intro', 'Verso', 'Pre-coro', 'Coro', 'Puente', 'Final'].map(nombre => el('button', { type: 'button', className: 'ed-chip', onclick: () => insertarParte(nombre + ': ') }, '+ ' + nombre)),
         el('button', { type: 'button', className: 'ed-chip', 'aria-label': 'Marcar compás', onclick: () => insertarParte(' | ', true) }, '|')),
       campo('Una parte por línea', partes), el('ul', { id: 'avisos' }),
-      el('details', { className: 'ed-ayuda' }, el('summary', {}, '¿Cómo se escribe?'), el('p', { className: 'pista-ayuda' }, 'Una parte por línea: Nombre (tono): acordes // pista. El (tono) solo si la parte modula. Marca el compás con |. La pista es una línea corta: no pegues la letra de la canción (derechos de autor).'))),
+      el('details', { className: 'ed-ayuda' }, el('summary', {}, '¿Cómo escribo las partes?'), el('p', { className: 'pista-ayuda' }, 'Una parte por línea: el nombre, dos puntos y los acordes. Separa los compases con |.  Ejemplo: Verso: C | G | Am | F.  Si la parte cambia de tono, pónselo entre paréntesis: Puente (D): D | A | Bm | G.  Si quieres, al final añade // y una pista corta: Coro: F | C // entra con fuerza.'))),
     el('details', { className: 'ed-sec ed-op', open: !!c.letra }, el('summary', {}, '3 · Letra con acordes (opcional)'),
       campo('Letra', letra), el('p', { className: 'pista-ayuda' }, 'Escribe cada acorde entre corchetes justo antes de la sílaba donde cambia: [Am]Cuando salga el [F]sol. Una línea que solo tiene [Coro] o [Verso 1] es un título de sección. Deja una línea en blanco entre bloques. ', el('span', { id: 'f-letra-n' }))),
     el('details', { className: 'ed-sec ed-op', open: !!(c.nota || c.enlace) }, el('summary', {}, '4 · Nota y link (opcional)'),
-      campo('Nota (ej: capo 2)', f('nota')), campo('Link de referencia', f('enlace', { type: 'url', placeholder: 'https://…' }))),
+      campo('Nota', f('nota', { placeholder: 'Ej: empieza suave, mano izquierda en octavas' })), campo('Link de referencia', f('enlace', { type: 'url', placeholder: 'https://…' }))),
     el('p', { id: 'f-msg', className: 'aviso-e' })
   ], [existente && c.id && el('button', { type: 'button', className: 'peligro', onclick: () => { void borrar(); } }, 'Papelera'), separador(), botonGuardar]);
   mostrarRevision();

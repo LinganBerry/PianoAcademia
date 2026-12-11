@@ -266,7 +266,6 @@
         // Las que mejor le quedan primero (a igual puntaje se conserva el orden de los niveles, lo más simple antes).
         out.forEach((o, k) => { o.orden = k; });
         out.sort((a, b) => b.puntaje - a.puntaje || a.orden - b.orden);
-        if (out.length > 1 && out[0].puntaje >= 4) out[0].mejor = true;
         return out;
       });
     }
@@ -374,7 +373,6 @@
       el('div', { className: 'rr-cab' },
         el('p', { className: 'rt-prog' }, o.acordes.join(' → ')),
         el('span', { className: 'rr-regla' }, o.regla + (suma ? ' · nivel ' + o.nivel : ''))),
-      o.mejor ? el('span', { className: 'rr-mejor' }, '★ Mejor ajuste aquí') : null,
       el('p', { className: 'rr-porque' }, o.porque),
       o.motivos && o.motivos.length ? el('p', { className: 'rr-motivos' }, o.motivos.join(' · ')) : null,
       el('p', { className: 'rr-notas' }, o.acordes.map((s, k) => s + ' · ' + o.notas[k].join(' ')).join('   →   ')),

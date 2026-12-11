@@ -4,9 +4,10 @@
 // La copia de la página (BASE) es UN PAQUETE: se baja completo o no se guarda, y se renueva completo (no archivo por archivo),
 // así sin internet nunca se mezcla HTML de una versión con JS de otra. Cambia CACHE solo si cambia esta estrategia o la lista de archivos.
 // La primera visita debe ser con internet. No toca el editor ni los POST (guardar / entrar).
-const CACHE = 'acordes-v51';
-// Tone.js, Tonal y las muestras del piano NO se precargan: se guardan la primera vez que abres Teoría (con internet).
-const BASE = ['/', '/index.html', '/estilos.css', '/icono.svg', '/app.js', '/hoja.js', '/transponer.js', '/metronomo.js', '/romanos.js', '/analisis.js', '/local.js', '/dialogo.js', '/sensacion.js', '/timerpiano.js', '/canciones.js', '/almacen-local.js', '/editor.js', '/teoria.js', '/notacion.js', '/lecciones.js', '/repaso.js', '/practicar.js', '/retos.js', '/ritmo.js', '/digitacion.js', '/metro-pro.js', '/sync.js', '/lateral.js', '/servicios.js', '/timer.js', '/temporizador.js', '/progresiones.js', '/rearmonizar.js', '/preparar.js', '/manifest.webmanifest', '/icono-192.png'];
+// En cada build, vite.config.ts cambia el nombre de CACHE (marca de esta versión) y pone en BASE los archivos reales de dist/.
+const CACHE = 'acordes-dev';
+// Tonal (chico) va en el paquete; Tone.js y las muestras del piano NO se precargan: se guardan la primera vez que abres Teoría (con internet).
+const BASE = ['/', '/index.html', '/manifest.webmanifest', '/icono.svg', '/icono-180.png', '/icono-192.png', '/vendor/tonal.min.js'];   // respaldo para desarrollo
 const ESPERA_MS = 4000;          // si la red tarda más, se muestra la copia guardada
 const ESPERA_FRESCA_MS = 12000;  // archivos de una página que ya salió de la red: se espera más para no mezclar versiones
 const PAQUETE = [...BASE];

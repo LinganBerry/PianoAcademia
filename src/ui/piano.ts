@@ -1,0 +1,106 @@
+/**
+ * Librerías de teoría y sonido (Tonal y Tone.js, de /vendor, se bajan al usarlas) y el piano compartido.
+ * Tone.js (https://github.com/Tonejs/Tone.js, MIT) + piano de cola Salamander Grand de Alexander Holm (CC BY 3.0),
+ * muestras en vendor/piano/ (de https://github.com/Tonejs/audio). Si el piano no carga, suena un sintetizador simple.
+ * Lo usan Teoría y (más adelante) Practicar: aquí no hay nada de pantalla salvo avisar el estado del piano.
+ */
+import type { PasoAudio, ToneInstrumento, ToneLib, TonalLib } from '../types';
+
+interface Ventana { Tonal?: TonalLib; Tone?: ToneLib }
+const ventana = (): Ventana => window as unknown as Ventana;
+
+const VOLUMEN_PIANO = -2; // dB; medido: un acorde de 6 notas llega a 0.82 de 1.0 sin esto, así que queda margen
+const PIANO: Record<string, string> = { A0: 'A0.mp3', C8: 'C8.mp3' };
+for (let o = 1; o <= 7; o++) Object.assign(PIANO, { ['C' + o]: `C${o}.mp3`, ['D#' + o]: `Ds${o}.mp3`, ['F#' + o]: `Fs${o}.mp3`, ['A' + o]: `A${o}.mp3` });
+
+function cargarScript(src: string, alCargar: () => void): Promise<void> {
+  return new Promise((ok, no) => {
+    const s = document.createElement('script');
+    s.src = src;
+    s.onload = () => { alCargar(); ok(); };
+    s.onerror = () => no(new Error('sin librería'));
+    document.head.append(s);
+  });
+}
+
+// --- Tonal ---
+let cargandoTonal: Promise<TonalLib> | null = null;
+export function cargarTonal(): Promise<TonalLib> {
+  const ya = ventana().Tonal;
+  if (ya) return Promise.resolve(ya);
+  if (!cargandoTonal) {
+    cargandoTonal = cargarScript('/vendor/tonal.min.js', () => { /* queda en window.Tonal */ })
+      .then(() => { const T = ventana().Tonal; if (!T) throw new Error('sin librería'); return T; })
+      .catch((e: unknown) => { cargandoTonal = null; throw e; });
+  }
+  return cargandoTonal;
+}
+
+// --- Tone ---
+let cargandoTone: Promise<void> | null = null;
+export function cargarTone(): Promise<void> {
+  if (ventana().Tone) return Promise.resolve();
+  if (!cargandoTone) {
+    // Tone usaría un worker interno por blob:, que la política de seguridad bloquea; se le pide el reloj normal.
+    cargandoTone = cargarScript('/vendor/Tone.js', () => { try { const t = ventana().Tone; if (t) t.getContext().clockSource = 'timeout'; } catch { /* sigue igual */ } })
+      .catch((e: unknown) => { cargandoTone = null; throw e; });
+  }
+  return cargandoTone;
+}
+export const toneCargado = (): ToneLib | null => ventana().Tone ?? null;
+
+// --- piano ---
+let piano: ToneInstrumento | null = null, pianoListo = false, pianoFallo = false, respaldo: ToneInstrumento | null = null;
+let enCola: ReturnType<typeof setTimeout>[] = [];
+
+export const estadoPiano = (): string => (pianoListo ? 'Toca las teclas para oírlas.' : pianoFallo ? 'No se pudo cargar el piano: suena un sintetizador simple.' : 'Cargando piano…');
+const avisar = (): void => document.querySelectorAll('.estado-piano').forEach(n => { n.textContent = estadoPiano(); });
+
+export function crearPiano(): void {
+  const Tone = ventana().Tone;
+  if (piano || !Tone) return;
+  const p = new Tone.Sampler({ urls: PIANO, baseUrl: '/vendor/piano/', release: 1, onload: () => { pianoListo = true; avisar(); }, onerror: () => { pianoFallo = true; avisar(); } });
+  piano = p;
+  p.volume.value = VOLUMEN_PIANO;
+  // Un poco de sala para que no suene seco; si falla, el piano suena directo.
+  try { p.connect(new Tone.Reverb({ decay: 2.2, wet: 0.18 }).toDestination()); } catch { p.toDestination(); }
+}
+export function instrumento(): ToneInstrumento {
+  if (pianoListo && piano) return piano;
+  if (!respaldo) {
+    const Tone = ventana().Tone;
+    if (!Tone) throw new Error('Tone no está cargado');
+    respaldo = new Tone.PolySynth(Tone.Synth, { oscillator: { type: 'triangle' }, envelope: { attack: 0.01, decay: 0.25, sustain: 0.25, release: 0.9 } });
+    respaldo.toDestination();
+    respaldo.volume.value = -14;
+  }
+  return respaldo;
+}
+export const frecuencia = (m: number): number => {
+  const Tone = ventana().Tone;
+  if (!Tone) throw new Error('Tone no está cargado');
+  return Tone.Frequency(m, 'midi').toFrequency();
+};
+/** Programa algo para dentro de `ms`; `parar` lo cancela. */
+export function encolar(ms: number, hacer: () => void): void { enCola.push(setTimeout(hacer, ms)); }
+export function parar(): void {
+  enCola.forEach(clearTimeout);
+  enCola = [];
+  if (piano && pianoListo) piano.releaseAll();
+  respaldo?.releaseAll();
+}
+export const esPiano = (): boolean => pianoListo;
+/** Archivos que hacen falta para tocar sin internet (los usará "Preparar sin internet"): así la lista no se copia a mano. */
+export const archivosAudio = (): string[] => ['/vendor/Tone.js', '/vendor/tonal.min.js', ...Object.values(PIANO).map(f => '/vendor/piano/' + f)];
+
+/** Piano compartido con Practicar (oído). Rechaza si no hay sonido. */
+export async function tocarPasos(pasos: readonly PasoAudio[]): Promise<void> {
+  await cargarTone(); crearPiano();
+  const Tone = ventana().Tone;
+  if (!Tone) throw new Error('Tone no está cargado');
+  await Tone.start();
+  for (let i = 0; i < 50 && !pianoListo && !pianoFallo; i++) await new Promise<void>(ok => setTimeout(ok, 100));   // espera hasta 5 s al piano real
+  parar();
+  const inst = instrumento();
+  for (const p of pasos) encolar(p.en ?? 0, () => inst.triggerAttackRelease(p.midis.map(frecuencia), p.dur ?? 1.2, undefined, 0.8));
+}

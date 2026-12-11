@@ -376,7 +376,7 @@
           plegable('Por tema', filas.length ? filas.length + (filas.length === 1 ? ' tema' : ' temas') : '', filas.length ? el('div', { className: 'parte' }, ...filas.map(x => medidorTema(x, est))) : null),
           plegable('Mapa de aciertos', 'dónde fallas', mapaCalorUI(est)),
           plegable('Puntos débiles y lentos', (deb.length + len.length) + ' señales', deb.length ? el('div', { className: 'parte' }, el('h3', {}, 'Puntos débiles'), el('div', { className: 'chips' }, ...deb.map(d => el('span', { className: 'chip' }, el('b', {}, d.rotulo), el('i', { className: 'rom' }, pct(d.acierto) + ' · ' + d.intentos + ' int.'))))) : null, len.length ? el('div', { className: 'parte' }, el('h3', {}, 'Los más lentos'), el('div', { className: 'chips' }, ...len.map(d => el('span', { className: 'chip' }, el('b', {}, d.rotulo), el('i', { className: 'rom' }, d.seg + ' s'))))) : null),
-          plegable('Otros ejercicios', 'ritmo, escalas…', tarjetaOtros()),
+          plegable('Otros ejercicios', 'acordes, escalas…', tarjetaOtros()),
           plegable('Copia y sincronización', 'respaldo y dispositivos', tarjetaCopia())),
         el('p', { className: 'est-dock' }, el('button', { type: 'button', className: 'primario', onclick: () => pintarHoy() }, 'Hoy en el piano'))));
     $('pr-stats').focus(); caja.scrollTop = 0;

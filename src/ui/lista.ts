@@ -1,5 +1,6 @@
 /** Pantalla principal: lista de canciones con búsqueda y filtro por tono. */
 import { fichas, puntaje } from '../core/busqueda';
+import { guardarGrupos, vivirGrupos } from './movimiento';
 import { el, requerir, type Hijo } from '../core/dom';
 import { publico } from '../state/canciones/almacen';
 import type { CancionPublica, RepertorioPublico } from '../types';
@@ -64,14 +65,17 @@ export function buscar(q: string): CancionPublica[] {
 }
 
 function pastillas(): void {
+  const caja = requerir('pastillas');
+  guardarGrupos(caja, 'lista');
   if (vista.tono && !tonosPresentes().includes(vista.tono)) vista.tono = '';
   const boton = (t: string, hijos: Hijo[], tono?: string): HTMLButtonElement => colorear(el('button', {
     type: 'button', 'aria-pressed': String(vista.tono === t),
     onclick: () => { vista.tono = t; renderLista(); }
   }, ...hijos), tono);
-  requerir('pastillas').replaceChildren(
+  caja.replaceChildren(
     boton('', ['Todos']),
     ...tonosPresentes().map(t => { const b = boton(t, rotulo(t), t); b.classList.add('tono'); return b; }));
+  vivirGrupos(caja, 'lista');
 }
 
 function fila({ c, i }: Fila): HTMLElement {
@@ -83,6 +87,8 @@ function fila({ c, i }: Fila): HTMLElement {
   return el('div', { className: 'fila' + (c === cancionUltima() ? ' ultima' : '') }, cuerpo, pastilla(c.tono), modoEditor && ganchos.acciones ? ganchos.acciones(i) : null);
 }
 
+let tonoPintado: string | null = null;   // para animar la entrada de las filas solo al abrir o al cambiar de tono (no en cada letra que escribes)
+
 export function renderLista(): void {
   document.title = data.nombre && data.nombre !== NOMBRE ? data.nombre + ' · ' + NOMBRE : NOMBRE;   // p. ej. "Mi lista · PianoAcademia"
   requerir('titulo').textContent = data.nombre || NOMBRE;
@@ -92,8 +98,10 @@ export function renderLista(): void {
   const rows = visibles(), buscador = requerir<HTMLInputElement>('q');
   requerir('cuenta').textContent = `${rows.length} de ${data.canciones.length}`;
   requerir('cuenta').classList.toggle('activo', Boolean(vista.q.trim() || vista.tono));
+  const animar = tonoPintado !== vista.tono;
+  tonoPintado = vista.tono;
   requerir('lista').replaceChildren(...(rows.length
-    ? rows.map(fila)
+    ? rows.map((r, k) => { const f = fila(r); if (animar) { f.classList.add('entra'); f.style.setProperty('--i', String(Math.min(k, 10))); } return f; })
     : [el('p', { className: 'vacio' }, data.canciones.length ? 'No hay canciones con esos filtros. ' : 'Aún no hay canciones.',
       data.canciones.length > 0 && el('button', { type: 'button', onclick: () => { vista.q = ''; vista.tono = ''; buscador.value = ''; renderLista(); } }, 'Quitar filtros'))]));
   document.dispatchEvent(new Event('repertorio-render'));

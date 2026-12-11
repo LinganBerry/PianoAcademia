@@ -132,14 +132,12 @@ test('nivel 5: inversiones en el bajo: I → V/3 → vi (C G/B Am), IV → I/5 �
   assert.ok(!M.opciones(['C7', 'F'], 5, 'C')[0].some(x => ['bassDown', 'bassFifth', 'bassPedal'].includes(x.id)), 'un acorde con séptima no entra');
 });
 
-test('ranking: las ideas salen de mejor a peor ajuste, solo la primera lleva "mejor" y toda idea trae sus motivos', () => {
+test('ranking: las ideas salen ordenadas por puntaje y toda idea trae sus motivos', () => {
   const o = M.opciones(['C', 'Am', 'F', 'G7'], 4, 'C', true);
   for (const ideas of o) {
     for (let i = 1; i < ideas.length; i++) assert.ok(ideas[i - 1].puntaje >= ideas[i].puntaje, 'orden por puntaje');
-    ideas.forEach((x, i) => { if (i > 0) assert.ok(!x.mejor, 'solo la primera puede ser la mejor'); assert.ok(Array.isArray(x.motivos) && x.motivos.length > 0); });
-    if (ideas.length > 1 && ideas[0].mejor) assert.ok(ideas[0].puntaje >= 4);
+    ideas.forEach(x => assert.ok(Array.isArray(x.motivos) && x.motivos.length > 0));
   }
-  assert.ok(o.some(ideas => ideas[0] && ideas[0].mejor), 'en una progresión común alguna idea destaca');
   // un adorno dentro del tono le queda mejor a C que un sustituto que sale de él
   const c = J(M.opciones(['C', 'F'], 4, 'C', true))[0];
   assert.ok(c.findIndex(x => x.id === 'ninth') < c.findIndex(x => x.id === 'modalInterchange'), 'add9 antes que el menor prestado');

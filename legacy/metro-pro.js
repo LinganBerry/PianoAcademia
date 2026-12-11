@@ -110,12 +110,11 @@
 
   function pintar() {
     const t = COMPASES[cfg.compas], y = caja.scrollTop;
-    const unidad = cfg.compas.endsWith('/8') ? 'corchea' : 'negra';
     const cuerpo = el('div', { className: 'ccuerpo mp', 'data-metro': '1' },
       el('div', { className: 'mp-cab' },
         el('div', { className: 'mp-bpm-caja' },
           el('button', { type: 'button', className: 'mp-paso', id: 'mp-m5', 'aria-label': 'Bajar 5', onclick: () => cambiar({ bpm: cfg.bpm - 5 }) }, '−5'),
-          el('div', { className: 'mp-bpm-num' }, el('span', { id: 'mp-bpm', className: 'mp-bpm' }, String(cfg.bpm)), el('span', { className: 'a' }, nombreTempo(cfg.bpm) + ' · ' + unidad + ' = bpm')),
+          el('div', { className: 'mp-bpm-num' }, el('span', { id: 'mp-bpm', className: 'mp-bpm' }, String(cfg.bpm)), el('span', { className: 'a' }, nombreTempo(cfg.bpm))),
           el('button', { type: 'button', className: 'mp-paso', id: 'mp-p5', 'aria-label': 'Subir 5', onclick: () => cambiar({ bpm: cfg.bpm + 5 }) }, '+5')),
         el('input', { type: 'range', id: 'mp-rango', min: String(MIN), max: String(MAX), value: String(cfg.bpm), 'aria-label': 'Tempo', oninput: e => { cfg = limpiar({ ...cfg, bpm: e.target.value }); const n = caja.querySelector('#mp-bpm'); if (n) n.textContent = String(cfg.bpm); }, onchange: () => cambiar({}) }),
         el('div', { className: 'mp-fino' }, el('button', { type: 'button', id: 'mp-m1', onclick: () => cambiar({ bpm: cfg.bpm - 1 }) }, '−1'),

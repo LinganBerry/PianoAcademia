@@ -6,6 +6,7 @@ import { iniciarEditor } from './ui/editor';
 import { activarFondo } from './ui/fondo';
 import { iniciarLista } from './ui/lista';
 import { iniciarTema } from './ui/tema';
+import { iniciarTeoria } from './ui/teoria';
 import { iniciarTimer } from './ui/timer/timer';
 
 activarSensacion();
@@ -18,5 +19,6 @@ iniciarCancion();
 iniciarLista();
 iniciarEditor();
 iniciarTimer();
+iniciarTeoria();
 registrarServiceWorker();
 pedirPersistenciaSiInstalada();

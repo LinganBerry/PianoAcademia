@@ -26,7 +26,7 @@ export default async function handler(req, res) {
   try {
     if (req.method === 'GET') return res.status(200).json(await leer());
     if (req.method === 'PUT') {
-      const cuerpo = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
+      let cuerpo; try { cuerpo = typeof req.body === 'string' ? JSON.parse(req.body) : req.body; } catch (e) { return res.status(400).json({ error: 'Datos inválidos.' }); }
       if (!cuerpo || typeof cuerpo.rev !== 'number' || !cuerpo.estado || typeof cuerpo.estado !== 'object') return res.status(400).json({ error: 'Datos inválidos.' });
       const actual = await leer();
       if (actual.rev !== cuerpo.rev) return res.status(409).json(actual);

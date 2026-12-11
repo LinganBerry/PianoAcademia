@@ -1099,10 +1099,8 @@ details.rel[open] { padding-bottom: .6rem; }
 #nav { transform: translateZ(0); -webkit-backface-visibility: hidden; backface-visibility: hidden; will-change: transform; contain: layout paint; }
 html, body { overscroll-behavior-y: none; }
 
-/* Rearmonizar: la idea que mejor le queda al acorde y por qué */
-.rr-mejor { display: inline-block; margin: .1rem 0 .3rem; padding: .15rem .6rem; border-radius: 999px; font: 700 .78rem/1.3 var(--sans); color: var(--ink); background: color-mix(in srgb, var(--accent) 24%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent); }
+/* Rearmonizar: por qué se propone cada idea */
 .rr-motivos { margin: .1rem 0 .4rem; color: var(--muted); font-size: .82rem; }
-.rr-idea[data-mejor] { border-color: var(--accent); }
 
 /* --- Pulido global: sensación de app nativa --- */
 button, .fila, #nav, .cbarra, .tg, .pr-fila, .chip, .teo-inv, .dg-tonos { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -1538,3 +1536,49 @@ html:not([data-dueno]) #enlace-editor { display: none !important; }
 .hoy .hoy-listo { margin: .4rem 0 0; text-align: center; font-size: 1.2rem; font-weight: 800; color: #3fcf7a; }
 .hoy .hoy-racha { text-align: center; margin: .2rem 0 0; }
 
+
+/* ===== iPhone: nada queda bajo la barra de estado ni bajo la isla =====
+   Las ventanas del editor (Ajustes, Editar canción…) y las barras de arriba dejan sitio al borde del teléfono (con un mínimo). */
+:root { --arriba: max(env(safe-area-inset-top, 0px), 8px); }
+.capa-t { padding-top: calc(.7rem + var(--arriba)); padding-left: max(1rem, env(safe-area-inset-left, 0px)); padding-right: max(1rem, env(safe-area-inset-right, 0px)); }
+.capa-p { padding-bottom: calc(.6rem + env(safe-area-inset-bottom, 0px)); padding-left: max(1rem, env(safe-area-inset-left, 0px)); padding-right: max(1rem, env(safe-area-inset-right, 0px)); }
+.cbarra { padding-top: calc(.7rem + var(--arriba)); }
+body { padding-top: calc(1.5rem + var(--arriba)); }
+.aviso-guardado { top: calc(.6rem + var(--arriba)); }
+
+/* ===== Movimiento: todo responde al toque ===== */
+:root { --muelle: cubic-bezier(.34, 1.56, .64, 1); --suave: cubic-bezier(.22, .9, .25, 1); }
+button, [role=button], summary, select { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+button:not(:disabled), summary { transition: transform .45s var(--muelle), background-color .22s ease, border-color .22s ease, color .22s ease, box-shadow .3s ease, opacity .22s ease; }
+button:not(:disabled):active, summary:active { transform: scale(.93); transition-duration: .09s, .12s, .12s, .12s, .12s, .12s; }
+.fila .abrir:active { transform: none; }                      /* la fila entera ya se encoge: no se encogen las dos a la vez */
+.cq-s { transform-box: fill-box; transform-origin: center; cursor: pointer; transition: transform .45s var(--muelle); }
+.cq-s:active { transform: scale(.94); transition-duration: .09s; }
+
+/* Aro que se desliza entre pastillas (Canciones y Teoría), ver ui/movimiento.ts */
+.con-luz { position: relative; }
+.luz { position: absolute; left: 0; top: 0; z-index: 1; box-sizing: border-box; border-radius: 999px; border: 2px solid var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent), 0 6px 16px color-mix(in srgb, var(--accent) 28%, transparent); pointer-events: none; }
+.luz.mueve { transition: transform .5s var(--muelle), width .5s var(--muelle), height .5s var(--muelle); }
+
+/* Las canciones entran en cascada al abrir y al cambiar de tono */
+@keyframes fila-entra { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
+.fila.entra { animation: fila-entra .5s var(--suave) backwards; animation-delay: calc(var(--i, 0) * 32ms); }
+@media (prefers-reduced-motion: reduce) {
+  button:not(:disabled), summary, .cq-s, .luz.mueve { transition: none; }
+  button:not(:disabled):active, summary:active, .cq-s:active { transform: none; }
+  .fila.entra { animation: none; }
+}
+
+/* ===== Teoría › Acordes: todo lo que eliges arriba, inversiones a la vista ===== */
+#teoria .tg { margin-bottom: .2rem; }
+#teoria select.teo-mas { width: 100%; min-height: 46px; margin: .15rem 0 .6rem; }
+#teoria .teo-invs { gap: .45rem; margin: .2rem 0 .6rem; }
+#teoria .teo-inv { padding: .45rem .6rem .5rem; }
+#teoria .teo-inv-notas { gap: .2rem; margin-top: .2rem; }
+#teoria .teo-inv-nota { min-width: 1.7rem; padding: .1rem .25rem; font-size: .85rem; }
+
+/* ===== Retos de progresiones › «Tu progreso»: fichas pequeñas ===== */
+#practica #pg-progreso .chips { gap: .25rem; }
+#practica #pg-progreso .chip { min-width: 0; min-height: 0; padding: .1rem .45rem; gap: .3rem; flex-direction: row; align-items: baseline; border-radius: 999px; font-size: .78rem; }
+#practica #pg-progreso .chip b { font-size: .82rem; font-weight: 650; }
+#practica #pg-progreso .chip .rom { font-size: .7rem; }

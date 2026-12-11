@@ -21,8 +21,52 @@ export type ParModo = readonly [id: string, rotulo: string, apodo?: string];
 export interface IntervaloPartido { n: number; q: string }
 
 /** Pedazo mínimo de la librería Tonal que usa la pantalla (se carga bajo demanda). */
-export interface TonalNote { chroma(n: string): number | undefined }
-export interface TonalLib { Note: TonalNote; [modulo: string]: unknown }
+export interface TonalNote {
+  chroma(n: string): number | undefined;
+  midi(n: string): number | null | undefined;
+  enharmonic(n: string): string;
+  transpose(n: string, intervalo: string): string;
+}
+export interface TonalEscala { empty: boolean; notes: string[]; intervals: string[] }
+export interface TonalAcorde { empty: boolean; notes: string[]; intervals: string[]; aliases: string[]; name: string; quality: string }
+export interface TonalTipoAcorde { name: string }
+export interface TonalCampo {
+  scale: string[]; grades: string[]; triads: string[]; chordsHarmonicFunction: string[]; secondaryDominants?: string[];
+}
+export interface TonalMayor extends TonalCampo { alteration: number; minorRelative: string }
+export interface TonalMenor {
+  relativeMajor: string; natural: TonalCampo; harmonic: { scale: string[] }; melodic: { scale: string[] };
+}
+export interface TonalLib {
+  Note: TonalNote;
+  Scale: { get(nombre: string): TonalEscala };
+  Mode: { triads(modo: string, tonica: string): string[]; seventhChords(modo: string, tonica: string): string[] };
+  Chord: { get(simbolo: string): TonalAcorde; getChord(tipo: string, tonica: string): TonalAcorde };
+  ChordType: { get(alias: string): TonalTipoAcorde };
+  Key: { majorKey(t: string): TonalMayor; minorKey(t: string): TonalMenor };
+}
+
+/** Pedazo mínimo de Tone.js (sonido del piano). */
+export interface ToneFrecuencia { toFrequency(): number }
+export interface ToneInstrumento {
+  volume: { value: number };
+  triggerAttackRelease(f: number | number[], dur: number, tiempo?: undefined, vel?: number): void;
+  releaseAll(): void;
+  connect(destino: unknown): void;
+  toDestination(): void;
+}
+export interface ToneLib {
+  Sampler: new (o: { urls: Record<string, string>; baseUrl: string; release: number; onload: () => void; onerror: () => void }) => ToneInstrumento;
+  Reverb: new (o: { decay: number; wet: number }) => { toDestination(): unknown };
+  PolySynth: new (voz: unknown, o: unknown) => ToneInstrumento;
+  Synth: unknown;
+  Frequency(m: number, tipo: 'midi'): ToneFrecuencia;
+  start(): Promise<void>;
+  getContext(): { clockSource: string };
+}
+
+/** Un paso de lo que toca el piano compartido con Practicar. */
+export interface PasoAudio { midis: number[]; en?: number; dur?: number }
 
 export interface Leccion {
   id: string;
