@@ -1,15 +1,11 @@
-// Pruebas de progresiones.js (retos de progresiones: lógica pura). Ejecutar: npm test
+// Pruebas de src/music/progresiones.ts (retos de progresiones: lógica pura). Se importa el .ts directo (Node quita los tipos).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import vm from 'node:vm';
-import { readFile } from 'node:fs/promises';
+import * as P from '../src/music/progresiones.ts';
 
-const ctx = { console }; ctx.window = ctx; vm.createContext(ctx);
-vm.runInContext(await readFile(new URL('../progresiones.js', import.meta.url), 'utf8'), ctx);
 const J = x => JSON.parse(JSON.stringify(x));
-const P = ctx.Progresiones;
 const semilla = s => () => { s = (s * 1664525 + 1013904223) % 4294967296; return s / 4294967296; };
-// Versiones sencillas de las funciones de app.js (la página real usa las suyas): solo lo necesario para estas pruebas.
+// Versiones sencillas de compases y romano: solo lo necesario para estas pruebas (la página usa las de music/romanos).
 const compases = prog => prog.split('|').map(g => g.trim().split(/\s+/).filter(Boolean)).filter(g => g.length);
 const romano = (a, tono) => `r(${a}@${tono})`;
 const deps = { compases, romano };

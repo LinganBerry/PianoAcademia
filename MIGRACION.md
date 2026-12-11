@@ -24,7 +24,7 @@ El código anterior está en `legacy/` (referencia; se borra al terminar). `esti
 ## Falta (un chat nuevo por pantalla)
 4. Practicar, por partes (un `.patch` cada una):
    - ✅ Parte 1: `src/ui/practicar.ts` + `src/music/notacion.ts` (`iniciarPracticar()` en `main.ts`). Las pantallas que faltan se enchufan en `ganchos` (`ui/practicar.ts`): `progresiones`, `digitacion`, `rearmonizar`, `metronomo`, `tarjetaSync`; sin ellas su fila no aparece.
-   - Faltan: `notacion`✅ · `digitacion` · `progresiones` · `rearmonizar` · `metro-pro` (metrónomo único; en la canción abre ese con el tempo de la canción; borrar `src/music/metronomo.ts`; ver si el Timer comparte motor) · `preparar` · `analisis`.
+   - Faltan: `notacion`✅ · `digitacion`✅ (`music/digitacion.ts` + `ui/digitacion.ts`) · `progresiones`✅ (`music/progresiones.ts` + `ui/progresiones.ts`; `main.ts` los asigna a `ganchos`) · `rearmonizar` · `metro-pro` (metrónomo único; en la canción abre ese con el tempo de la canción; borrar `src/music/metronomo.ts`; ver si el Timer comparte motor) · `preparar` · `analisis`.
    - Borrados (no se portan): ritmo (dictado rítmico), retos de acordes, lecciones cortas; fuente `atril-ritmo`; su CSS.
    - Quitado por código muerto: «sesión diaria» (nada la iniciaba) y `elegirTemaDiario`; `svgTeclado`/`svgAcorde`.
 5. `sync` (se mantiene; `api/sync.js` + Redis).

@@ -5,3 +5,5 @@ export type * from './teoria';
 export type * from './practicar';
 export type * from './zoom';
 export type * from './metronomo';
+export type * from './digitacion';
+export type * from './progresiones';
