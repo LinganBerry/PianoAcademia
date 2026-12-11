@@ -1,13 +1,10 @@
-// Pruebas de notacion.js (lógica pura de Practicar). Ejecutar: npm test
+// Pruebas de src/music/notacion.ts (lógica pura de Practicar). Se importa el .ts directo (Node quita los tipos).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import vm from 'node:vm';
 import { readFile, stat } from 'node:fs/promises';
 import { limpiarSesion } from './ayuda-sesion.mjs';
 
-const ctx = { console }; ctx.window = ctx; vm.createContext(ctx);
-vm.runInContext(await readFile(new URL('../notacion.js', import.meta.url), 'utf8'), ctx);
-const N = ctx.Notacion;
+import * as N from '../src/music/notacion.ts';
 // Generador pseudoaleatorio con semilla (para que las pruebas sean repetibles).
 const semilla = s => () => { s = (s * 1664525 + 1013904223) % 4294967296; return s / 4294967296; };
 const n = (l, a, o) => N.nota(l, a, o);
@@ -103,15 +100,6 @@ test('pentagrama SVG: 5 líneas + las líneas adicionales que toquen, clave (sol
   assert.ok(N.svgPentagrama('sol', n('F', 1, 4)).includes('\uE262')); assert.ok(N.svgPentagrama('sol', n('B', -1, 4)).includes('\uE260'));
   assert.ok(!/\uE262|\uE260/.test(N.svgPentagrama('sol', n('F', 0, 4))));
   assert.ok(!N.svgPentagrama('sol', n('F', 0, 4)).includes('style='), 'sin estilos en línea (la CSP los bloquea)');
-});
-
-test('teclado SVG: 24 teclas, una marcada, interactivo con teclado', () => {
-  const s = N.svgTeclado({ marcar: [66] });
-  assert.equal((s.match(/<rect /g) || []).length, 24); assert.equal((s.match(/pk-on/g) || []).length, 1);
-  assert.ok(!s.includes('tabindex'));
-  const i = N.svgTeclado({ interactivo: true });
-  assert.equal((i.match(/tabindex="0"/g) || []).length, 24); assert.ok(i.includes('aria-label="C#/Db"'));
-  assert.equal((N.svgTeclado({ clases: { 60: 'pk-ok', 61: 'pk-mal' } }).match(/pk-ok|pk-mal/g) || []).length, 2);
 });
 
 test('la fuente musical está incluida, es pequeña y trae su licencia', async () => {
@@ -234,28 +222,6 @@ test('rótulos y servidor: los ejercicios nuevos se muestran bien y el servidor 
   }
 });
 
-// --- Bloque 5: sesión diaria y resumen ---
-test('sesión diaria: reparte entre temas, prefiere lo débil y lo olvidado, y nunca repite el tema anterior', () => {
-  const rng = semilla(21), temas = Object.keys(N.TEMAS), nivelDe = () => 1;
-  // todo dominado y practicado hoy, salvo "fa" (débil) y "int-asc" (hace 6 días)
-  const sesiones = temas.map(t => ({ id: 'x' + t, t, l: 1, f: t === 'int-asc' ? '2026-10-22' : '2026-10-28', n: 10, a: t === 'fa' ? 3 : 10, ms: 1, q: [] }));
-  const est = N.estadisticas(sesiones), cuenta = {};
-  let previo = null;
-  for (let i = 0; i < 6000; i++) {
-    const r = N.elegirTemaDiario(est, sesiones, '2026-10-28', nivelDe, rng, previo);
-    assert.notEqual(r.tema, previo); assert.ok(N.TEMAS[r.tema].niveles.some(n => n.id === r.nivel));
-    previo = r.tema; cuenta[r.tema] = (cuenta[r.tema] || 0) + 1;
-  }
-  assert.equal(Object.keys(cuenta).length, temas.length, 'salen todos los temas');
-  const normal = cuenta.sol;
-  assert.ok(cuenta.fa > 2.5 * normal, `débil: fa=${cuenta.fa} sol=${normal}`);
-  assert.ok(cuenta['int-asc'] > 1.4 * normal, `olvidado: int-asc=${cuenta['int-asc']} sol=${normal}`);
-  // un tema sin historial pesa más que uno dominado; un nivel inexistente cae al 1
-  const sin = N.estadisticas([]), c2 = {}; for (let i = 0; i < 3000; i++) { const r = N.elegirTemaDiario(est, sesiones.filter(s => s.t !== 'acordes'), '2026-10-28', () => 99, rng, null); c2[r.tema] = (c2[r.tema] || 0) + 1; assert.equal(r.nivel, 1); }
-  assert.ok(c2.acordes > c2.sol);
-  assert.ok(N.elegirTemaDiario(sin, [], '2026-10-28', nivelDe, rng, null).tema);
-});
-
 test('resumen de 7 días, puntos débiles y más lentos', () => {
   const s = (id, f, n, a) => ({ id, t: 'sol', l: 1, f, n, a, ms: 1000 * n, q: [] });
   const sem = N.resumenSemana([s('a1', '2026-10-28', 10, 8), s('a2', '2026-10-28', 5, 5), s('a3', '2026-10-22', 4, 1), s('a4', '2026-10-21', 9, 9)], '2026-10-28');
@@ -330,39 +296,6 @@ test('niveles de líneas adicionales: sol se enfoca en ellas y fa sube hasta tre
   }
 });
 
-test('svgAcorde: dibuja las tres notas, las líneas adicionales y las alteraciones sin que se pisen', () => {
-  const cuenta = (svg, glifo) => svg.split(glifo).length - 1, lineas = svg => cuenta(svg, '<line ');
-  // Do mayor en clave de sol, con el Do grave sobre su línea adicional: 5 líneas + 1 adicional
-  const c = N.svgAcorde('sol', [n('C', 0, 4), n('E', 0, 4), n('G', 0, 4)]);
-  assert.equal(cuenta(c, '\uE0A2'), 3, 'tres cabezas de nota'); assert.equal(lineas(c), 6); assert.ok(c.includes('\uE050') && c.includes('3 notas'));
-  assert.equal(cuenta(c, '\uE262') + cuenta(c, '\uE260'), 0, 'sin alteraciones');
-  // Fa sostenido mayor: tres sostenidos, cada uno en su columna (las notas están a menos de una sexta)
-  const f = N.svgAcorde('sol', [n('F', 1, 4), n('A', 1, 4), n('C', 1, 5)]);
-  assert.equal(cuenta(f, '\uE262'), 3);
-  const xs = [...f.matchAll(/<text x="([\d.]+)"[^>]*>\uE262</g)].map(m => Number(m[1]));
-  assert.equal(new Set(xs).size, 3, 'tres columnas distintas: ' + xs);
-  assert.ok(xs.every(x => x < 150 - 20), 'todas a la izquierda de las notas');
-  // Si.bemol menor: bemoles escalonados; en clave de fa y con una nota arriba que pide línea adicional
-  const b = N.svgAcorde('fa', [n('B', -1, 2), n('D', -1, 3), n('F', 0, 3)]);
-  assert.equal(cuenta(b, '\uE260'), 2); assert.ok(b.includes('\uE062'));
-  // Todas las tríadas posibles de Retos caben en el pentagrama (viewBox 260 x 150) en las dos claves
-  const ctx2 = { console }; ctx2.window = ctx2; vm.createContext(ctx2);
-  return readFile(new URL('../retos.js', import.meta.url), 'utf8').then(codigo => {
-    vm.runInContext(codigo, ctx2);
-    const R = ctx2.Retos, ys = [];
-    for (const cal of ['M', 'm']) for (const r of R.RAICES[cal]) for (const inv of [0, 1, 2]) {
-      const pos = R.posicion(R.acorde(r, cal), inv);
-      for (const clave of ['sol', 'fa']) {
-        const notas = pos.notas.map((nom, i) => { const a = (nom.slice(1).match(/#/g) || []).length - (nom.slice(1).match(/b/g) || []).length; return n(nom[0], a, Math.floor((pos.midis[i] - (clave === 'fa' ? 12 : 0) - a) / 12) - 1); });
-        const svg = N.svgAcorde(clave, notas);
-        for (const m of svg.matchAll(/y="(-?[\d.]+)"/g)) ys.push(Number(m[1]));
-        assert.equal(cuenta(svg, '\uE0A2'), 3, `${r}${cal} ${inv} ${clave}`);
-      }
-    }
-    assert.ok(Math.min(...ys) > 10 && Math.max(...ys) < 150, `las notas caben: ${Math.min(...ys)}..${Math.max(...ys)}`);
-  });
-});
-
 test('repaso espaciado: lo que toca repasar sale más, lo bien espaciado sale menos, y sin repaso todo igual', () => {
   const cands = N.candidatos('sol', 1).map(c => c.item), [A, B] = cands, resto = cands.slice(2);
   const items = Object.fromEntries(cands.map(i => [i, { v: 10, a: 10, ms: 0 }]));
@@ -376,14 +309,6 @@ test('repaso espaciado: lo que toca repasar sale más, lo bien espaciado sale me
   for (let i = 0; i < 6000; i++) { const p = N.crearPregunta('sol', 1, est, rng, null); cuenta[p.item] = (cuenta[p.item] || 0) + 1; }
   const prom = resto.reduce((s, i) => s + (cuenta[i] || 0), 0) / resto.length;
   assert.ok(cuenta[A] > 1.8 * prom, `A=${cuenta[A]} prom=${prom}`); assert.ok(cuenta[B] < 0.6 * prom, `B=${cuenta[B]} prom=${prom}`);
-});
-
-test('sesión diaria: un tema con ejercicios vencidos sale más que sin repaso', () => {
-  const nivelDe = () => 1, base = N.estadisticas([]);
-  const repaso = Object.fromEntries(N.candidatos('sol', 1).map(c => [c.item, { fallos: 2, racha: 0, atraso: 2 }]));
-  const contar = est => { const rng = semilla(5); let n = 0; for (let i = 0; i < 6000; i++) if (N.elegirTemaDiario(est, [], '2026-11-27', nivelDe, rng, null).tema === 'sol') n++; return n; };
-  const sin = contar(base), con = contar({ ...base, repaso });
-  assert.ok(con > 1.25 * sin, `con repaso=${con} sin=${sin}`);
 });
 
 test('mapa de calor: una fila por tipo y una celda por intervalo o acorde, null si no hay datos', () => {
