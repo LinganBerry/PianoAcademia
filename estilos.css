@@ -1539,12 +1539,15 @@ html:not([data-dueno]) #enlace-editor { display: none !important; }
 
 /* ===== iPhone: nada queda bajo la barra de estado ni bajo la isla =====
    Las ventanas del editor (Ajustes, Editar canción…) y las barras de arriba dejan sitio al borde del teléfono (con un mínimo). */
-:root { --arriba: max(env(safe-area-inset-top, 0px), 8px); }
-.capa-t { padding-top: calc(.7rem + var(--arriba)); padding-left: max(1rem, env(safe-area-inset-left, 0px)); padding-right: max(1rem, env(safe-area-inset-right, 0px)); }
+:root { --arriba: calc(max(env(safe-area-inset-top, 0px), 8px) + 22px); }   /* iOS difumina unos 40px bajo la barra de estado: se deja ese aire arriba */
+.capa-t { padding-top: calc(.4rem + var(--arriba)); padding-left: max(1rem, env(safe-area-inset-left, 0px)); padding-right: max(1rem, env(safe-area-inset-right, 0px)); }
 .capa-p { padding-bottom: calc(.6rem + env(safe-area-inset-bottom, 0px)); padding-left: max(1rem, env(safe-area-inset-left, 0px)); padding-right: max(1rem, env(safe-area-inset-right, 0px)); }
-.cbarra { padding-top: calc(.7rem + var(--arriba)); }
-body { padding-top: calc(1.5rem + var(--arriba)); }
-.aviso-guardado { top: calc(.6rem + var(--arriba)); }
+.cbarra { padding-top: calc(.4rem + var(--arriba)); }
+body { padding-top: calc(.9rem + var(--arriba)); }
+#timer .tm-main, #timer .tm-ses, #timer .tm-fin { padding-top: var(--arriba); }
+#timer .tm-foco-b { top: calc(var(--arriba) + 10px); }
+.pr-barra { padding-top: var(--arriba); }
+.aviso-guardado { top: var(--arriba); }
 
 /* ===== Movimiento: todo responde al toque ===== */
 :root { --muelle: cubic-bezier(.34, 1.56, .64, 1); --suave: cubic-bezier(.22, .9, .25, 1); }
@@ -1582,3 +1585,9 @@ button:not(:disabled):active, summary:active { transform: scale(.93); transition
 #practica #pg-progreso .chip { min-width: 0; min-height: 0; padding: .1rem .45rem; gap: .3rem; flex-direction: row; align-items: baseline; border-radius: 999px; font-size: .78rem; }
 #practica #pg-progreso .chip b { font-size: .82rem; font-weight: 650; }
 #practica #pg-progreso .chip .rom { font-size: .7rem; }
+
+/* ===== Teoría › Acordes: «Cómo se usa» (disminuidos, aumentados…) ===== */
+#teoria .teo-uso { margin: .8rem 0; padding: .8rem .9rem; border-radius: 16px; background: color-mix(in srgb, var(--accent) 8%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent); }
+#teoria .teo-uso h3 { margin: 0 0 .35rem; }
+#teoria .teo-uso p { margin: .3rem 0; line-height: 1.4; }
+#teoria .teo-uso .tbot { margin-top: .5rem; }

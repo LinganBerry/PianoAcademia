@@ -173,6 +173,46 @@ function escalas(): Resultado {
   return { titulo, notas: sc.notes, raiz: sc.notes[0] ?? tonica, botones: [sonar('▶ Escala', alt(sc.notes, true), false)], controles, detalles };
 }
 
+// --- Cómo se usa: los acordes que más cuesta entender (disminuido, aumentado, séptima disminuida, semidisminuido) ---
+interface Uso { texto: string[]; ejemplo: string[]; nombre: string }
+function usoDeAcorde(tipo: string): Uso | null {
+  const { Note } = tonal(), X = est.tonica;
+  const base = Note.chroma(X) ?? 0;
+  const tono = (semitonos: number): string => { const c = (((base + semitonos) % 12) + 12) % 12; return TONICAS.find(t => Note.chroma(t) === c) ?? X; };
+  const mas1 = tono(1);
+  switch (tipo) {
+    case 'dim': return {
+      nombre: X + 'dim → ' + mas1,
+      texto: ['Dos terceras menores seguidas: suena tenso e inestable y pide resolver.',
+        'Aparece como vii° en mayor (B° en Do mayor) y como ii° en menor.',
+        'Lo típico: sube medio tono. ' + X + 'dim → ' + mas1 + '.'],
+      ejemplo: [X + 'dim', mas1]
+    };
+    case 'aug': return {
+      nombre: X + ' → ' + X + 'aug → ' + X + '6',
+      texto: ['Dos terceras mayores seguidas: suena suspendido, sin una dirección clara.',
+        'Se usa como puente: la 5ª sube medio tono y resuelve. ' + X + ' → ' + X + 'aug → ' + X + '6 (o → ' + tono(5) + ').',
+        'En menor armónica aparece como III+.'],
+      ejemplo: [X, X + 'aug', X + '6']
+    };
+    case 'dim7': return {
+      nombre: X + 'dim7 → ' + mas1,
+      texto: ['Tres terceras menores: es simétrico. ' + [0, 3, 6, 9].map(n => tono(n) + '°7').join(' = ') + ' tienen las mismas notas (solo cambia el bajo).',
+        'Suena como un dominante sin su fundamental: ' + X + 'dim7 ≈ ' + tono(8) + '7b9 sin la nota ' + tono(8) + '.',
+        'Como acorde de paso, sube medio tono: ' + X + 'dim7 → ' + mas1 + '.'],
+      ejemplo: [X + 'dim7', mas1]
+    };
+    case 'm7b5': return {
+      nombre: X + 'm7b5 → ' + tono(5) + '7 → ' + tono(10) + 'm',
+      texto: ['Tríada disminuida con 7ª menor. Es el ii de una tonalidad menor.',
+        'Ii–V–i menor: ' + X + 'm7b5 → ' + tono(5) + '7 → ' + tono(10) + 'm.',
+        'En mayor aparece como vii (Bm7b5 en Do mayor).'],
+      ejemplo: [X + 'm7b5', tono(5) + '7', tono(10) + 'm']
+    };
+    default: return null;
+  }
+}
+
 // --- Diccionario de acordes ---
 function acordes(): Resultado {
   const { Chord, ChordType } = tonal();
@@ -200,6 +240,9 @@ function acordes(): Resultado {
     })));
   }
   detalles.push(nota(curado ? curado[1] : (ch.name || ch.aliases.join(' · '))));
+  const uso = usoDeAcorde(est.tipo);
+  if (uso) detalles.push(el('div', { className: 'parte teo-uso' }, el('h3', {}, 'Cómo se usa'), ...uso.texto.map(t => nota(t)),
+    el('div', { className: 'tbot' }, sonarAcordes('▶ ' + uso.nombre, uso.ejemplo.map(a => alt(tonal().Chord.get(a).notes, false))))));
   const otros = ch.aliases.filter(a => a !== est.tipo).map(a => est.tonica + a);
   if (otros.length) detalles.push(nota('También se escribe: ' + otros.slice(0, 6).join(', ')));
   detalles.push(fichas(ch.notes, grados), nota('Intervalos: ' + ch.intervals.map(nombreIntervalo).join(', ')));
