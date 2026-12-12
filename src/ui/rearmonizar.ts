@@ -1,6 +1,6 @@
 // Rearmonizar (pantalla dentro de la capa de Practicar): eliges una canción y una parte, tocas un acorde y te sugiere cómo adornarlo
 // o prepararlo, con la razón y las notas para el piano. Solo muestra ideas: NUNCA cambia tus canciones. El motor está en music/rearmonizar.
-import { guardar, leer } from '../core/almacenamiento.ts';
+import { guardar, leer, marcarAjuste } from '../core/almacenamiento.ts';
 import { el } from '../core/dom.ts';
 import { motor, NIVELES, type Idea, type MotorRearm } from '../music/rearmonizar.ts';
 import { compases } from '../music/romanos.ts';
@@ -15,7 +15,7 @@ let caja: HTMLElement, volverFn: () => void = () => {}, vista: Vista = 'menu', n
 let cancion: CancionPublica | null = null, parteIx = 0, grupos: string[][] = [], flat: string[] = [], sel = -1, cambios: Record<number, Idea> = {}, ops: Idea[][] = [];
 
 const leerSuma = (): boolean => { try { return localStorage.getItem(SUMA) === '1'; } catch { return false; } };
-const guardarSuma = (v: boolean): void => { try { localStorage.setItem(SUMA, v ? '1' : '0'); } catch { /* sin espacio: no pasa nada grave */ } };
+const guardarSuma = (v: boolean): void => { try { localStorage.setItem(SUMA, v ? '1' : '0'); marcarAjuste(SUMA); } catch { /* sin espacio: no pasa nada grave */ } };
 const barra = (izq: HTMLElement, centro: string): HTMLElement => el('div', { className: 'cbarra' }, izq, el('span', { className: 'ctitulo' }, centro));
 const atrasBtn = (texto: string, titulo: string): HTMLElement => el('button', { type: 'button', title: titulo, onclick: () => history.back() }, texto);
 const poner = (...hijos: HTMLElement[]): void => { caja.replaceChildren(...hijos); caja.scrollTop = 0; };

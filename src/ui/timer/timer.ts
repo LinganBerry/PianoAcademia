@@ -635,6 +635,11 @@ function cerrar(): void {
 export function iniciarTimer(): void {
   document.body.append(caja);
   tituloOriginal = document.title;
+  // Llegaron ajustes de otro dispositivo (nombres de las áreas, minutos, meta…): se vuelven a leer. En plena sesión solo cambian los nombres y colores.
+  document.addEventListener('pa-ajustes', () => {
+    const nuevo = cargarPref();
+    if (vista === 'sesion') P.areas = nuevo.areas; else { P = nuevo; if (vista === 'inicio' && !caja.hidden && !caja.querySelector('.tm-fondo')) pintarInicio(); }
+  });
   // Atrás: con una hoja abierta la cierra; en plena sesión la pausa y pregunta si terminar; en el inicio o el resumen sale.
   window.addEventListener('popstate', () => {
     if (caja.hidden) return;

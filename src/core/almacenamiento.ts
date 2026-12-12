@@ -20,9 +20,14 @@ function avisarFallo(): void {
   avisoFallo = aviso;
 }
 
-/** true si quedó guardado; si falla, sale un aviso visible. */
+/** true si quedó guardado; si falla, sale un aviso visible. Si es un ajuste que se sincroniza, anota cuándo cambió. */
 export const guardar = (clave: string, valor: unknown): boolean => {
-  try { localStorage.setItem(clave, JSON.stringify(valor)); return true; } catch { avisarFallo(); return false; }
+  try {
+    const previo = esAjuste(clave) ? crudo(localStorage, clave) : null;
+    localStorage.setItem(clave, JSON.stringify(valor));
+    if (esAjuste(clave)) sellar(clave, previo, valor);
+    return true;
+  } catch { avisarFallo(); return false; }
 };
 
 const DIA = 'repertorio-dia-v1';
@@ -103,9 +108,122 @@ export function restaurarProgreso(datos: Record<string, unknown>, alm: Storage =
         if (typeof n === 'number' && (!esMapa(prev) || (typeof nPrev === 'number' && nPrev < n))) { base[t] = r; cambio = true; }
       }
       if (cambio && escribir(k, base)) puso.push(k);
+    } else if (k === 'repertorio-timer-v1') {
+      // Sesiones del Timer: se unen por id (la misma sesión nunca entra dos veces).
+      if (!esMapa(v)) continue;
+      const base = lista(esMapa(local) ? local['ses'] : null), ids = new Set(base.map(s => (esMapa(s) ? s['id'] : undefined)));
+      const nuevas = lista(v['ses']).filter(s => esSesionTimer(s) && !ids.has(s['id']));
+      if (!nuevas.length) continue;
+      const todas = [...base, ...nuevas].filter(esSesionTimer).sort((a, b) => (a['f'] === b['f'] ? a['id'].localeCompare(b['id']) : a['f'].localeCompare(b['f']))).slice(-400);
+      if (escribir(k, { v: 1, ses: todas })) { sesionesNuevas += nuevas.length; puso.push(k); }
+    } else if (k === 'repertorio-timer-totales-v1') {
+      // Totales que deja TimerPiano: de cada día y cada área se queda el mayor.
+      if (!esMapa(v) || !esMapa(v['dias'])) continue;
+      const base = esMapa(local) ? local : { version: 1, sesiones: 0 }, dias: Record<string, unknown> = esMapa(base['dias']) ? { ...base['dias'] } : {};
+      let cambio = false;
+      for (const [f, d] of Object.entries(v['dias']).slice(0, 400)) {
+        if (!esFecha(f) || !vectorTimer(d, 86_400)) continue;
+        const previo = vectorTimer(dias[f], 86_400) ? (dias[f] as number[]) : [0, 0, 0, 0], mayor = previo.map((n, i) => Math.max(n, (d as number[])[i] ?? 0));
+        if (mayor.some((n, i) => n !== previo[i]) || !(f in dias)) { dias[f] = mayor; cambio = true; }
+      }
+      const n = Math.max(typeof base['sesiones'] === 'number' ? base['sesiones'] : 0, typeof v['sesiones'] === 'number' ? v['sesiones'] : 0);
+      if (cambio && escribir(k, { version: 1, sesiones: n, dias })) puso.push(k);
+    } else if (k === 'repertorio-prog-v1') {
+      // Estadísticas de progresiones: de cada progresión se queda el registro con más intentos.
+      if (!esMapa(v) || !esMapa(v['items'])) continue;
+      const items: Record<string, unknown> = esMapa(local) && esMapa(local['items']) ? { ...local['items'] } : {}; let cambio = false;
+      for (const [id, x] of Object.entries(v['items']).slice(0, 5000)) {
+        if (!esMapa(x) || typeof x['v'] !== 'number') continue;
+        const previo = items[id], vPrev = esMapa(previo) && typeof previo['v'] === 'number' ? previo['v'] : -1;
+        if (x['v'] > vPrev) { items[id] = x; cambio = true; }
+      }
+      if (cambio && escribir(k, { ...(esMapa(local) ? local : {}), items })) puso.push(k);
     } else if (local === null && escribir(k, v)) puso.push(k);
   }
   return { puso, sesionesNuevas };
+}
+
+const vectorTimer = (d: unknown, tope: number): boolean => Array.isArray(d) && d.length === 4 && d.every(n => Number.isInteger(n) && n >= 0 && n <= tope);
+const esSesionTimer = (s: unknown): s is { id: string; f: string; d: number[] } =>
+  esMapa(s) && typeof s['id'] === 'string' && /^[a-z0-9]{8,24}$/.test(s['id']) && typeof s['f'] === 'string' && esFecha(s['f']) && vectorTimer(s['d'], 14_400);
+
+// ---------- ajustes que viajan entre dispositivos: gana el cambio más reciente ----------
+// Cada ajuste lleva la hora de su último cambio. En el Timer, cada área (nombre, descripción, color) tiene la suya: cambiar
+// el nombre de «Solfeo» en un aparato y los minutos en otro no se pisan. Quedan en cada aparato: tema, zoom, sonido, pase.
+const TIMER_PREF = 'repertorio-timerpiano-v1', AREAS_TIMER = ['solfeo', 'hanon', 'oido', 'thompson'] as const, LOCAL_TIMER = ['areas', 'sonido', 'tema'] as const;
+const SELLOS = 'repertorio-ajustes-t-v1', MAX_AJUSTE = 20_000;
+const AJUSTES = [TIMER_PREF, 'repertorio-practica-pref', 'repertorio-prog-pref', 'repertorio-digitacion-pref', 'repertorio-metro-pro-v1', 'repertorio-rearm-nivel', 'repertorio-rearm-suma', 'repertorio-oido-sel', 'repertorio-acordes-vista', 'repertorio-hoy-v1'] as const;
+const TIMER_AREAS: readonly string[] = AREAS_TIMER.map(a => TIMER_PREF + '#' + a);
+const esAjuste = (k: string): boolean => (AJUSTES as readonly string[]).includes(k);
+const clavesAjuste = (): string[] => [...AJUSTES, ...TIMER_AREAS];
+
+const sellosDe = (alm: Storage): Record<string, number> => {
+  const o = crudo(alm, SELLOS), out: Record<string, number> = {};
+  if (esMapa(o)) for (const [k, t] of Object.entries(o)) if (typeof t === 'number' && Number.isFinite(t) && t > 0) out[k] = t;
+  return out;
+};
+const ponerSellos = (alm: Storage, s: Record<string, number>): void => { try { alm.setItem(SELLOS, JSON.stringify(s)); } catch { /* sin espacio: el ajuste ya quedó guardado */ } };
+const mismo = (a: unknown, b: unknown): boolean => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+const sinLocales = (p: Record<string, unknown>): Record<string, unknown> => { const o = { ...p }; for (const k of LOCAL_TIMER) delete o[k]; return o; };
+const areaDe = (p: unknown, id: string): unknown => (esMapa(p) && esMapa(p['areas']) ? (p['areas'][id] ?? null) : null);
+
+/** Anota la hora del cambio; en el Timer, solo de lo que cambió (el resto de los ajustes, o cada área por separado). */
+function sellar(clave: string, previo: unknown, nuevo: unknown, alm: Storage = localStorage): void {
+  const s = sellosDe(alm), ahora = Date.now();
+  if (clave !== TIMER_PREF) s[clave] = ahora;
+  else {
+    const a = esMapa(previo) ? previo : {}, b = esMapa(nuevo) ? nuevo : {};
+    if (!mismo(sinLocales(a), sinLocales(b))) s[clave] = ahora;
+    for (const id of AREAS_TIMER) if (!mismo(areaDe(a, id), areaDe(b, id))) s[TIMER_PREF + '#' + id] = ahora;
+  }
+  ponerSellos(alm, s);
+}
+/** Para quien guarda sin pasar por `guardar` (un valor suelto en localStorage). */
+export function marcarAjuste(clave: string, alm: Storage = localStorage): void {
+  if (!esAjuste(clave)) return;
+  const s = sellosDe(alm); s[clave] = Date.now(); ponerSellos(alm, s);
+}
+
+export interface Ajuste { v: unknown; t: number }
+/** Lo que este dispositivo manda: cada ajuste con su valor y la hora de su último cambio (null = borrado). */
+export function ajustesParaSync(alm: Storage = localStorage): Record<string, Ajuste> {
+  const s = sellosDe(alm), out: Record<string, Ajuste> = {};
+  for (const k of clavesAjuste()) {
+    const [base, id] = k.split('#') as [string, string | undefined], v = crudo(alm, base);
+    const valor = id !== undefined ? areaDe(v, id) : k === TIMER_PREF ? (esMapa(v) ? sinLocales(v) : null) : v;
+    if ((valor !== null && valor !== undefined) || (s[k] ?? 0) > 0) out[k] = { v: valor ?? null, t: s[k] ?? 0 };
+  }
+  return out;
+}
+
+/** Aplica lo remoto: cada ajuste se queda con el valor del cambio más reciente. Devuelve qué cambió en este aparato. */
+export function restaurarAjustes(remoto: unknown, alm: Storage = localStorage): { cambiados: string[] } {
+  const cambiados: string[] = [];
+  if (!esMapa(remoto)) return { cambiados };
+  const s = sellosDe(alm), tope = Date.now() + 864e5;
+  const escribir = (k: string, v: unknown): boolean => { try { alm.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
+  for (const k of clavesAjuste()) {
+    const e = remoto[k];
+    if (!esMapa(e) || typeof e['t'] !== 'number' || !Number.isFinite(e['t']) || e['t'] <= (s[k] ?? 0) || e['t'] > tope) continue;
+    const v = e['v'];
+    if (v !== null && JSON.stringify(v ?? null).length > MAX_AJUSTE) continue;
+    const [base, id] = k.split('#') as [string, string | undefined], local = crudo(alm, base);
+    let ok: boolean;
+    if (id !== undefined) {
+      if (v !== null && !esMapa(v)) continue;
+      const pref: Record<string, unknown> = esMapa(local) ? { ...local } : {}, areas: Record<string, unknown> = esMapa(pref['areas']) ? { ...pref['areas'] } : {};
+      if (v === null) delete areas[id]; else areas[id] = v;
+      ok = escribir(base, { ...pref, areas });
+    } else if (k === TIMER_PREF) {
+      if (!esMapa(v)) continue;
+      const pref = esMapa(local) ? local : {}, conservar: Record<string, unknown> = {};
+      for (const c of LOCAL_TIMER) if (c in pref) conservar[c] = pref[c];
+      ok = escribir(k, { ...sinLocales(v), ...conservar });
+    } else ok = v === null ? (() => { try { alm.removeItem(k); return true; } catch { return false; } })() : escribir(k, v);
+    if (ok) { s[k] = e['t']; cambiados.push(k); }
+  }
+  if (cambiados.length) ponerSellos(alm, s);
+  return { cambiados };
 }
 
 /** Identificador corto aleatorio de 16 caracteres hexadecimales. */
