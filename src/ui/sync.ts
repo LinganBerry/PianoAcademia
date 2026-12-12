@@ -1,6 +1,6 @@
 // «Sincronizar mis dispositivos» (en Practicar › Estadísticas) y el pase de este dispositivo. Pones tu clave una vez; el servidor da un pase de
 // 30 días y no se vuelve a pedir. Sin pase, la app es 100 % local y no se puede editar ni sincronizar. El protocolo está en music/sync.
-import { guardar, leer, copiaProgreso, restaurarProgreso } from '../core/almacenamiento.ts';
+import { ajustesParaSync, guardar, leer, copiaProgreso, restaurarAjustes, restaurarProgreso } from '../core/almacenamiento.ts';
 import { el } from '../core/dom.ts';
 import { CLAVE_LOCAL, entrar, limpiarConfig, MIN_ENTRE, salir, sesionVigente, sincronizar } from '../music/sync.ts';
 import { aplicar, crudo } from '../state/canciones/almacen.ts';
@@ -14,12 +14,16 @@ const esMapa = (v: unknown): v is Record<string, unknown> => typeof v === 'objec
 // Solo el dueño (con pase vigente en este dispositivo) ve el lápiz del editor.
 function marcarDueno(): void { document.documentElement.toggleAttribute('data-dueno', sesionVigente(cfg())); }
 
+let ajustesNuevos = false;
 const local: LocalSync = {
-  estadoLocal() { const d = crudo(); return { v: 1, fecha: new Date().toISOString(), progreso: copiaProgreso().datos, canciones: d.canciones, nombre: d.nombre || '', intro: d.intro || '' }; },
+  estadoLocal() { const d = crudo(); return { v: 1, fecha: new Date().toISOString(), progreso: copiaProgreso().datos, ajustes: ajustesParaSync(), canciones: d.canciones, nombre: d.nombre || '', intro: d.intro || '' }; },
   mezclar(remoto) {
     if (!esMapa(remoto)) return;
     const prog = remoto['progreso'];
     if (esMapa(prog)) restaurarProgreso(prog);
+    // Ajustes (nombres de las áreas del Timer incluidos): gana el cambio más reciente. El Timer se entera para repintarse.
+    const { cambiados } = restaurarAjustes(remoto['ajustes']);
+    if (cambiados.length) { ajustesNuevos = true; document.dispatchEvent(new CustomEvent('pa-ajustes', { detail: cambiados })); }
     if (Array.isArray(remoto['canciones'])) aplicar({ accion: 'fusionar', canciones: remoto['canciones'], ...(typeof remoto['nombre'] === 'string' ? { nombre: remoto['nombre'] } : {}), ...(typeof remoto['intro'] === 'string' ? { intro: remoto['intro'] } : {}) });
   }
 };
@@ -33,7 +37,7 @@ async function hacer(forzar: boolean): Promise<void> {
   enCurso = (async () => {
     let res;
     try { res = await sincronizar(c.token, pedir, local); } catch { res = { ok: false, motivo: 'Sin conexión: se sincroniza cuando vuelva.' } as const; }
-    if (res.ok) { poner({ ...cfg(), ultima: new Date().toISOString() }); decir('Sincronizado ahora mismo.'); }
+    if (res.ok) { poner({ ...cfg(), ultima: new Date().toISOString() }); decir(ajustesNuevos ? 'Sincronizado. Hay ajustes nuevos de otro dispositivo: los del Timer ya están; el resto se ve al reabrir la app.' : 'Sincronizado ahora mismo.'); ajustesNuevos = false; }
     else { if (res.vencida) poner({}); decir(res.motivo); }
     enCurso = null; repintar();
   })();
