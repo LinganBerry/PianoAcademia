@@ -1,16 +1,16 @@
-// Pruebas del almacén local de canciones (almacen-local.js): guardar, editar, papelera, importar y límites.
+// Pruebas del almacén local de canciones (src/state/canciones/almacen.ts): guardar, editar, papelera, importar y límites.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const memoria = new Map();
 globalThis.localStorage = { getItem: k => (memoria.has(k) ? memoria.get(k) : null), setItem: (k, v) => memoria.set(k, String(v)), removeItem: k => memoria.delete(k) };
-globalThis.REPERTORIO = { version: 2, nombre: 'Prueba', intro: '', canciones: [{ id: 'a1', titulo: 'Base', artista: 'X', tono: 'C', partes: [{ nombre: 'Coro', prog: 'C G Am F' }] }] };
-await import('../almacen-local.js');
-const A = globalThis.AlmacenCanciones;
+// El almacén arranca con lo guardado en el dispositivo; aquí se le deja un repertorio de prueba con una sola canción.
+memoria.set('repertorio-canciones-v1', JSON.stringify({ version: 2, nombre: 'Prueba', intro: '', canciones: [{ id: 'a1', titulo: 'Base', artista: 'X', tono: 'C', partes: [{ nombre: 'Coro', prog: 'C G Am F' }] }] }));
+const A = await import('../src/state/canciones/almacen.ts');
 const nueva = (t, tono = 'D') => ({ titulo: t, artista: 'Y', tono, partes: [{ nombre: 'Coro', prog: 'D A Bm G' }] });
 
-test('arranca con la copia incluida (canciones.js)', () => {
+test('arranca con lo guardado en el dispositivo', () => {
   const p = A.publico();
   assert.equal(p.canciones.length, 1);
   assert.equal(p.canciones[0].titulo, 'Base');
@@ -75,15 +75,21 @@ test('lo guardado sobrevive a recargar (localStorage) y acciones raras se rechaz
   assert.equal(A.aplicar({ accion: 'toString' }).ok, false);
 });
 
-test('los límites de editor.js coinciden con los de almacen-local.js', async () => {
-  const src = await readFile(new URL('../editor.js', import.meta.url), 'utf8');
-  const m = /const LIM = (\{[^}]+\})/.exec(src);
-  assert.ok(m, 'editor.js debe declarar LIM');
-  assert.deepEqual(Function('return ' + m[1])(), A.LIM);
+test('el editor usa los límites del almacén (no una copia que pueda quedar distinta)', async () => {
+  const src = await readFile(new URL('../src/ui/editor.ts', import.meta.url), 'utf8');
+  assert.match(src, /import \{[^}]*\bLIM\b[^}]*\} from '\.\.\/state\/canciones\/almacen\.ts'/, 'editor.ts debe importar LIM del almacén');
+  assert.ok(!/const LIM\s*=/.test(src), 'editor.ts no debe declarar su propio LIM');
+});
+
+test('sin nada guardado en el dispositivo, arranca con las canciones incluidas en la página', async () => {
+  const { REPERTORIO } = await import('../src/data/repertorio.ts');
+  memoria.clear();
+  const nuevo = await import('../src/state/canciones/almacen.ts?sin-guardado');
+  assert.equal(nuevo.publico().canciones.length, REPERTORIO.canciones.filter(c => !c.borrada).length);
+  assert.ok(nuevo.publico().canciones.length >= 10);
 });
 
 test('importar que falla a medias (o simulada) no cambia nada', async () => {
-  const A = globalThis.AlmacenCanciones;
   const lote = n => Array.from({ length: n }, (_, i) => ({ titulo: 'Lote ' + i + Math.random(), tono: 'C', partes: [{ nombre: 'A', tono: 'C', prog: 'C G' }] }));
   const base = A.publico().canciones.length;
   const sim = A.aplicar({ accion: 'importar', canciones: lote(2), simular: true });

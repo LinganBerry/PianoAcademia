@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import { readFile } from 'node:fs/promises';
 
 const ORIGEN = 'http://prueba.local';
-const codigo = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
+const codigo = await readFile(new URL('../public/sw.js', import.meta.url), 'utf8');
 const CACHE = /const CACHE = '([^']+)'/.exec(codigo)[1];     // el nombre de la copia se lee de sw.js (así no hay que tocar esta prueba cada vez que sube)
 
 function entorno(red) {
@@ -35,27 +35,29 @@ function entorno(red) {
   const despachar = async (tipo, req, extra = {}) => { const ev = { request: req, respondWith(p) { this.resp = p; }, waitUntil(p) { this.espera = p; }, ...extra }; oyentes[tipo](ev); return ev; };
   return { almacenes, ctx: sandbox, instalar: async () => (await despachar('install')).espera, pedir: async (req, extra) => despachar('fetch', req, extra) };
 }
+const paquete = e => vm.runInContext('PAQUETE', e.ctx);
 const pedido = (ruta, extra = {}) => new Request(ORIGEN + ruta, extra);
 const redOk = { fetch: async r => new Response(new URL(r.url).pathname.startsWith('/api/') ? JSON.stringify({ canciones: [] }) : 'ok:' + new URL(r.url).pathname, { status: 200 }) };
 
-test('instalación: guarda la página y los datos, pero NO precarga Tone.js, Tonal ni el piano', async () => {
+test('instalación: guarda la página y sus archivos, pero NO precarga Tone.js ni el piano', async () => {
   const e = entorno(redOk); await e.instalar();
   const guardado = [...e.almacenes.get(CACHE).keys()];
-  for (const u of ['/', '/index.html', '/estilos.css', '/app.js', '/teoria.js', '/notacion.js', '/lecciones.js', '/practicar.js', '/editor.js', '/canciones.js', '/almacen-local.js', '/local.js', '/romanos.js', '/analisis.js', '/manifest.webmanifest', '/icono-192.png']) assert.ok(guardado.includes(u), 'falta ' + u);
-  assert.ok(!guardado.some(u => u.startsWith('/vendor/')), 'no debe precargar /vendor/: ' + guardado.filter(u => u.startsWith('/vendor/')));
+  for (const u of paquete(e)) assert.ok(guardado.includes(u), 'debe guardar ' + u);
+  for (const u of ['/', '/index.html', '/manifest.webmanifest', '/icono.svg']) assert.ok(guardado.includes(u), 'debe guardar ' + u);
+  assert.ok(!guardado.some(u => u === '/vendor/Tone.js' || u.startsWith('/vendor/piano/')), 'no debe precargar Tone.js ni el piano');
 });
 
 test('con internet: devuelve lo más nuevo y NO lo marca como copia', async () => {
   const e = entorno(redOk); await e.instalar();
-  const r = await (await e.pedir(pedido('/app.js'))).resp;
+  const r = await (await e.pedir(pedido('/icono.svg'))).resp;
   assert.equal(r.status, 200); assert.equal(r.headers.get('X-Copia'), null);
 });
 
 test('sin internet: devuelve la copia guardada marcada con X-Copia: 1', async () => {
   const red = { fetch: redOk.fetch }; const e = entorno(red); await e.instalar();
   red.fetch = async () => { throw new TypeError('sin red'); };
-  const api = await (await e.pedir(pedido('/app.js'))).resp;
-  assert.equal(api.headers.get('X-Copia'), '1'); assert.equal(await api.text(), 'ok:/app.js');
+  const api = await (await e.pedir(pedido('/icono.svg'))).resp;
+  assert.equal(api.headers.get('X-Copia'), '1'); assert.equal(await api.text(), 'ok:/icono.svg');
   const nav = await (await e.pedir({ url: ORIGEN + '/?editar', method: 'GET', mode: 'navigate' })).resp;   // Node no permite crear Request con mode 'navigate'
   assert.equal(nav.headers.get('X-Copia'), '1'); assert.equal(await nav.text(), 'ok:/', 'cualquier /?algo usa la página guardada');
 });
@@ -63,36 +65,35 @@ test('sin internet: devuelve la copia guardada marcada con X-Copia: 1', async ()
 test('red muy lenta (pasa el tiempo de espera): usa la copia guardada', async () => {
   const red = { fetch: redOk.fetch }; const e = entorno(red); await e.instalar();
   red.fetch = () => new Promise(() => {});                      // nunca responde
-  const r = await (await e.pedir(pedido('/app.js'))).resp;
+  const r = await (await e.pedir(pedido('/icono.svg'))).resp;
   assert.equal(r.headers.get('X-Copia'), '1');
 });
 
 test('los POST no se tocan', async () => {
   const e = entorno(redOk); await e.instalar();
-  assert.equal((await e.pedir(pedido('/app.js', { method: 'POST', body: '{}' }))).resp, undefined);
+  assert.equal((await e.pedir(pedido('/icono.svg', { method: 'POST', body: '{}' }))).resp, undefined);
 });
 
-test('los archivos de teoría se guardan la primera vez que se piden y luego sirven sin red', async () => {
+test('Tone.js y el piano se guardan la primera vez que se piden y luego sirven sin red', async () => {
   const red = { fetch: redOk.fetch }; const e = entorno(red); await e.instalar();
-  await (await e.pedir(pedido('/vendor/tonal.min.js'))).resp;
+  await (await e.pedir(pedido('/vendor/Tone.js'))).resp;
   red.fetch = async () => { throw new TypeError('sin red'); };
-  const r = await (await e.pedir(pedido('/vendor/tonal.min.js'))).resp;
-  assert.equal(await r.text(), 'ok:/vendor/tonal.min.js');
+  const r = await (await e.pedir(pedido('/vendor/Tone.js'))).resp;
+  assert.equal(await r.text(), 'ok:/vendor/Tone.js');
 });
 
 // ---- Paquete completo (hallazgo 6): la página y sus archivos se guardan juntos o no se guardan ----
 const nav = (ruta = '/') => ({ url: ORIGEN + ruta, method: 'GET', mode: 'navigate' });
 const marcaEn = (e, t, ok) => e.almacenes.get(CACHE).set('/__paquete', new Response(JSON.stringify({ t, ok })));
-const paquete = e => vm.runInContext('PAQUETE', e.ctx);
 
 test('paquete: todos los archivos de la lista existen de verdad en el proyecto', async () => {
   const { access } = await import('node:fs/promises');
   const e = entorno(redOk);
-  for (const u of paquete(e)) if (u !== '/') await access(new URL('..' + u, import.meta.url));
+  for (const u of paquete(e)) if (u !== '/') await access(new URL(u === '/index.html' ? '../index.html' : '../public' + u, import.meta.url));
 });
 
 test('paquete: si un archivo no baja, la instalación falla y no queda nada a medias', async () => {
-  const red = { fetch: async r => new URL(r.url).pathname === '/hoja.js' ? new Response('no', { status: 404 }) : redOk.fetch(r) };
+  const red = { fetch: async r => new URL(r.url).pathname === '/icono-192.png' ? new Response('no', { status: 404 }) : redOk.fetch(r) };
   const e = entorno(red);
   await assert.rejects(e.instalar());
   const guardado = [...(e.almacenes.get(CACHE) || new Map()).keys()].filter(u => u !== '/__paquete');
@@ -102,15 +103,15 @@ test('paquete: si un archivo no baja, la instalación falla y no queda nada a me
 test('paquete: con internet un archivo sale de la red pero NO se guarda suelto (no se mezcla con la copia)', async () => {
   const red = { fetch: redOk.fetch }; const e = entorno(red); await e.instalar();
   red.fetch = async r => new Response('nuevo:' + new URL(r.url).pathname, { status: 200 });
-  const r = await (await e.pedir(pedido('/app.js'))).resp;
-  assert.equal(await r.text(), 'nuevo:/app.js');
-  assert.equal(await (await e.almacenes.get(CACHE).get('/app.js')).clone().text(), 'ok:/app.js', 'la copia sigue siendo la del paquete');
+  const r = await (await e.pedir(pedido('/icono.svg'))).resp;
+  assert.equal(await r.text(), 'nuevo:/icono.svg');
+  assert.equal(await (await e.almacenes.get(CACHE).get('/icono.svg')).clone().text(), 'ok:/icono.svg', 'la copia sigue siendo la del paquete');
 });
 
 test('paquete: sin internet todos los archivos salen de la misma copia, marcados', async () => {
   const red = { fetch: redOk.fetch }; const e = entorno(red); await e.instalar();
   red.fetch = async () => { throw new TypeError('sin red'); };
-  for (const u of ['/app.js', '/hoja.js', '/estilos.css']) {
+  for (const u of ['/icono.svg', '/icono-192.png', '/icono-180.png']) {
     const r = await (await e.pedir(pedido(u))).resp;
     assert.equal(r.headers.get('X-Copia'), '1', u); assert.equal(await r.text(), 'ok:' + u);
   }
@@ -122,18 +123,18 @@ test('paquete: una página que salió de la copia no recibe archivos nuevos aunq
   const p = await (await e.pedir(nav(), { resultingClientId: 'a' })).resp;
   assert.equal(p.headers.get('X-Copia'), '1');
   red.fetch = async r => new Response('nuevo:' + new URL(r.url).pathname, { status: 200 });   // vuelve la señal
-  const js = await (await e.pedir(pedido('/app.js'), { clientId: 'a' })).resp;
-  assert.equal(await js.text(), 'ok:/app.js', 'sigue con la copia, no mezcla');
-  const otra = await (await e.pedir(pedido('/app.js'), { clientId: 'b' })).resp;   // otra página distinta: lo más nuevo
-  assert.equal(await otra.text(), 'nuevo:/app.js');
+  const js = await (await e.pedir(pedido('/icono.svg'), { clientId: 'a' })).resp;
+  assert.equal(await js.text(), 'ok:/icono.svg', 'sigue con la copia, no mezcla');
+  const otra = await (await e.pedir(pedido('/icono.svg'), { clientId: 'b' })).resp;   // otra página distinta: lo más nuevo
+  assert.equal(await otra.text(), 'nuevo:/icono.svg');
 });
 
 test('paquete: una página que salió de la red espera más a sus archivos antes de usar la copia', async () => {
   const red = { fetch: redOk.fetch }; const e = entorno(red); await e.instalar();
   await (await e.pedir(nav(), { resultingClientId: 'a' })).resp;
   red.fetch = r => new Promise(res => setTimeout(() => res(new Response('nuevo:' + new URL(r.url).pathname, { status: 200 })), 80));   // más lento que la espera normal (30 ms aquí)
-  const js = await (await e.pedir(pedido('/app.js'), { clientId: 'a' })).resp;
-  assert.equal(await js.text(), 'nuevo:/app.js');
+  const js = await (await e.pedir(pedido('/icono.svg'), { clientId: 'a' })).resp;
+  assert.equal(await js.text(), 'nuevo:/icono.svg');
 });
 
 test('paquete: con internet se renueva completo, como mucho una vez por hora', async () => {
@@ -154,10 +155,10 @@ test('paquete: con internet se renueva completo, como mucho una vez por hora', a
 test('paquete: una renovación que falla a medias no toca la copia anterior', async () => {
   const red = { fetch: redOk.fetch }; const e = entorno(red); await e.instalar();
   marcaEn(e, 0, true);
-  red.fetch = async r => new URL(r.url).pathname === '/teoria.js' ? new Response('no', { status: 500 }) : new Response('v2:' + new URL(r.url).pathname, { status: 200 });
+  red.fetch = async r => new URL(r.url).pathname === '/manifest.webmanifest' ? new Response('no', { status: 500 }) : new Response('v2:' + new URL(r.url).pathname, { status: 200 });
   const ev = await e.pedir(nav(), { resultingClientId: 'a' }); await ev.resp; await ev.espera;
   const copia = e.almacenes.get(CACHE);
-  assert.equal(await copia.get('/app.js').clone().text(), 'ok:/app.js', 'la copia anterior sigue entera');
+  assert.equal(await copia.get('/icono.svg').clone().text(), 'ok:/icono.svg', 'la copia anterior sigue entera');
   assert.equal(JSON.parse(await copia.get('/__paquete').clone().text()).ok, false, 'queda anotado el fallo (se reintenta a los 10 min)');
 });
 

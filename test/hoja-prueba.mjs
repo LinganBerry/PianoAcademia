@@ -1,14 +1,10 @@
-// Pruebas de hoja.js (letra con acordes entre corchetes) y de la limpieza del campo letra. Ejecutar: npm test
+// Pruebas de src/music/hoja.ts (letra con acordes entre corchetes) y de la limpieza del campo letra. Ejecutar: npm test
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import vm from 'node:vm';
-import { readFile } from 'node:fs/promises';
-import '../almacen-local.js';
-const { limpiarCancion, LIM: LIMITES } = globalThis.AlmacenCanciones;
-
-const ctx = { console }; ctx.window = ctx; vm.createContext(ctx);
-vm.runInContext(await readFile(new URL('../hoja.js', import.meta.url), 'utf8'), ctx);
-const H = ctx.Hoja;
+const memoria = new Map();
+globalThis.localStorage = { getItem: k => (memoria.has(k) ? memoria.get(k) : null), setItem: (k, v) => memoria.set(k, String(v)), removeItem: k => memoria.delete(k) };
+const { limpiarCancion, LIM: LIMITES } = await import('../src/state/canciones/almacen.ts');
+import * as H from '../src/music/hoja.ts';
 const plano = o => JSON.parse(JSON.stringify(o));
 
 test('esAcorde: acordes de verdad sí, palabras no', () => {

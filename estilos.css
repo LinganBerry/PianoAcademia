@@ -231,11 +231,8 @@
   .pr-fila button { flex: none; min-width: 5.5rem; }
   .rr-acorde { min-width: 56px; min-height: 48px; font: 700 1.15rem/1.2 ui-monospace, Menlo, Consolas, monospace; }
   .rt-pos { margin: 0 0 1rem; color: var(--muted); font-size: 1.1rem; text-align: center; }
-  .rt-notas { margin: .2rem 0 .6rem; font: 700 1.5rem ui-monospace, Menlo, Consolas, monospace; }
   .rt-botones { display: flex; flex-direction: column; gap: .6rem; max-width: 26rem; margin: 1rem auto; }
   .rt-botones button { min-height: 60px; font-size: 1.15rem; }
-  .rt-pista { height: 8px; margin: .8rem auto .2rem; max-width: 26rem; border-radius: 4px; background: var(--fila); overflow: hidden; }
-  .rt-barra { width: 100%; height: 100%; background: var(--accent); transition: width .1s linear; }
 
 /* --- pulido visual: paso 1 --- */
 :root { --r-c: 8px; --r-t: 12px; }
@@ -303,7 +300,6 @@ button:active { background: var(--fila); color: var(--ink); border-color: var(--
 .vistas { padding-top: .2rem; }
 .v-acordes .hoja-caja { display: none; }
 .v-letra .parte, .v-letra .pista-enfoque { display: none; }
-.hoja-barra { margin: .2rem 0 .6rem; }
 .hoja { font-size: calc(1.1rem * var(--z, 1)); line-height: 1.3; padding-bottom: 1rem; overflow-wrap: anywhere; }
 .hl { margin: 0 0 .15rem; white-space: pre-wrap; }
 .hl.con-ac { margin-top: .15em; margin-bottom: .3em; }
@@ -314,22 +310,8 @@ button:active { background: var(--fila); color: var(--ink); border-color: var(--
 .ac { font: 700 .82em/1.15 ui-monospace, Menlo, Consolas, monospace; color: var(--accent); padding-right: .35em; min-height: 1.15em; white-space: pre; }
 .tx { white-space: pre-wrap; min-height: 1.3em; }
 .hl:not(.con-ac) .sg { display: inline; }
-@media print { .vistas, .hoja-barra { display: none !important; } .hoja { color: #000; } .ac { color: #000; } }
+@media print { .vistas { display: none !important; } .hoja { color: #000; } .ac { color: #000; } }
 body.presentando { overflow: hidden; }
-.presentar { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); --pr-tam: 30px; }
-.pr-barra { flex: none; display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; padding: max(.5rem, env(safe-area-inset-top, 0px)) max(.6rem, env(safe-area-inset-right, 0px)) .5rem max(.6rem, env(safe-area-inset-left, 0px)); border-bottom: 2px solid var(--ink); background: var(--bg); }
-.pr-barra button { min-width: 40px; min-height: 44px; padding: .3rem .4rem; font-weight: 700; }
-.pr-barra button[aria-pressed=true] { border: 2px solid var(--ink); text-decoration: underline; text-underline-offset: 3px; }
-.pr-vel { color: var(--muted); font-size: .9rem; min-width: 2rem; text-align: center; }
-.pr-texto { flex: 1; overflow-y: auto; padding: 1rem max(1rem, env(safe-area-inset-right, 0px)) 0 max(1rem, env(safe-area-inset-left, 0px)); font-size: var(--pr-tam); line-height: 1.3; outline: none; overscroll-behavior: contain; }
-.pr-texto > h2 { font: 700 .8em/1.2 var(--tit); color: var(--muted); margin: 0 0 .8em; }
-.pr-texto .hoja { font-size: 1em; max-width: 60rem; margin: 0 auto; }
-.pr-texto .ac { font-size: .75em; }
-.pr-fin { height: 70vh; }
-.presentar.sin-ac .ac { display: none; }
-.presentar.sin-ac .hl.con-ac { margin-top: 0; }
-.presentar.sin-ac .sg { display: inline; }
-@media print { .presentar { display: none !important; } }
 
 
 /* --- Canciones con la misma progresión (pantalla de canción) ---
@@ -579,7 +561,7 @@ body.presentando { overflow: hidden; }
 
 /* --- Practicar y Teoría: bloques desplegables y filas con toque cómodo --- */
 #practica summary, .cq-mas > summary { list-style: none; justify-content: space-between; }
-#practica summary::-webkit-details-marker, .cq-mas > summary::-webkit-details-marker { display: none; }
+#practica summary::-webkit-details-marker::-webkit-details-marker, .cq-mas > summary::-webkit-details-marker { display: none; }
 .pr-temas > summary::after, .cq-mas > summary::after { content: "›"; font-size: 1.5rem; line-height: 1; color: var(--muted); transition: transform .2s var(--curva); }
 .pr-temas[open] > summary::after, .cq-mas[open] > summary::after { transform: rotate(90deg); }
 .pr-grupo { font-size: 1.15rem; }
@@ -648,35 +630,13 @@ body.presentando { overflow: hidden; }
 .tk-t { font-size: 11px; font-weight: 800; paint-order: stroke; stroke: rgba(0,0,0,.55); stroke-width: 2.2px; stroke-linejoin: round; }
 .teclado, .pteclado { margin-top: .6rem; margin-bottom: .6rem; }
 
-/* --- Retos: pantalla de inicio (empezar arriba, progreso, y al final los ajustes) --- */
-.rt-inicio { display: grid; grid-template-columns: 1.4fr 1fr; gap: .6rem; margin: .4rem 0 1rem; }
-.rt-inicio button { min-height: 60px; font-size: 1.1rem; font-weight: 750; border-radius: 16px; margin: 0; }
-.rt-inicio .primario { box-shadow: var(--glow); }
-#rt-progreso { text-align: left; }
-#rt-progreso > p:first-of-type { font-size: 1.15rem; font-weight: 700; color: var(--ink); }
-
 /* --- Retos: sesión (acorde enorme, avance por segmentos, botones grandes) --- */
 .pr-sesion:is([data-retos],[data-reconocer]) { display: flex; flex-direction: column; align-items: stretch; padding-top: .8rem; }
-.rt-avance { display: flex; flex-direction: column; align-items: center; gap: .35rem; }
-.rt-seg { display: flex; gap: 4px; width: 100%; max-width: 26rem; }
-.rt-seg i { flex: 1; height: 8px; border-radius: 4px; background: var(--fila); box-shadow: inset 0 0 0 1px var(--line); }
-.rt-seg i.ok { background: #3fcf7a; box-shadow: none; } .rt-seg i.mal { background: #ff6b6b; box-shadow: none; }
-.rt-seg i.ahora { background: var(--accent); box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 70%, transparent); }
-.rt-racha { margin: 0; min-height: 1.4rem; font-size: .9rem; font-weight: 700; color: var(--accent-2, var(--accent)); }
-.rt-racha::before { content: "🔥 "; }
 .pr-sesion:is([data-retos],[data-reconocer]) .rt-acorde { margin: .6rem auto .2rem; padding: .7rem 1.4rem; min-width: 60%; font-size: clamp(4.6rem, 26vw, 7.5rem); line-height: 1; letter-spacing: -.02em; border-radius: 28px; background: var(--vidrio); box-shadow: inset 0 0 0 1px var(--borde), 0 10px 40px rgba(0,0,0,.35), 0 0 60px color-mix(in srgb, var(--accent) 22%, transparent); }
 .pr-sesion:is([data-retos],[data-reconocer]) .rt-pos { align-self: center; margin: .2rem 0 1rem; padding: .3rem .9rem; font-size: .95rem; font-weight: 650; border-radius: 999px; background: var(--fila); border: 1px solid var(--line); }
 .rt-botones { gap: .7rem; width: 100%; }
 .rt-botones button { min-height: 64px; font-size: 1.2rem; font-weight: 750; border-radius: 18px; }
 .rt-botones .primario { box-shadow: var(--glow); }
-.rt-notas { color: var(--accent); }
-
-/* --- Retos: resultado (anillo con el porcentaje y un mensaje) --- */
-.rt-cabeza { display: flex; flex-direction: column; align-items: center; gap: .4rem; margin: .4rem 0 .6rem; }
-.rt-anillo { --p: 0; display: grid; place-items: center; width: 8.5rem; aspect-ratio: 1; border-radius: 50%; background: conic-gradient(var(--accent) calc(var(--p) * 1%), var(--fila) 0); }
-.rt-anillo span { display: grid; place-items: center; width: 76%; aspect-ratio: 1; border-radius: 50%; background: var(--bg, #07051a); font-size: 2rem; font-weight: 800; }
-.rt-mensaje { margin: .2rem 0 0; font-size: 1.25rem; font-weight: 750; text-align: center; }
-#rt-resultado { font-size: 1rem; text-align: center; color: var(--muted); font-weight: 600; }
 
 /* --- Modo edición: pasos numerados, campos grandes, lo opcional plegado --- */
 .capa-c { padding-bottom: 1.5rem; }
@@ -699,8 +659,6 @@ body.presentando { overflow: hidden; }
 .capa-p .primario { flex: 1; min-height: 52px; font-size: 1.05rem; }
 
 .defs-svg { position: absolute; width: 0; height: 0; overflow: hidden; }
-#rt-repetir, #rt-opciones { min-height: 56px; font-weight: 750; border-radius: 16px; }
-#rt-repetir { box-shadow: var(--glow); }
 
 /* --- Teoría: burbujas de acordes un pelito más pequeñas (~10 %). Solo aquí; las canciones no cambian. --- */
 #teoria .chips, #teoria .compas { gap: .36rem; }
@@ -729,7 +687,6 @@ body.presentando { overflow: hidden; }
 .rt-botones button, .rt-inicio button, #rt-repetir, #rt-opciones { border-radius: var(--r-btn); }
 .pr-sesion:is([data-retos],[data-reconocer]) .rt-acorde { border-radius: var(--r-card); }
 /* 1 · El rosa queda para datos (romanos, áreas); la racha usa el acento de la interfaz */
-.rt-racha { color: var(--accent); }
 
 /* Teoría: pastillas de modo y de tónica un pelito más pequeñas (~12 %) */
 #teoria .pastillas button { min-height: 2.6rem; min-width: 2.6rem; padding: .2rem .8rem; font-size: .93rem; }
@@ -744,8 +701,6 @@ body.presentando { overflow: hidden; }
 .rc-cal button { min-height: 3.4rem; border-radius: var(--r-btn); font-size: 1.1rem; font-weight: 700; }
 .rc-raices button[aria-pressed=true], .rc-cal button[aria-pressed=true] { background: var(--boton); color: var(--sobre-accent); box-shadow: var(--glow); border-color: transparent; }
 #rc-comprobar[disabled] { opacity: .45; box-shadow: none; }
-.rc-veredicto { margin: 0; font-size: 1.7rem; font-weight: 800; }
-.rc-veredicto.bien { color: #3fcf7a; } .rc-veredicto.mal { color: #ff6b6b; }
 .rc-era { margin: .2rem 0 .5rem; font-size: 1.1rem; font-weight: 650; }
 #rc-sig, #rc-comprobar { width: 100%; }
 
@@ -833,12 +788,6 @@ body.presentando { overflow: hidden; }
 .panel .paso button:active { background: var(--line); }
 .panel .mini { min-height: 40px; padding: 0 .95rem; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); box-shadow: none; font-size: .88rem; font-weight: 600; color: var(--ink); }
 .panel .mini[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--bg); }
-.panel .redondo { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: var(--accent); color: var(--bg); box-shadow: none; }
-.redondo::before { content: ""; width: 0; height: 0; margin-left: 5px; border-left: 17px solid currentColor; border-top: 11px solid transparent; border-bottom: 11px solid transparent; }
-.redondo[aria-pressed=true]::before { width: 17px; height: 17px; margin: 0; border: 0; border-radius: 3px; background: currentColor; }
-.bpm { display: flex; align-items: baseline; gap: .3rem; min-width: 5.2rem; }
-.bpm strong { min-width: 2.7ch; font: 700 2rem/1 var(--sans); font-variant-numeric: tabular-nums; text-align: right; }
-.bpm small { font-size: .74rem; font-weight: 600; letter-spacing: .08em; color: var(--muted); }
 .mini-enlace { display: inline-flex; align-items: center; gap: .35rem; min-height: 44px; padding: 0 1rem; border: 1px solid var(--line); border-radius: 999px; text-decoration: none; font-weight: 600; font-size: .92rem; }
 .cpie .pos { text-align: center; line-height: 1.2; }
 .cpie .pos small { display: block; max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .72rem; color: var(--muted); }
@@ -919,24 +868,7 @@ button.peligro { color: var(--peligro); border-color: var(--peligro); background
 .dg-bpm { display: inline-flex; align-items: center; justify-content: center; min-width: 3.4rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .dg .panel-fila { justify-content: space-between; margin-top: .7rem; }
 
-/* Dictado rítmico: cuatro ritmos escritos con figuras musicales */
-@font-face { font-family: "Atril Ritmo"; src: url("vendor/atril-ritmo.woff2") format("woff2"); font-display: block; }
-.rd-g { font-family: "Atril Ritmo", serif; fill: currentColor; }
 #practica .rd h2 { margin-top: 1rem; }
-#practica .rd .rd-ops { display: flex; flex-direction: column; align-items: stretch; gap: .6rem; margin: .8rem 0; }
-#practica .rd .rd-op { position: relative; display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: .8rem; width: 100%; min-height: 96px; padding: .5rem .9rem .5rem .7rem; border: 1px solid var(--line); border-radius: 18px; background: var(--fila); box-shadow: none; color: var(--ink); text-align: left; font-weight: 400; }
-#practica .rd .rd-op.sel { border: 2px solid var(--accent); }
-#practica .rd .rd-op.ok { border: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--fila)); }
-#practica .rd .rd-op.bad { border: 2px solid var(--peligro); background: color-mix(in srgb, var(--peligro) 14%, var(--fila)); }
-#practica .rd .rd-op.dim { opacity: .45; }
-.rd-letra { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; border: 1.5px solid currentColor; border-radius: 50%; font-weight: 700; }
-.rd-pauta-caja { flex: 1; min-width: 0; }
-.rd-pauta { display: block; width: 100%; height: auto; max-height: 92px; }
-.rd-tag { position: absolute; right: .8rem; bottom: .35rem; font-size: .72rem; font-weight: 700; letter-spacing: .04em; }
-.rd-op.ok .rd-tag { color: var(--accent); } .rd-op.bad .rd-tag { color: var(--peligro); }
-.rd-res { text-align: center; }
-#practica .rd .rd-grande { display: block; width: 100%; min-height: 52px; }
-#practica .rd .rd-oir { display: block; width: 100%; min-height: 48px; border-color: var(--accent); color: var(--accent); font-weight: 600; }
 
 /* ===== Menos bajar: pantallas más compactas ===== */
 .panel-linea { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .7rem; padding: .55rem .75rem; margin: .5rem 0; }
@@ -944,10 +876,6 @@ button.peligro { color: var(--peligro); border-color: var(--peligro); background
 .panel-linea .paso button { min-width: 48px; min-height: 44px; font-size: 1.45rem; }
 .panel-linea .panel-info { font-size: .82rem; color: var(--muted); }
 .panel-linea .mini { margin-left: auto; }
-.panel .redondo { width: 48px; height: 48px; }
-.panel-linea .bpm { flex-direction: column; align-items: center; gap: 0; min-width: 3.2rem; }
-.panel-linea .bpm strong { min-width: 0; font-size: 1.55rem; text-align: center; }
-.panel-linea .bpm small { font-size: .62rem; letter-spacing: .1em; }
 .artista-fila { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .8rem; margin: .1rem 0 .6rem; }
 .artista-fila .a { margin: 0; }
 .ref-enlace { display: inline-flex; align-items: center; min-height: 34px; padding: 0 .8rem; border: 1px solid var(--line); border-radius: 999px; font-size: .85rem; font-weight: 600; text-decoration: none; color: var(--accent); }
@@ -1099,10 +1027,8 @@ details.rel[open] { padding-bottom: .6rem; }
 #nav { transform: translateZ(0); -webkit-backface-visibility: hidden; backface-visibility: hidden; will-change: transform; contain: layout paint; }
 html, body { overscroll-behavior-y: none; }
 
-/* Rearmonizar: la idea que mejor le queda al acorde y por qué */
-.rr-mejor { display: inline-block; margin: .1rem 0 .3rem; padding: .15rem .6rem; border-radius: 999px; font: 700 .78rem/1.3 var(--sans); color: var(--ink); background: color-mix(in srgb, var(--accent) 24%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent); }
+/* Rearmonizar: por qué se propone cada idea */
 .rr-motivos { margin: .1rem 0 .4rem; color: var(--muted); font-size: .82rem; }
-.rr-idea[data-mejor] { border-color: var(--accent); }
 
 /* --- Pulido global: sensación de app nativa --- */
 button, .fila, #nav, .cbarra, .tg, .pr-fila, .chip, .teo-inv, .dg-tonos { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -1481,20 +1407,6 @@ html.ligero #cancion:not([hidden]), html.ligero #teoria:not([hidden]), html.lige
 /* Filas que se deslizan: un degradado en los bordes avisa que hay más */
 .dg-tonos, .mp-chips, #teoria .tg, #teoria .teo-doble { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 12px, #000 calc(100% - 26px), transparent 100%); mask-image: linear-gradient(90deg, transparent 0, #000 12px, #000 calc(100% - 26px), transparent 100%); }
 
-/* Dictado rítmico: cabe en una pantalla, con luces de pulso y botón fijo abajo */
-#practica .rd .rd-ops { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin: .4rem 0; }
-#practica .rd .rd-op { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: .1rem; min-height: 0; padding: .4rem .55rem .35rem; }
-#practica .rd .rd-letra { align-self: flex-start; }
-.rd-pauta { max-height: 70px; }
-.rd-cuenta { display: flex; justify-content: center; gap: .6rem; margin: .2rem 0; }
-.rd-luz { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 50%; border: 2px solid var(--line); background: var(--fila); font-weight: 800; color: var(--muted); transition: transform .08s ease, background .08s ease; }
-.rd-luz.cuenta { background: #ffb020; border-color: #ffb020; color: #1a1030; transform: scale(1.18); }
-.rd-luz.toca { background: var(--accent); border-color: var(--accent); color: var(--sobre-accent, #fff); transform: scale(1.18); box-shadow: 0 0 16px color-mix(in srgb, var(--accent) 60%, transparent); }
-.rd-fase { text-align: center; margin: 0; min-height: 1.3rem; }
-#practica .rd > p:last-child, #practica [data-ritmo] > p:has(#rd-empezar-10) { position: sticky; bottom: 0; z-index: 2; margin: 0; padding: .45rem 0 calc(.3rem + env(safe-area-inset-bottom, 0px)); background: var(--bg); }
-#practica [data-ritmo]:not(.rd) .tg { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-#practica [data-ritmo]:not(.rd) .tg button { flex: none; }
-
 /* Estadísticas: resumen arriba, lo demás plegado y el botón de empezar siempre a mano */
 #practica .est { display: flex; flex-direction: column; gap: .6rem; }
 .est .est-mas { display: flex; flex-direction: column; gap: .5rem; }
@@ -1538,3 +1450,103 @@ html:not([data-dueno]) #enlace-editor { display: none !important; }
 .hoy .hoy-listo { margin: .4rem 0 0; text-align: center; font-size: 1.2rem; font-weight: 800; color: #3fcf7a; }
 .hoy .hoy-racha { text-align: center; margin: .2rem 0 0; }
 
+
+/* ===== iPhone: nada queda bajo la barra de estado ni bajo la isla =====
+   Las ventanas del editor (Ajustes, Editar canción…) y las barras de arriba dejan sitio al borde del teléfono (con un mínimo). */
+:root { --arriba: calc(max(env(safe-area-inset-top, 0px), 8px) + 22px); }   /* iOS difumina unos 40px bajo la barra de estado: se deja ese aire arriba */
+.capa-t { padding-top: calc(.4rem + var(--arriba)); padding-left: max(1rem, env(safe-area-inset-left, 0px)); padding-right: max(1rem, env(safe-area-inset-right, 0px)); }
+.capa-p { padding-bottom: calc(.6rem + env(safe-area-inset-bottom, 0px)); padding-left: max(1rem, env(safe-area-inset-left, 0px)); padding-right: max(1rem, env(safe-area-inset-right, 0px)); }
+.cbarra { padding-top: calc(.4rem + var(--arriba)); }
+body { padding-top: calc(.9rem + var(--arriba)); }
+#timer .tm-main, #timer .tm-ses, #timer .tm-fin { padding-top: var(--arriba); }
+#timer .tm-foco-b { top: calc(var(--arriba) + 10px); }
+.aviso-guardado { top: var(--arriba); }
+
+/* ===== Movimiento: todo responde al toque ===== */
+:root { --muelle: cubic-bezier(.34, 1.56, .64, 1); --suave: cubic-bezier(.22, .9, .25, 1); }
+button, [role=button], summary, select { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+button:not(:disabled), summary { transition: transform .45s var(--muelle), background-color .22s ease, border-color .22s ease, color .22s ease, box-shadow .3s ease, opacity .22s ease; }
+button:not(:disabled):active, summary:active { transform: scale(.93); transition-duration: .09s, .12s, .12s, .12s, .12s, .12s; }
+.fila .abrir:active { transform: none; }                      /* la fila entera ya se encoge: no se encogen las dos a la vez */
+.cq-s { transform-box: fill-box; transform-origin: center; cursor: pointer; transition: transform .45s var(--muelle); }
+.cq-s:active { transform: scale(.94); transition-duration: .09s; }
+
+/* Aro que se desliza entre pastillas (Canciones y Teoría), ver ui/movimiento.ts */
+.con-luz { position: relative; }
+.luz { position: absolute; left: 0; top: 0; z-index: 1; box-sizing: border-box; border-radius: 999px; border: 2px solid var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent), 0 6px 16px color-mix(in srgb, var(--accent) 28%, transparent); pointer-events: none; }
+.luz.mueve { transition: transform .5s var(--muelle), width .5s var(--muelle), height .5s var(--muelle); }
+
+/* Las canciones entran en cascada al abrir y al cambiar de tono */
+@keyframes fila-entra { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
+.fila.entra { animation: fila-entra .5s var(--suave) backwards; animation-delay: calc(var(--i, 0) * 32ms); }
+@media (prefers-reduced-motion: reduce) {
+  button:not(:disabled), summary, .cq-s, .luz.mueve { transition: none; }
+  button:not(:disabled):active, summary:active, .cq-s:active { transform: none; }
+  .fila.entra { animation: none; }
+}
+
+/* ===== Teoría › Acordes: todo lo que eliges arriba, inversiones a la vista ===== */
+#teoria .tg { margin-bottom: .2rem; }
+#teoria select.teo-mas { width: 100%; min-height: 46px; margin: .15rem 0 .6rem; }
+#teoria .teo-invs { gap: .45rem; margin: .2rem 0 .6rem; }
+#teoria .teo-inv { padding: .45rem .6rem .5rem; }
+#teoria .teo-inv-notas { gap: .2rem; margin-top: .2rem; }
+#teoria .teo-inv-nota { min-width: 1.7rem; padding: .1rem .25rem; font-size: .85rem; }
+
+/* ===== Retos de progresiones › «Tu progreso»: fichas pequeñas ===== */
+#practica #pg-progreso .chips { gap: .25rem; }
+#practica #pg-progreso .chip { min-width: 0; min-height: 0; padding: .1rem .45rem; gap: .3rem; flex-direction: row; align-items: baseline; border-radius: 999px; font-size: .78rem; }
+#practica #pg-progreso .chip b { font-size: .82rem; font-weight: 650; }
+#practica #pg-progreso .chip .rom { font-size: .7rem; }
+
+/* ===== Teoría › Acordes: «Cómo se usa» (disminuidos, aumentados…) ===== */
+#teoria .teo-uso { margin: .8rem 0; padding: .8rem .9rem; border-radius: 16px; background: color-mix(in srgb, var(--accent) 8%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent); }
+#teoria .teo-uso h3 { margin: 0 0 .35rem; }
+#teoria .teo-uso p { margin: .3rem 0; line-height: 1.4; }
+#teoria .teo-uso .tbot { margin-top: .5rem; }
+
+/* ===== «Canciones con la misma progresión» en oscuro: sin cajas dentro de la caja (igual que en claro) ===== */
+:root[data-tema=escenario] .rel .fila { box-shadow: none; border-color: transparent; border-top-color: var(--line); background: none; }
+
+/* ===== Más movimiento: solo transform y opacity (baratos); se apaga con «reducir movimiento» y en modo ligero ===== */
+@keyframes sube { from { opacity: 0; transform: translateY(16px) scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes pop { 0% { transform: scale(.82); opacity: .4; } 55% { transform: scale(1.07); opacity: 1; } 100% { transform: none; } }
+@keyframes sacude { 0%, 100% { transform: none; } 18% { transform: translateX(-8px); } 36% { transform: translateX(7px); } 54% { transform: translateX(-5px); } 72% { transform: translateX(3px); } }
+@keyframes crece-y { from { transform: scaleY(0); } }
+@keyframes crece-x { from { transform: scaleX(0); } }
+@keyframes abre { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.ligero) .sube { animation: sube .5s var(--suave) backwards; animation-delay: calc(var(--i, 0) * 45ms); }
+  html:not(.ligero) .pr-sesion.nueva .pr-visual { animation: pop .5s var(--muelle); }
+  html:not(.ligero) .pr-feedback.ok { animation: pop .45s var(--muelle); }
+  html:not(.ligero) .pr-feedback.mal { animation: sacude .42s var(--suave); }
+  html:not(.ligero) details[open] > :not(summary) { animation: abre .3s var(--suave); }
+  html:not(.ligero) .est-barra { transform-origin: bottom; animation: crece-y .65s var(--muelle) backwards; }
+  html:not(.ligero) .est-col:nth-child(2) .est-barra { animation-delay: .04s; } html:not(.ligero) .est-col:nth-child(3) .est-barra { animation-delay: .08s; }
+  html:not(.ligero) .est-col:nth-child(4) .est-barra { animation-delay: .12s; } html:not(.ligero) .est-col:nth-child(5) .est-barra { animation-delay: .16s; }
+  html:not(.ligero) .est-col:nth-child(6) .est-barra { animation-delay: .2s; } html:not(.ligero) .est-col:nth-child(7) .est-barra { animation-delay: .24s; }
+  html:not(.ligero) .est-medidor > span { transform-origin: left; animation: crece-x .8s var(--suave) backwards; }
+  html:not(.ligero) #panel-tono .tono, html:not(.ligero) .rel-n, html:not(.ligero) .hoy-paso.hecho .hoy-check { animation: pop .5s var(--muelle); }
+  .pr-fila { transition: transform .4s var(--muelle), background-color .2s; }
+  .pr-fila:active { transform: scale(.975); background-color: var(--fila); transition-duration: .09s, .12s; }
+}
+
+
+/* --- Teoría más compacta: botones, inversiones y círculo ocupan menos para bajar menos --- */
+#teoria .tg { gap: .3rem; }
+#teoria .tg button { min-height: 2.25rem; min-width: 0; padding: .1rem .62rem; font-size: .9rem; }
+#teoria select { min-height: 2.5rem; margin: .1rem 0 .5rem; font-size: .92rem; }
+#teoria .chip { min-height: 2.3rem; padding: .1rem .45rem; font-size: 1rem; }
+#teoria .chips .chip { padding: .22rem .45rem; }
+#teoria .chips .chip b { font-size: .9rem; }
+#teoria .teo-invs { gap: .35rem; margin: .2rem 0 .5rem; }
+#teoria .teo-inv { padding: .3rem .5rem .35rem; gap: 0; }
+#teoria .teo-inv-n { font-size: .6rem; }
+#teoria .teo-inv-s { font-size: 1rem; line-height: 1.15; }
+#teoria .teo-inv-notas { gap: .15rem; margin-top: .15rem; }
+#teoria .teo-inv-nota { min-width: 1.45rem; padding: .08rem .22rem; font-size: .8rem; border-radius: 7px; }
+#teoria .teo-inv-nota i { font-size: .54rem; }
+#teoria .cq { max-width: 17.5rem; margin: .1rem auto .3rem; }
+#teoria .cq-leyenda { margin: 0 0 .3rem; font-size: .8rem; }
+#teoria .cq-mas { margin: .5rem 0; }
+#teoria .cq-mas > summary { min-height: 2.5rem; }

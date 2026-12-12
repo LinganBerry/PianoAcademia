@@ -1,12 +1,7 @@
-// Pruebas de preparar.js ("Preparar sin internet"): lista de archivos, descarga con límite de paralelismo y verificación. Ejecutar: npm test
+// Pruebas de src/music/preparar.ts ("Preparar sin internet"): lista de archivos, descarga con límite de paralelismo y verificación. Ejecutar: npm test
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import vm from 'node:vm';
-import { readFile } from 'node:fs/promises';
-
-const ctx = { console, URL }; ctx.window = ctx; vm.createContext(ctx);
-vm.runInContext(await readFile(new URL('../preparar.js', import.meta.url), 'utf8'), ctx);
-const P = ctx.Preparar;
+import * as P from '../src/music/preparar.ts';
 const J = x => JSON.parse(JSON.stringify(x));
 const origen = 'https://ejemplo.vercel.app';
 

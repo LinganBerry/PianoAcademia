@@ -1,8 +1,7 @@
-// Pruebas de metro-pro.js: plan de cada pulso, entrenador de tempo, swing, tap tempo y limpieza de la configuración. Ejecutar: npm test
+// Pruebas de src/music/metro-pro.ts: plan de cada pulso, entrenador de tempo, swing, tap tempo y limpieza de la configuración. Ejecutar: npm test
 import test from 'node:test';
 import assert from 'node:assert/strict';
-await import('../metro-pro.js');
-const M = globalThis.MetronomoPro;
+import * as M from '../src/music/metro-pro.ts';
 const base = (c = {}) => M.limpiar(c);
 
 test('plan: tiempo, compás y fuerza; el uno es fuerte y los demás suaves por defecto', () => {

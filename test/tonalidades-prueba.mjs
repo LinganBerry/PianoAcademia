@@ -3,8 +3,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 const memoria = new Map();
 globalThis.localStorage = { getItem: k => (memoria.has(k) ? memoria.get(k) : null), setItem: (k, v) => memoria.set(k, String(v)), removeItem: k => memoria.delete(k) };
-await import('../local.js'); await import('../progresiones.js');
-const P = globalThis.Progresiones, L = globalThis.RepertorioLocal;
+globalThis.document = { body: null };
+import * as P from '../src/music/progresiones.ts';
+import * as L from '../src/core/almacenamiento.ts';
 
 test('hay 24 tonalidades: 12 mayores y 12 menores', () => {
   assert.equal(P.TODAS.length, 24); assert.equal(new Set(P.TODAS).size, 24); assert.equal(P.TODAS.filter(t => t.endsWith('m')).length, 12);

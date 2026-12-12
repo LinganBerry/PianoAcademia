@@ -1,10 +1,7 @@
-// Pruebas de analisis.js: canciones con la misma progresión. Ejecutar: npm test
+// Pruebas de src/music/analisis.ts: canciones con la misma progresión, tono y grafía. Se importa el .ts directo (Node quita los tipos).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import '../romanos.js';
-import '../analisis.js';
-
-const A = globalThis.Analisis;
+import * as A from '../src/music/analisis.ts';
 const C = (titulo, tono, ...partes) => ({ titulo, tono, partes: partes.map(([nombre, prog, t]) => ({ nombre, prog, ...(t ? { tono: t } : {}) })) });
 const titulos = r => r.map(x => x.c.titulo);
 

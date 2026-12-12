@@ -1,13 +1,8 @@
-// Pruebas de timerpiano.js (la parte sin pantalla: racha con perdón, semana, mapa de días, área descuidada, mensajes, anillo final). Ejecutar: npm test
+// Pruebas de src/state/timer/historial.ts (la parte sin pantalla: racha con perdón, semana, mapa de días, área descuidada, mensajes, anillo final). Ejecutar: npm test
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import vm from 'node:vm';
-import { readFile } from 'node:fs/promises';
-
-const ctx = { console }; ctx.window = ctx; vm.createContext(ctx);
-for (const f of ['temporizador.js', 'timerpiano.js']) vm.runInContext(await readFile(new URL('../' + f, import.meta.url), 'utf8'), ctx);
+import * as TP from '../src/state/timer/historial.ts';
 const J = x => JSON.parse(JSON.stringify(x));
-const TP = ctx.TimerPiano;
 const hoy = new Date(2026, 11, 9, 12);                       // miércoles 9 de diciembre de 2026
 const dia = n => TP.clave(new Date(2026, 11, 9 - n));
 const h = (...dias) => Object.fromEntries(dias.map(([n, s]) => [dia(n), s]));

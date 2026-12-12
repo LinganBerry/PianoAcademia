@@ -1,13 +1,8 @@
-// Pruebas de temporizador.js (partir minutos, mezclar bloques sin repetir área, limpiar el plan). Ejecutar: npm test
+// Pruebas de src/state/timer/temporizador.ts (partir minutos, mezclar bloques sin repetir área, limpiar el plan). Ejecutar: npm test
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import vm from 'node:vm';
-import { readFile } from 'node:fs/promises';
-
-const ctx = { console }; ctx.window = ctx; vm.createContext(ctx);
-vm.runInContext(await readFile(new URL('../temporizador.js', import.meta.url), 'utf8'), ctx);
+import * as T from '../src/state/timer/temporizador.ts';
 const J = x => JSON.parse(JSON.stringify(x));
-const T = ctx.Temporizador;
 
 test('dividir: trozos parejos y ninguno mayor que el máximo', () => {
   assert.deepEqual(J(T.dividir(10, 5)), [5, 5]);
@@ -41,13 +36,4 @@ test('limpiarMinutos: solo áreas conocidas, de 0 a 120 y de 5 en 5', () => {
 
 test('aVector: el orden es solfeo, hanon, oído, Thompson', () => {
   assert.deepEqual(J(T.aVector({ solfeo: 300.4, hanon: 0, oido: 125.6, thompson: -5 })), [300, 0, 126, 0]);
-});
-
-test('registrar (timer.js): guarda la sesión y rechaza lo raro', async () => {
-  const c = { console, localStorage: (() => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) }; })() };
-  c.window = c; c.document = undefined; vm.createContext(c);
-  assert.equal(typeof c.window, 'object');
-  vm.runInContext(await readFile(new URL('../timer.js', import.meta.url), 'utf8'), c);
-  const R = c.RepertorioTimer;
-  assert.equal(typeof R.registrar, 'undefined'); // sin DOM, registrar no existe: solo vive en la página
 });

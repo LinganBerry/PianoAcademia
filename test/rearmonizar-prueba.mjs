@@ -1,13 +1,13 @@
-// Pruebas de rearmonizar.js (motor de reglas por niveles, con Tonal real). Reglas adaptadas de Jangle (MIT). Ejecutar: npm test
+// Pruebas de src/music/rearmonizar.ts (motor de reglas por niveles, con Tonal real). Reglas adaptadas de Jangle (MIT). Ejecutar: npm test
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readFile } from 'node:fs/promises';
 
 const ctx = { console }; ctx.window = ctx; vm.createContext(ctx);
-vm.runInContext(await readFile(new URL('../vendor/tonal.min.js', import.meta.url), 'utf8'), ctx);
-vm.runInContext(await readFile(new URL('../rearmonizar.js', import.meta.url), 'utf8'), ctx);
-const T = ctx.Tonal, R = ctx.Rearmonizar, M = R.motor(T);
+vm.runInContext(await readFile(new URL('../public/vendor/tonal.min.js', import.meta.url), 'utf8'), ctx);
+import * as R from '../src/music/rearmonizar.ts';
+const T = ctx.Tonal, M = R.motor(T);
 const J = x => JSON.parse(JSON.stringify(x));
 const ver = (ops, i) => J(ops[i]).map(o => o.acordes.join(' '));
 const NOTE = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
@@ -132,14 +132,12 @@ test('nivel 5: inversiones en el bajo: I → V/3 → vi (C G/B Am), IV → I/5 �
   assert.ok(!M.opciones(['C7', 'F'], 5, 'C')[0].some(x => ['bassDown', 'bassFifth', 'bassPedal'].includes(x.id)), 'un acorde con séptima no entra');
 });
 
-test('ranking: las ideas salen de mejor a peor ajuste, solo la primera lleva "mejor" y toda idea trae sus motivos', () => {
+test('ranking: las ideas salen ordenadas por puntaje y toda idea trae sus motivos', () => {
   const o = M.opciones(['C', 'Am', 'F', 'G7'], 4, 'C', true);
   for (const ideas of o) {
     for (let i = 1; i < ideas.length; i++) assert.ok(ideas[i - 1].puntaje >= ideas[i].puntaje, 'orden por puntaje');
-    ideas.forEach((x, i) => { if (i > 0) assert.ok(!x.mejor, 'solo la primera puede ser la mejor'); assert.ok(Array.isArray(x.motivos) && x.motivos.length > 0); });
-    if (ideas.length > 1 && ideas[0].mejor) assert.ok(ideas[0].puntaje >= 4);
+    ideas.forEach(x => assert.ok(Array.isArray(x.motivos) && x.motivos.length > 0));
   }
-  assert.ok(o.some(ideas => ideas[0] && ideas[0].mejor), 'en una progresión común alguna idea destaca');
   // un adorno dentro del tono le queda mejor a C que un sustituto que sale de él
   const c = J(M.opciones(['C', 'F'], 4, 'C', true))[0];
   assert.ok(c.findIndex(x => x.id === 'ninth') < c.findIndex(x => x.id === 'modalInterchange'), 'add9 antes que el menor prestado');

@@ -1,8 +1,7 @@
-// Pruebas de la digitación de escalas: los dedos son datos de estudio, así que se verifican con reglas del piano. Ejecutar: npm test
+// Pruebas de src/music/digitacion.ts: los dedos son datos de estudio, así que se verifican con reglas del piano. Se importa el .ts directo (Node quita los tipos).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-await import('../digitacion.js');
-const D = globalThis.Digitacion;
+import * as D from '../src/music/digitacion.ts';
 const modos = Object.keys(D.MODOS).filter(m => !D.MODOS[m].cromatica);   // la cromática tiene sus propias reglas (más abajo)
 
 test('hay dedos para las 12 tónicas mayores y las 12 menores, de 8 notas, del 1 al 5', () => {

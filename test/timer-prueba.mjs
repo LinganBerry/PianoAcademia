@@ -1,13 +1,13 @@
-// Pruebas de timer.js (puente con TimerPiano: leer el enlace, sumar sin repetir, resumen y racha). Ejecutar: npm test
+// Pruebas de src/state/timer/registro.ts (puente con TimerPiano: leer el enlace, sumar sin repetir, resumen y racha). Ejecutar: npm test
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import vm from 'node:vm';
-import { readFile } from 'node:fs/promises';
-
-const ctx = { console }; ctx.window = ctx; vm.createContext(ctx);
-vm.runInContext(await readFile(new URL('../timer.js', import.meta.url), 'utf8'), ctx);
+const memoria = new Map();
+globalThis.localStorage = { getItem: k => (memoria.has(k) ? memoria.get(k) : null), setItem: (k, v) => memoria.set(k, String(v)), removeItem: k => memoria.delete(k) };
+globalThis.document = { body: null };
+import * as R from '../src/state/timer/registro.ts';
+import { AREA_IDS } from '../src/state/timer/areas.ts';
 const J = x => JSON.parse(JSON.stringify(x));
-const T = ctx.RepertorioTimer;
+const T = { ...R, AREAS: AREA_IDS };
 const HOY = '2026-11-13';
 
 test('leerHash: acepta lo bien formado y rechaza lo raro', () => {
@@ -64,4 +64,13 @@ test('resumen: hoy, últimos 7 días, por área y racha', () => {
 test('plan sugerido: minutos de 5 en 5, solo áreas válidas', () => {
   assert.ok(Object.values(T.PLAN).every(m => m % 5 === 0 && m >= 0 && m <= 120) && Object.keys(T.PLAN).every(a => T.AREAS.includes(a)));
   assert.equal(T.minutos(480), 8); assert.equal(T.minutos(29), 0); assert.equal(T.minutos(30), 1);
+});
+
+test('registrar: guarda la sesión terminada en el temporizador y rechaza lo raro (vacía, negativa, mal formada)', () => {
+  memoria.clear();
+  assert.equal(T.registrar([300, 0, 125, 0]), true);
+  const r = T.resumenActual(); assert.equal(r.hoy, 425); assert.deepEqual(J(r.areas), { solfeo: 300, hanon: 0, oido: 125, thompson: 0 }); assert.equal(r.registros, 1);
+  const antes = JSON.stringify([...memoria]);
+  for (const malo of [[0, 0, 0, 0], [-1, 0, 0, 5], [1, 2, 3], 'x', null, [1e9, 0, 0, 0], [NaN, 0, 0, 0]]) assert.equal(T.registrar(malo), false, JSON.stringify(malo));
+  assert.equal(JSON.stringify([...memoria]), antes, 'lo rechazado no cambia lo guardado');
 });
