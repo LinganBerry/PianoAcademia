@@ -1,7 +1,7 @@
 // Pruebas de romanos.js: números romanos por nombre de nota (F en G es ♭VII, nunca ♯VI) y separación de compases. Ejecutar: npm test
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import '../romanos.js';
+import '../legacy/romanos.js';
 
 const { romano, nashville, compases } = globalThis.Romanos;
 const r = (prog, tono) => compases(prog).flat().map(a => romano(a, tono)).join(' ');

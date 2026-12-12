@@ -1,9 +1,9 @@
-// Metrónomo completo (pantalla propia dentro de Practicar, o en su propia capa sobre la canción): compás, subdivisión, acentos por tiempo,
+// Metrónomo completo (pantalla propia dentro de Practicar): compás, subdivisión, acentos por tiempo,
 // swing, tap tempo, entrenador de tempo y tres sonidos. Programa el audio con adelanto para no desfasarse.
 // La lógica (plan de cada pulso, nombre del tempo, tap) está en music/metro-pro; aquí solo hay pantalla y sonido.
 import { guardar, leer } from '../core/almacenamiento';
 import { el } from '../core/dom';
-import { acentosPor, COMPASES, limitar, limpiar, MAX, MIN, nombreTempo, plan, SUBS, tap } from '../music/metro-pro';
+import { acentosPor, COMPASES, limpiar, MAX, MIN, nombreTempo, plan, SUBS, tap } from '../music/metro-pro';
 import type { Acento, CompasId, ConfigMetro, ModuloPantalla, PulsoMetro, SonidoMetro, SubId } from '../types';
 
 const CLAVE = 'repertorio-metro-pro-v1';
@@ -13,19 +13,10 @@ const NOMBRE_ACENTO = ['mudo', 'suave', 'medio', 'fuerte'] as const;
 type ConstructorAudio = new () => AudioContext;
 interface VentanaAudio { AudioContext?: ConstructorAudio; webkitAudioContext?: ConstructorAudio }
 
-let caja: HTMLElement | null = null, volverFn: () => void = () => {}, rotuloVolver = 'Practicar', cfg: ConfigMetro = limpiar(leer<unknown>(CLAVE, null));
+let caja: HTMLElement | null = null, volverFn: () => void = () => {}, cfg: ConfigMetro = limpiar(leer<unknown>(CLAVE, null));
 let ctx: AudioContext | null = null, reloj: ReturnType<typeof setInterval> | null = null, cuadro = 0, bloqueo: WakeLockSentinel | null = null;
 const marcas: number[] = [];
 let masAbierto = false, sonando = false, i = 0, sig = 0, cola: Array<{ t: number; p: PulsoMetro }> = [], luz = -1, escuchando = false;
-
-/** ¿Hay Web Audio? Si no, el botón del metrónomo no se ofrece. */
-export const hayAudio = (): boolean => { const w = globalThis as VentanaAudio; return Boolean(w.AudioContext ?? w.webkitAudioContext); };
-/** Tempo guardado (el que se ve en la canción y con el que abre la pantalla). */
-export const tempoGuardado = (): number => limpiar(leer<unknown>(CLAVE, null)).bpm;
-export function moverTempo(d: number): number {
-  const c = limpiar({ ...limpiar(leer<unknown>(CLAVE, null)), bpm: tempoGuardado() + d });
-  guardar(CLAVE, c); return c.bpm;
-}
 
 function clic(c: AudioContext, t: number, f: number, sub: boolean): void {
   const o = c.createOscillator(), g = c.createGain(), v = (FUERZA[f] ?? 0.45) * cfg.vol;
@@ -148,43 +139,16 @@ function pintar(): void {
       })),
       el('p', { className: 'a' }, 'Si no suena en el iPhone: sube el volumen y revisa el interruptor lateral de silencio.')),
     el('div', { className: 'mp-dock' }, el('button', { type: 'button', className: 'primario', id: 'mp-play', onclick: () => (sonando ? pararMetro() : iniciar()) }, sonando ? 'Parar' : 'Empezar')));
-  const barra = el('div', { className: 'cbarra' }, el('button', { type: 'button', title: 'Volver a ' + rotuloVolver, onclick: () => { pararMetro(); volverFn(); } }, '← ' + rotuloVolver), el('span', { className: 'ctitulo visto' }, 'Metrónomo'));
+  const barra = el('div', { className: 'cbarra' }, el('button', { type: 'button', title: 'Volver a Practicar', onclick: () => { pararMetro(); volverFn(); } }, '← Practicar'), el('span', { className: 'ctitulo visto' }, 'Metrónomo'));
   raiz.replaceChildren(barra, cuerpo); raiz.scrollTop = y;
 }
 
-/** Practicar lo abre dentro de su ventana; con `bpm` (el tempo de la canción) arranca en ese tempo. */
-export const metroPro: ModuloPantalla<{ bpm?: number; volverA?: string }> = {
-  abrir(cajaPantalla, volver, opciones) {
-    caja = cajaPantalla; volverFn = volver; rotuloVolver = opciones?.volverA ?? 'Practicar'; cfg = limpiar(leer<unknown>(CLAVE, null));
-    if (opciones?.bpm !== undefined) { cfg = limpiar({ ...cfg, bpm: limitar(opciones.bpm) }); guardar(CLAVE, cfg); }
+/** Practicar lo abre dentro de su ventana. */
+export const metroPro: ModuloPantalla = {
+  abrir(cajaPantalla, volver) {
+    caja = cajaPantalla; volverFn = volver; cfg = limpiar(leer<unknown>(CLAVE, null));
     if (!escuchando) { escuchando = true; document.addEventListener('visibilitychange', () => { if (document.hidden) pararMetro(); else if (sonando) void pedirBloqueo(); }); }
     pintar(); caja.focus({ preventScroll: true });
   },
   atras() { pararMetro(); return false; }
 };
-
-// --- el mismo metrónomo, sobre la canción: su propia capa, con su propio atrás ---
-let capa: HTMLElement | null = null;
-/** ¿Está abierta la capa del metrónomo sobre la canción? (la canción no debe tomar ese atrás como suyo). */
-export const metroEnCapa = (): boolean => capa !== null && !capa.hidden;
-export function abrirMetroEnCapa(bpm?: number): void {
-  if (!capa) {
-    capa = el('div', { id: 'metro-capa', hidden: true, tabIndex: -1, 'aria-modal': 'true', 'aria-label': 'Metrónomo' });
-    capa.setAttribute('role', 'dialog');
-    document.body.append(capa);
-    window.addEventListener('popstate', () => { if (capa && !capa.hidden) cerrarCapa(); });
-  }
-  const origen = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-  history.pushState({ metro: true }, '');
-  capa.hidden = false;
-  metroPro.abrir(capa, () => history.back(), { volverA: 'Canción', ...(bpm === undefined ? {} : { bpm }) });
-  origenCapa = origen;
-}
-let origenCapa: HTMLElement | null = null;
-function cerrarCapa(): void {
-  pararMetro();
-  if (capa) capa.hidden = true;
-  const o = origenCapa?.isConnected ? origenCapa : null;
-  origenCapa = null;
-  o?.focus({ preventScroll: true });
-}

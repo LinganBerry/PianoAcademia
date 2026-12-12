@@ -6,7 +6,7 @@ import { readFile } from 'node:fs/promises';
 const memoria = new Map();
 globalThis.localStorage = { getItem: k => (memoria.has(k) ? memoria.get(k) : null), setItem: (k, v) => memoria.set(k, String(v)), removeItem: k => memoria.delete(k) };
 globalThis.REPERTORIO = { version: 2, nombre: 'Prueba', intro: '', canciones: [{ id: 'a1', titulo: 'Base', artista: 'X', tono: 'C', partes: [{ nombre: 'Coro', prog: 'C G Am F' }] }] };
-await import('../almacen-local.js');
+await import('../legacy/almacen-local.js');
 const A = globalThis.AlmacenCanciones;
 const nueva = (t, tono = 'D') => ({ titulo: t, artista: 'Y', tono, partes: [{ nombre: 'Coro', prog: 'D A Bm G' }] });
 
@@ -76,7 +76,7 @@ test('lo guardado sobrevive a recargar (localStorage) y acciones raras se rechaz
 });
 
 test('los límites de editor.js coinciden con los de almacen-local.js', async () => {
-  const src = await readFile(new URL('../editor.js', import.meta.url), 'utf8');
+  const src = await readFile(new URL('../legacy/editor.js', import.meta.url), 'utf8');
   const m = /const LIM = (\{[^}]+\})/.exec(src);
   assert.ok(m, 'editor.js debe declarar LIM');
   assert.deepEqual(Function('return ' + m[1])(), A.LIM);

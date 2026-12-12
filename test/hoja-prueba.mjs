@@ -3,11 +3,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readFile } from 'node:fs/promises';
-import '../almacen-local.js';
+import '../legacy/almacen-local.js';
 const { limpiarCancion, LIM: LIMITES } = globalThis.AlmacenCanciones;
 
 const ctx = { console }; ctx.window = ctx; vm.createContext(ctx);
-vm.runInContext(await readFile(new URL('../hoja.js', import.meta.url), 'utf8'), ctx);
+vm.runInContext(await readFile(new URL('../legacy/hoja.js', import.meta.url), 'utf8'), ctx);
 const H = ctx.Hoja;
 const plano = o => JSON.parse(JSON.stringify(o));
 

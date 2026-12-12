@@ -16,7 +16,6 @@ import type {
 } from '../types';
 import { cerroCancionEn } from './cancion';
 import { cascada } from './movimiento';
-import { metroEnCapa } from './metro-pro';
 import { parar, tocarPasos, esPiano } from './piano';
 
 export const CFG = { pausa: 650 };   // ms antes de pasar sola a la siguiente tras un acierto
@@ -26,7 +25,7 @@ export const ganchos: {
   progresiones: ModuloProgresiones | null;
   digitacion: ModuloDigitacion | null;
   rearmonizar: ModuloPantalla | null;
-  metronomo: ModuloPantalla<{ bpm?: number; volverA?: string }> | null;
+  metronomo: ModuloPantalla | null;
   /** Tarjeta «Sincronizar mis dispositivos» (va dentro de Estadísticas › Copia y sincronización). */
   tarjetaSync: (() => HTMLElement) | null;
 } = { progresiones: null, digitacion: null, rearmonizar: null, metronomo: null, tarjetaSync: null };
@@ -580,7 +579,7 @@ export function iniciarPracticar(): void {
   window.addEventListener('pagehide', guardarAlOcultar);
   // Atrás dentro de Practicar (sesión, resultado, estadísticas) vuelve al menú de Practicar; solo desde el menú se sale.
   window.addEventListener('popstate', () => {
-    if (caja.hidden || metroEnCapa()) return;
+    if (caja.hidden) return;
     if (performance.now() - cerroCancionEn() < 300) return;   // ese atrás cerró la canción que abriste desde aquí
     if (pantalla === 'inicio') return cerrar();
     if (pantalla === 'retos' && modRetos && modRetos.atras()) { history.pushState({ practica: true }, ''); return; }

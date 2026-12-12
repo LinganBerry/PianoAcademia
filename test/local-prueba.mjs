@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 
 const almacen = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; };
 globalThis.localStorage = almacen(); globalThis.sessionStorage = almacen();
-await import('../local.js');
+await import('../legacy/local.js');
 const L = globalThis.RepertorioLocal;
 
 test('leer/guardar: ida y vuelta, valor por defecto y datos dañados', () => {

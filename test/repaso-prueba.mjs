@@ -1,7 +1,7 @@
 // Pruebas de repaso.js (repetición espaciada). Ejecutar: npm test
 import test from 'node:test';
 import assert from 'node:assert/strict';
-await import('../repaso.js');
+await import('../legacy/repaso.js');
 const R = globalThis.Repaso;
 const ses = (f, ...q) => ({ f, q: q.map(([i, ok]) => [i, ok ? 1 : 0, 1000]) });
 

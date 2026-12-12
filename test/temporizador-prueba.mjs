@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import { readFile } from 'node:fs/promises';
 
 const ctx = { console }; ctx.window = ctx; vm.createContext(ctx);
-vm.runInContext(await readFile(new URL('../temporizador.js', import.meta.url), 'utf8'), ctx);
+vm.runInContext(await readFile(new URL('../legacy/temporizador.js', import.meta.url), 'utf8'), ctx);
 const J = x => JSON.parse(JSON.stringify(x));
 const T = ctx.Temporizador;
 
@@ -47,7 +47,7 @@ test('registrar (timer.js): guarda la sesión y rechaza lo raro', async () => {
   const c = { console, localStorage: (() => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) }; })() };
   c.window = c; c.document = undefined; vm.createContext(c);
   assert.equal(typeof c.window, 'object');
-  vm.runInContext(await readFile(new URL('../timer.js', import.meta.url), 'utf8'), c);
+  vm.runInContext(await readFile(new URL('../legacy/timer.js', import.meta.url), 'utf8'), c);
   const R = c.RepertorioTimer;
   assert.equal(typeof R.registrar, 'undefined'); // sin DOM, registrar no existe: solo vive en la página
 });

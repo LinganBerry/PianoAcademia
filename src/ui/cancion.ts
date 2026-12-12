@@ -12,7 +12,6 @@ import { ZOOM_MAX, ZOOM_MIN } from '../types/zoom';
 import { sincronizarFondo } from './fondo';
 import { dibujarHoja } from './hoja-vista';
 import { cascada } from './movimiento';
-import { abrirMetroEnCapa, hayAudio, metroEnCapa, moverTempo, tempoGuardado } from './metro-pro';
 import { pastilla } from './tono';
 
 const VISTAS_ACORDES: ReadonlyArray<readonly [VistaAcordes, string]> = [['letras', 'Letras'], ['romanos', 'Romanos'], ['numeros', 'Números']];
@@ -153,7 +152,6 @@ function mostrar(animar = true): void {
   if (transpDe !== actual) { transpDe = actual; transp = 0; }   // otra canción: vuelve al tono original
   const orig = actual, c = transponerCancion(orig, transp), caja = requerir('cancion');
 
-  const cambiarBpm = (d: number): void => { const t = $('metro-bpm'); if (t) t.textContent = String(moverTempo(d)); };
   const fijarTr = (n: number): void => {   // transponer redibuja la canción, pero te deja donde estabas
     const y = caja.scrollTop; transp = norm12(n); mostrar(false);
     caja.scrollTop = y; ultimoY = y;
@@ -200,12 +198,6 @@ function mostrar(animar = true): void {
           el('button', { type: 'button', id: 'tr-mas', 'aria-label': 'Subir medio tono', onclick: () => fijarTr(transp + 1) }, '+')),
         el('span', { className: 'panel-info' }, transp ? (transp > 0 ? '+' : '') + transp : 'Tono original'),
         transp !== 0 && el('button', { type: 'button', className: 'mini', id: 'tr-original', 'aria-label': 'Volver al tono original, ' + orig.tono, onclick: () => fijarTr(0) }, 'Original ' + orig.tono)) : null,
-      hayAudio() ? el('div', { className: 'panel panel-linea noimp', id: 'panel-metro', rol: 'group', 'aria-label': 'Metrónomo' },
-        el('button', { type: 'button', className: 'redondo', id: 'metro-ini', 'aria-label': 'Abrir el metrónomo', onclick: () => abrirMetroEnCapa(tempoGuardado()) }),
-        el('div', { className: 'bpm' }, el('strong', { id: 'metro-bpm' }, String(tempoGuardado())), el('small', {}, 'BPM')),
-        el('div', { className: 'paso', rol: 'group', 'aria-label': 'Tempo' },
-          el('button', { type: 'button', id: 'metro-menos', 'aria-label': 'Bajar 5 pulsaciones por minuto', onclick: () => cambiarBpm(-5) }, '−'),
-          el('button', { type: 'button', id: 'metro-mas', 'aria-label': 'Subir 5 pulsaciones por minuto', onclick: () => cambiarBpm(5) }, '+'))) : null,
       conHoja && el('div', { className: 'pastillas vistas noimp', rol: 'group', 'aria-label': 'Vista de la canción' },
         el('button', { type: 'button', 'data-v': 'acordes', 'aria-pressed': String(!verLetra), onclick: () => cambiarVista(false) }, 'Acordes'),
         el('button', { type: 'button', 'data-v': 'letra', 'aria-pressed': String(verLetra), onclick: () => cambiarVista(true) }, 'Letra')),
@@ -280,5 +272,5 @@ export function iniciarCancion(): void {
   }, { passive: true });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && actual) void pantallaEncendida(); });
   // El atrás cierra la canción; Practicar y Teoría no deben tomarlo como su propio "atrás" (cerroCancionEn).
-  window.addEventListener('popstate', () => { if (actual && !metroEnCapa()) { cerroEn = performance.now(); cerrarCancion(); } });
+  window.addEventListener('popstate', () => { if (actual) { cerroEn = performance.now(); cerrarCancion(); } });
 }

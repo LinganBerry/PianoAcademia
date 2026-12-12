@@ -5,7 +5,7 @@
 // El 3er argumento son los reintentos si la red falla (por defecto 2).
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
-import '../almacen-local.js';
+import '../legacy/almacen-local.js';
 const { limpiarCancion } = globalThis.AlmacenCanciones;
 
 const norm = s => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();

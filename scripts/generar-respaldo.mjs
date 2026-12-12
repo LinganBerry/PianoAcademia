@@ -3,7 +3,7 @@
 // Usa la copia que baja el editor ("Descargar copia"). Las canciones en papelera no se incluyen.
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import '../almacen-local.js';
+import '../legacy/almacen-local.js';
 const { limpiarCancion, idValido, texto } = globalThis.AlmacenCanciones;
 
 export function construir(copia) {
@@ -25,7 +25,7 @@ async function principal() {
   let copia;
   try { copia = JSON.parse(await readFile(entrada, 'utf8')); } catch (e) { console.error('No pude leer la copia:', e.message); process.exit(2); }
   const datos = construir(copia);
-  const destino = salida || fileURLToPath(new URL('../canciones.js', import.meta.url));
+  const destino = salida || fileURLToPath(new URL('../legacy/canciones.js', import.meta.url));
   await writeFile(destino, archivoJs(datos), 'utf8');
   console.log(datos.canciones.length + ' canciones escritas en ' + destino);
 }

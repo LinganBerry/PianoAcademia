@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 const memoria = new Map();
 globalThis.localStorage = { getItem: k => (memoria.has(k) ? memoria.get(k) : null), setItem: (k, v) => memoria.set(k, String(v)), removeItem: k => memoria.delete(k) };
 globalThis.REPERTORIO = { version: 2, nombre: '', intro: '', canciones: [] };
-await import('../local.js'); await import('../almacen-local.js'); await import('../sync.js');
+await import('../legacy/local.js'); await import('../legacy/almacen-local.js'); await import('../legacy/sync.js');
 const A = globalThis.AlmacenCanciones, S = globalThis.Sincronizar;
 const c = (id, titulo, actualizada, extra = {}) => ({ id, titulo, artista: 'X', tono: 'D', partes: [{ nombre: 'Coro', prog: 'D A Bm G' }], creada: actualizada, actualizada, ...extra });
 

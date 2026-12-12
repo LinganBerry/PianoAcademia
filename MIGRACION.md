@@ -4,9 +4,9 @@ Toolchain: Vite + TypeScript sin React (DOM directo). `npm run typecheck`, `npm 
 El código anterior está en `legacy/` (referencia; se borra al terminar). `estilos.css` no se toca.
 
 ## Hecho
-- `src/types/`: comun, cancion, timer, teoria, practicar, zoom, metronomo.
+- `src/types/`: comun, cancion, timer, teoria, practicar, zoom, metro-pro.
 - `src/core/`: almacenamiento (leer/guardar/respaldo de progreso), dom (`el`, `$`, `requerir`).
-- `src/music/`: romanos, transponer, hoja, repaso, metronomo.
+- `src/music/`: romanos, transponer, hoja, repaso, metro-pro.
 - `src/state/timer/`: areas, temporizador, registro, historial. `src/state/zoom.ts`. `src/state/canciones/almacen.ts`.
 - `src/ui/`: dialogo, lateral, sensacion. `src/data/repertorio.ts` (16 canciones tipadas).
 - Lista + canción (`legacy/app.js` ya portado): `src/ui/lista.ts`, `cancion.ts`, `presentar.ts`, `hoja-vista.ts`, `tono.ts`, `tema.ts`, `fondo.ts`, `arranque.ts`; `src/core/busqueda.ts`; `src/music/analisis.ts` (solo `relacionadas`). `src/main.ts` ya arranca todo. Probado en navegador (lista, búsqueda, canción, transponer, enfoque, zoom, metrónomo, letra, presentar, tema) y `relacionadas` da lo mismo que el código viejo en las 16 canciones.
@@ -24,7 +24,7 @@ El código anterior está en `legacy/` (referencia; se borra al terminar). `esti
 ## Falta (un chat nuevo por pantalla)
 4. Practicar, por partes (un `.patch` cada una):
    - ✅ Parte 1: `src/ui/practicar.ts` + `src/music/notacion.ts` (`iniciarPracticar()` en `main.ts`). Las pantallas que faltan se enchufan en `ganchos` (`ui/practicar.ts`): `progresiones`, `digitacion`, `rearmonizar`, `metronomo`, `tarjetaSync`; sin ellas su fila no aparece.
-   - ✅ Parte 2: `rearmonizar` (`music/rearmonizar.ts` + `ui/rearmonizar.ts`) · `metro-pro` (`music/metro-pro.ts` + `ui/metro-pro.ts`; es el único metrónomo: se borró `music/metronomo.ts`; en la canción el botón abre una capa propia `#metro-capa` con el tempo guardado, con su propio atrás; el Timer conserva su metrónomo 4/4 porque usa otro AudioContext, otro volumen y otro sonido) · `preparar` (`music/preparar.ts` + `ui/preparar.ts`, tarjeta «Usar sin internet» bajo la lista) · `analisis` (ya estaba portado en `music/analisis.ts`; solo faltaba su test). `main.ts` asigna `rearmonizar` y `metronomo` a `ganchos` y llama `iniciarPreparar()`.
+   - ✅ Parte 2: `rearmonizar` (`music/rearmonizar.ts` + `ui/rearmonizar.ts`) · `metro-pro` (`music/metro-pro.ts` + `ui/metro-pro.ts`; es el único metrónomo: se borró `music/metronomo.ts` y la canción ya no lleva metrónomo (se busca en Practicar); el Timer conserva su metrónomo 4/4 porque usa otro AudioContext, otro volumen y otro sonido) · `preparar` (`music/preparar.ts` + `ui/preparar.ts`, tarjeta «Usar sin internet» bajo la lista) · `analisis` (ya estaba portado en `music/analisis.ts`; solo faltaba su test). `main.ts` asigna `rearmonizar` y `metronomo` a `ganchos` y llama `iniciarPreparar()`.
    - Faltan en Practicar: nada (la tarjeta de sync llega con `sync`).
    - Borrados (no se portan): ritmo (dictado rítmico), retos de acordes, lecciones cortas; fuente `atril-ritmo`; su CSS.
    - Quitado por código muerto: «sesión diaria» (nada la iniciaba) y `elegirTemaDiario`; `svgTeclado`/`svgAcorde`.
@@ -46,5 +46,9 @@ Quitar solo servicios.js (el service worker se queda) · sin React · mantener s
 ## Parte 2 de Practicar: notas
 - Probado en jsdom contra el código viejo (HTML idéntico): Rearmonizar con las 16 canciones × 5 niveles × «sumar anteriores» × cada acorde, usar/quitar, partes y atrás; Metrónomo (compás, acentos, subdivisión, swing, entrenador, sonido, entradas, guardado y configuración dañada); tarjeta «Usar sin internet». Sin probar: audio real, vibración y bloqueo de pantalla.
 - Tests portados a `src/*.ts`: `analisis`, `metro-pro`, `rearmonizar`, `preparar` (`test/metronomo-prueba.mjs` se borró con el metrónomo sencillo). `tsconfig.json` suma `allowImportingTsExtensions` y `music/analisis.ts` importa `./romanos.ts` para que Node 22 lo cargue directo.
-- Canción: ya no hay «Silencios» (era del metrónomo sencillo). Las canciones no tienen campo de tempo, así que el panel muestra el tempo guardado del metrónomo (−/+ de 5) y el botón ▶ lo abre con ese tempo.
-- Atrás: la canción y Practicar ignoran el atrás mientras `#metro-capa` está abierta (`metroEnCapa()`).
+- Canción: sin metrónomo (a pedido); se quitaron la capa `#metro-capa`, su CSS y las reglas `.redondo`/`.bpm`.
+
+## Limpieza de la raíz y orden pendiente
+- Borrados los `.js` duplicados de la raíz y los íconos y el manifest repetidos (los buenos están en `public/`). `canciones.js` (respaldo) pasó a `legacy/`; `servicios.js` y su prueba se borraron (función eliminada). Las pruebas y `scripts/` ahora apuntan a `legacy/`.
+- **Antes de borrar `legacy/`:** portar al código nuevo (`src/*.ts`, Node 22) las pruebas que aún importan `legacy/`: almacen, comparar, transponer, sync, sync-api, tonalidades, repaso, notacion, digitacion, timer, temporizador, timerpiano, progresiones, hoja, local, romanos, ayuda-sesion. Solo cuando todas pasen sobre `src/` se borra `legacy/` (y `scripts/comparar.mjs`, `generar-respaldo.mjs` si ya no hacen falta).
+- Teoría: botones, inversiones y círculo más pequeños; el círculo muestra armadura y acordes sin bajar (la escala quedó dentro de «Más»); elegir en «Más acordes» ya no devuelve el foco al `<select>`.

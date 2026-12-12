@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 const memoria = new Map();
 globalThis.localStorage = { getItem: k => (memoria.has(k) ? memoria.get(k) : null), setItem: (k, v) => memoria.set(k, String(v)), removeItem: k => memoria.delete(k) };
-await import('../local.js'); await import('../progresiones.js');
+await import('../legacy/local.js'); await import('../legacy/progresiones.js');
 const P = globalThis.Progresiones, L = globalThis.RepertorioLocal;
 
 test('hay 24 tonalidades: 12 mayores y 12 menores', () => {

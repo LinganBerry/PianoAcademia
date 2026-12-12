@@ -267,15 +267,14 @@ function tonalidades(): Resultado {
   const alteraciones = km ? Key.majorKey(relativa).alteration : (kM?.alteration ?? 0);
   const dom = Note.transpose(est.tonica, '5P');
   const detalles: Node[] = [
-    nota(armadura(alteraciones) + ' · Relativa: ' + relativaTxt),
-    fichas(c.scale, c.grades.map(gradoBonito))
+    nota(armadura(alteraciones) + ' · Relativa: ' + relativaTxt)
   ];
   const tri = c.triads;
   detalles.push(el('div', { className: 'parte' }, el('h3', {}, 'Acordes'),
     el('div', { className: 'chips' }, ...tri.map((a, i) => el('span', { className: 'chip' }, el('b', {}, a), el('i', { className: 'rom' }, romano(c.grades[i] ?? '', Chord.get(a).quality)), el('span', { className: 'fn' }, c.chordsHarmonicFunction[i]))))));
   // Lo menos usado va plegado en "Más" (y recuerda si lo dejaste abierto).
   const sec = (c.secondaryDominants ?? []).map((d, i) => d && i !== 0 ? d + ' → ' + tri[i] : '').filter(Boolean);
-  const mas: Node[] = [nota('T = reposo · SD = se aleja · D = pide resolver. El acorde disminuido (' + (menor ? 'ii°' : 'vii°') + ') no entra en el círculo.')];
+  const mas: Node[] = [el('div', { className: 'parte' }, el('h3', {}, 'Notas de la escala'), fichas(c.scale, c.grades.map(gradoBonito))), nota('T = reposo · SD = se aleja · D = pide resolver. El acorde disminuido (' + (menor ? 'ii°' : 'vii°') + ') no entra en el círculo.')];
   if (sec.length) mas.push(el('div', { className: 'parte' }, el('h3', {}, 'Dominantes secundarios'), el('div', { className: 'chips' }, ...sec.map(t => el('span', { className: 'chip' }, el('b', {}, t))))));
   if (km) mas.push(el('div', { className: 'parte' }, el('h3', {}, 'Otras formas de la escala menor'),
     nota('Armónica: ' + km.harmonic.scale.join(' ')), nota('Melódica (subiendo): ' + km.melodic.scale.join(' '))));
@@ -335,7 +334,7 @@ async function dibujar(): Promise<void> {
   const mi = ++gen, cu0 = caja.querySelector<HTMLElement>('.ccuerpo'), y = caja.scrollTop, yCuerpo = cu0 ? cu0.scrollTop : 0;   // el que se desliza es .ccuerpo
   guardarGrupos(caja, tabDibujada);
   const enfocables = (): HTMLElement[] => [...caja.querySelectorAll<HTMLElement>('button, select, a, [tabindex="0"]')];
-  const idxFoco = enfocables().indexOf(document.activeElement as HTMLElement);
+  const idxFoco = document.activeElement instanceof HTMLSelectElement ? -1 : enfocables().indexOf(document.activeElement as HTMLElement);   // en un <select> no se devuelve el foco: en el iPhone volvería a abrir la lista
   const barra = el('div', { className: 'cbarra' },
     el('button', { type: 'button', title: 'Volver (Esc)', onclick: () => history.back() }, '← Volver'),
     el('span', { className: 'ctitulo' }, 'Teoría'));

@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import { readFile } from 'node:fs/promises';
 
 const ctx = { console }; ctx.window = ctx; vm.createContext(ctx);
-for (const f of ['temporizador.js', 'timerpiano.js']) vm.runInContext(await readFile(new URL('../' + f, import.meta.url), 'utf8'), ctx);
+for (const f of ['temporizador.js', 'timerpiano.js']) vm.runInContext(await readFile(new URL('../legacy/' + f, import.meta.url), 'utf8'), ctx);
 const J = x => JSON.parse(JSON.stringify(x));
 const TP = ctx.TimerPiano;
 const hoy = new Date(2026, 11, 9, 12);                       // miércoles 9 de diciembre de 2026

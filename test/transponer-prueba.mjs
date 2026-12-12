@@ -1,7 +1,7 @@
 // Pruebas de transponer.js. Ejecutar: npm test
 import test from 'node:test';
 import assert from 'node:assert/strict';
-await import('../transponer.js');
+await import('../legacy/transponer.js');
 const T = globalThis.Transponer;
 
 test('acorde: sube con la calidad y el bajo, y elige sostenido o bemol según el tono', () => {

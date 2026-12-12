@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import { readFile } from 'node:fs/promises';
 
 const ctx = { console }; ctx.window = ctx; vm.createContext(ctx);
-vm.runInContext(await readFile(new URL('../timer.js', import.meta.url), 'utf8'), ctx);
+vm.runInContext(await readFile(new URL('../legacy/timer.js', import.meta.url), 'utf8'), ctx);
 const J = x => JSON.parse(JSON.stringify(x));
 const T = ctx.RepertorioTimer;
 const HOY = '2026-11-13';
