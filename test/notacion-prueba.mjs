@@ -103,8 +103,8 @@ test('pentagrama SVG: 5 líneas + las líneas adicionales que toquen, clave (sol
 });
 
 test('la fuente musical está incluida, es pequeña y trae su licencia', async () => {
-  assert.ok((await stat(new URL('../vendor/atril-notas.woff2', import.meta.url))).size < 20_000);
-  assert.match(await readFile(new URL('../vendor/OFL-Bravura.txt', import.meta.url), 'utf8'), /SIL OPEN FONT LICENSE/i);
+  assert.ok((await stat(new URL('../public/vendor/atril-notas.woff2', import.meta.url))).size < 20_000);
+  assert.match(await readFile(new URL('../public/vendor/OFL-Bravura.txt', import.meta.url), 'utf8'), /SIL OPEN FONT LICENSE/i);
 });
 
 const SEMITONOS = { '2m': 1, '2M': 2, '3m': 3, '3M': 4, '4J': 5, TT: 6, '5J': 7, '6m': 8, '6M': 9, '7m': 10, '7M': 11, '8J': 12 };

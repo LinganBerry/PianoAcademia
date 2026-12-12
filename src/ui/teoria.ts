@@ -3,14 +3,14 @@
  * La teoría la calcula la librería Tonal (https://github.com/tonaljs/tonal, licencia MIT), incluida tal cual en vendor/tonal.min.js.
  * Aquí solo se dibuja. El sonido vive en ./piano; los nombres, grados y alturas en music/teoria. Nada de esto toca el servidor.
  */
-import { $, el, type Hijo, type Props } from '../core/dom';
+import { $, el, type Hijo, type Props } from '../core/dom.ts';
 import {
   alteracion, alturas, armadura, bonitoNombre, CQ_C, CQ_MAYOR, CQ_MENOR, CQ_R, CQ_ROM, cqArmadura, cqPosicion, cqPunto, cqSector,
   grado, gradoBonito, limpiarSimbolo, MAS_ACORDES, MODOS, nombreIntervalo, OTRAS, partir, pesoAlt, romano, ROM, signo, TIPOS, TONICAS
-} from '../music/teoria';
+} from '../music/teoria.ts';
 import type { EstadoTeoria, ParOpcion, TonalCampo, TonalLib } from '../types';
-import { cascada, guardarGrupos, vivirGrupos } from './movimiento';
-import { cargarTonal, cargarTone, crearPiano, encolar, estadoPiano, frecuencia, instrumento, parar, toneCargado } from './piano';
+import { cascada, guardarGrupos, vivirGrupos } from './movimiento.ts';
+import { cargarTonal, cargarTone, crearPiano, encolar, estadoPiano, frecuencia, instrumento, parar, toneCargado } from './piano.ts';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const sv = (tag: string, attrs: Record<string, string | number> = {}, ...hijos: Array<Node | string>): SVGElement => {

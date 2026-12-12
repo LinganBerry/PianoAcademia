@@ -1,9 +1,9 @@
 // Metrónomo completo (pantalla propia dentro de Practicar): compás, subdivisión, acentos por tiempo,
 // swing, tap tempo, entrenador de tempo y tres sonidos. Programa el audio con adelanto para no desfasarse.
 // La lógica (plan de cada pulso, nombre del tempo, tap) está en music/metro-pro; aquí solo hay pantalla y sonido.
-import { guardar, leer } from '../core/almacenamiento';
-import { el } from '../core/dom';
-import { acentosPor, COMPASES, limpiar, MAX, MIN, nombreTempo, plan, SUBS, tap } from '../music/metro-pro';
+import { guardar, leer } from '../core/almacenamiento.ts';
+import { el } from '../core/dom.ts';
+import { acentosPor, COMPASES, limpiar, MAX, MIN, nombreTempo, plan, SUBS, tap } from '../music/metro-pro.ts';
 import type { Acento, CompasId, ConfigMetro, ModuloPantalla, PulsoMetro, SonidoMetro, SubId } from '../types';
 
 const CLAVE = 'repertorio-metro-pro-v1';

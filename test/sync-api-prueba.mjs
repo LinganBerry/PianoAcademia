@@ -1,4 +1,4 @@
-// Pruebas de api/sync.js (servidor de sincronización: clave, pase de 30 días, límite de intentos y cierre de sesión) con Redis simulado. Ejecutar: npm run test:legacy
+// Pruebas de api/sync.js (servidor de sincronización: clave, pase de 30 días, límite de intentos y cierre de sesión) con Redis simulado. Ejecutar: npm test
 import test from 'node:test';
 import assert from 'node:assert/strict';
 process.env.SYNC_KEY = '1234567890'; process.env.KV_REST_API_URL = 'http://redis.local'; process.env.KV_REST_API_TOKEN = 't';

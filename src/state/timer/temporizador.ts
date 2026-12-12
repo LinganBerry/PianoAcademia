@@ -1,6 +1,6 @@
 /** Reparte tus minutos en bloques cortos de áreas distintas y los mezcla sin repetir la misma área dos veces seguidas. Sin DOM. */
 import type { AreaId, AreaTemporizador, BloqueTimer, MinutosPorArea, VectorAreas } from '../../types';
-import { AREA_IDS } from './areas';
+import { AREA_IDS } from './areas.ts';
 
 export const AREAS: readonly AreaTemporizador[] = [
   { id: 'solfeo', nombre: 'Solfeo', pista: 'Lectura y ritmo' },

@@ -4,19 +4,19 @@
  * El progreso se guarda solo en este dispositivo (respaldo por archivo .json).
  * Digitación, Progresiones, Rearmonizar y el Metrónomo son pantallas aparte que se enchufan en `ganchos`.
  */
-import { $, el, requerir, type Hijo } from '../core/dom';
-import { copiaProgreso, diasContados, guardar, idNuevo, leer, leerCopiaProgreso, restaurarProgreso } from '../core/almacenamiento';
-import * as N from '../music/notacion';
-import { calcular, pendientes } from '../music/repaso';
-import { AREA_IDS } from '../state/timer/areas';
-import { diasSemanaActual, minutos, NOMBRES, resumenActual } from '../state/timer/registro';
+import { $, el, requerir, type Hijo } from '../core/dom.ts';
+import { copiaProgreso, diasContados, guardar, idNuevo, leer, leerCopiaProgreso, restaurarProgreso } from '../core/almacenamiento.ts';
+import * as N from '../music/notacion.ts';
+import { calcular, pendientes } from '../music/repaso.ts';
+import { AREA_IDS } from '../state/timer/areas.ts';
+import { diasSemanaActual, minutos, NOMBRES, resumenActual } from '../state/timer/registro.ts';
 import type {
   Calidad, DatosHoy, DatosPractica, Estadisticas, Fecha, Letra, ModuloDigitacion, ModuloPantalla, ModuloProgresiones, PantallaPractica,
   Pregunta, PreferenciasPractica, RegistroTono, Respuesta, RespuestaDada, SesionPractica, TemaId
 } from '../types';
-import { cerroCancionEn } from './cancion';
-import { cascada } from './movimiento';
-import { parar, tocarPasos, esPiano } from './piano';
+import { cerroCancionEn } from './cancion.ts';
+import { cascada } from './movimiento.ts';
+import { parar, tocarPasos, esPiano } from './piano.ts';
 
 export const CFG = { pausa: 650 };   // ms antes de pasar sola a la siguiente tras un acierto
 

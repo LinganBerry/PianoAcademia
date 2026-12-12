@@ -1,10 +1,10 @@
 // Pantalla de Digitación (dentro de la capa de Practicar): teclado con los dedos de cada escala, aviso de cruces y reproducción.
 // La lógica (dedos, escalas, reto) está en music/digitacion; aquí solo hay pantalla y sonido.
-import { el } from '../core/dom';
-import { guardar, leer } from '../core/almacenamiento';
-import { aviso, camino, escala, esNegra, MODOS, nombre, NOMBRES, retoAzar } from '../music/digitacion';
+import { el } from '../core/dom.ts';
+import { guardar, leer } from '../core/almacenamiento.ts';
+import { aviso, camino, escala, esNegra, MODOS, nombre, NOMBRES, retoAzar } from '../music/digitacion.ts';
 import type { Direccion, Mano, ModoEscala, ModuloDigitacion, NotaDedo, PrefDigitacion } from '../types';
-import { parar as pararAudio, tocarPasos } from './piano';
+import { parar as pararAudio, tocarPasos } from './piano.ts';
 
 const PREF = 'repertorio-digitacion-pref';
 const PREF0: PrefDigitacion = { modo: 'mayor', pc: 0, mano: 'ambas', octavas: 1, dir: 'ida', bpm: 60 };

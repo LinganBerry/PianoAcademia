@@ -1,7 +1,7 @@
 /** Lo que TimerPiano calcula sin DOM: racha con perdón, semana, mapa de calor, áreas personalizadas, mensajes y arcos. */
 import type { ArcoAnillo, AreaId, AreaPersonal, AreasPersonales, AreaVisual, BloqueTimer, DiaMapa, DiaTimer, Fecha, HistorialDias, MensajeFin, MinutosPorArea, NivelDia, SesionTimer, VectorAreas } from '../../types';
-import { acumular, AREA_IDS, suma, vacio } from './areas';
-import { MAX_MIN, PASO } from './temporizador';
+import { acumular, AREA_IDS, suma, vacio } from './areas.ts';
+import { MAX_MIN, PASO } from './temporizador.ts';
 
 export const BASE: readonly AreaVisual[] = [
   { id: 'solfeo', label: 'Solfeo', hint: 'Lectura y ritmo', color: '#2ef2e0' },

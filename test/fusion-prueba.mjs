@@ -1,11 +1,10 @@
-// Pruebas de la mezcla de canciones al sincronizar (almacén de canciones): gana lo más reciente, la papelera viaja y nada queda a medias. Ejecutar: npm run test:legacy
+// Pruebas de la mezcla de canciones al sincronizar (src/state/canciones/almacen.ts): gana lo más reciente, la papelera viaja y nada queda a medias. Ejecutar: npm test
 import test from 'node:test';
 import assert from 'node:assert/strict';
 const memoria = new Map();
 globalThis.localStorage = { getItem: k => (memoria.has(k) ? memoria.get(k) : null), setItem: (k, v) => memoria.set(k, String(v)), removeItem: k => memoria.delete(k) };
-globalThis.REPERTORIO = { version: 2, nombre: '', intro: '', canciones: [] };
-await import('../legacy/local.js'); await import('../legacy/almacen-local.js');
-const A = globalThis.AlmacenCanciones;
+memoria.set('repertorio-canciones-v1', JSON.stringify({ version: 2, nombre: '', intro: '', canciones: [] }));   // arranca vacío
+const A = await import('../src/state/canciones/almacen.ts');
 const c = (id, titulo, actualizada, extra = {}) => ({ id, titulo, artista: 'X', tono: 'D', partes: [{ nombre: 'Coro', prog: 'D A Bm G' }], creada: actualizada, actualizada, ...extra });
 
 test('fusionar: agrega lo nuevo; gana la más reciente; lo viejo no pisa lo nuevo', () => {

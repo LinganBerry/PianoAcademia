@@ -1,14 +1,14 @@
 // Pantalla de Retos de progresiones (dentro de la capa de Practicar). La lógica (transposición, estadísticas, elección del reto) está en
 // music/progresiones; aquí solo hay pantalla. No usa sonido ni internet.
-import { contarHoy, guardar, leer } from '../core/almacenamiento';
-import { el } from '../core/dom';
-import { compases, romano } from '../music/romanos';
+import { contarHoy, guardar, leer } from '../core/almacenamiento.ts';
+import { el } from '../core/dom.ts';
+import { compases, romano } from '../music/romanos.ts';
 import {
   calidadDeTono, claveCancion, crearReto, estadoTono, limpiar, limpiarTonos, progresiones, registrar, registrarTono, resumen, siguienteTono, TODAS, TONOS, vacias
 } from '../music/progresiones';
 import type { Calidad, EstadProg, Fecha, ModuloProgresiones, ProgresionDisponible, RetoProgresion } from '../types';
-import { abrirCancion } from './cancion';
-import { datos } from './lista';
+import { abrirCancion } from './cancion.ts';
+import { datos } from './lista.ts';
 
 const PREF = 'repertorio-prog-pref', EST = 'repertorio-prog-v1', TONOS_K = 'repertorio-tonos-v1';
 const GUARDIA = 350;   // ms tras ver la respuesta en los que un doble toque no contesta por error

@@ -1,9 +1,9 @@
 // Tarjeta «Usar sin internet»: con internet, baja y guarda de una vez todo lo que la página necesita (piano, Tone, Tonal, la fuente de las notas
 // y los archivos de la página) y comprueba que quedó guardado. La lógica está en music/preparar. Va en la pantalla principal, debajo de la lista.
-import { guardar, leer } from '../core/almacenamiento';
-import { $, el } from '../core/dom';
-import { armarLista, ejecutar } from '../music/preparar';
-import { archivosAudio } from './piano';
+import { guardar, leer } from '../core/almacenamiento.ts';
+import { $, el } from '../core/dom.ts';
+import { armarLista, ejecutar } from '../music/preparar.ts';
+import { archivosAudio } from './piano.ts';
 
 const CLAVE = 'repertorio-preparado';
 interface Preparado { f: string; n: number }

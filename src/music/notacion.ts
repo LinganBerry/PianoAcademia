@@ -1,6 +1,6 @@
 /**
  * Lógica pura de Practicar (sin DOM): notas, claves, niveles, generador de preguntas, dibujo del pentagrama
- * (texto SVG) y cálculo de estadísticas. Sale de legacy/notacion.js; no se portó lo que ya no existe
+ * (texto SVG) y cálculo de estadísticas. Viene del código anterior en JavaScript; no se portó lo que ya no existe
  * (dibujo del teclado y del acorde, que solo usaban las lecciones y los retos de acordes).
  * Fuente musical: "Atril Notas", subconjunto de Bravura (SIL OFL 1.1, Steinberg). Ver vendor/OFL-Bravura.txt.
  */

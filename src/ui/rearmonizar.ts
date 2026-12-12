@@ -1,12 +1,12 @@
 // Rearmonizar (pantalla dentro de la capa de Practicar): eliges una canción y una parte, tocas un acorde y te sugiere cómo adornarlo
 // o prepararlo, con la razón y las notas para el piano. Solo muestra ideas: NUNCA cambia tus canciones. El motor está en music/rearmonizar.
-import { guardar, leer } from '../core/almacenamiento';
-import { el } from '../core/dom';
-import { motor, NIVELES, type Idea, type MotorRearm } from '../music/rearmonizar';
-import { compases } from '../music/romanos';
+import { guardar, leer } from '../core/almacenamiento.ts';
+import { el } from '../core/dom.ts';
+import { motor, NIVELES, type Idea, type MotorRearm } from '../music/rearmonizar.ts';
+import { compases } from '../music/romanos.ts';
 import type { CancionPublica, ModuloPantalla } from '../types';
-import { datos } from './lista';
-import { cargarTonal, tocarPasos } from './piano';
+import { datos } from './lista.ts';
+import { cargarTonal, tocarPasos } from './piano.ts';
 
 const NIVEL = 'repertorio-rearm-nivel', SUMA = 'repertorio-rearm-suma';
 type Vista = 'menu' | 'cancion' | 'fuera';

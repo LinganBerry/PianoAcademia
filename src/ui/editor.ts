@@ -4,14 +4,14 @@
  * Este archivo no puede borrar nada de forma definitiva salvo "Vaciar papelera", que pide doble confirmación.
  * Se conecta a la lista por `ganchos.acciones` (botón «Editar» de cada fila) y `fijarDatos` (repintar tras cada cambio).
  */
-import { guardar, idNuevo, leer } from '../core/almacenamiento';
-import { norm } from '../core/busqueda';
-import { $, el, requerir, type Hijo, type Props } from '../core/dom';
-import { corregirCancion, revisarGrafias, sugerirTono, sugerirTonosPartes } from '../music/analisis';
-import { aplicar, esTono, LIM, publico } from '../state/canciones/almacen';
+import { guardar, idNuevo, leer } from '../core/almacenamiento.ts';
+import { norm } from '../core/busqueda.ts';
+import { $, el, requerir, type Hijo, type Props } from '../core/dom.ts';
+import { corregirCancion, revisarGrafias, sugerirTono, sugerirTonosPartes } from '../music/analisis.ts';
+import { aplicar, esTono, LIM, publico } from '../state/canciones/almacen.ts';
 import type { AccionAlmacen, CancionPublica, Parte, RepertorioPublico, ResultadoAlmacen, Tono, TonoOpcional } from '../types';
-import { confirmar } from './dialogo';
-import { datos, fijarDatos, ganchos, modoEditor, renderLista } from './lista';
+import { confirmar } from './dialogo.ts';
+import { datos, fijarDatos, ganchos, modoEditor, renderLista } from './lista.ts';
 
 // Mayores y menores con las dos grafías que se usan (G#m y Abm, D#m y Ebm...).
 const TONOS: readonly string[] = ['C', 'C#', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B']

@@ -1,6 +1,6 @@
 /** Tamaño de letra: se recuerda en el dispositivo. Independiente del timer y de la música (no importa de ninguno). */
-import { guardar, leer } from '../core/almacenamiento';
-import { ZOOM_MAX, ZOOM_MIN } from '../types/zoom';
+import { guardar, leer } from '../core/almacenamiento.ts';
+import { ZOOM_MAX, ZOOM_MIN } from '../types/zoom.ts';
 
 const CLAVE = 'repertorio-zoom';
 const acotar = (n: number): number => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, n));

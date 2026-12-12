@@ -1,5 +1,5 @@
 /** Dibuja la hoja de acordes: cada acorde queda justo encima de la sílaba donde cambia. */
-import { el } from '../core/dom';
+import { el } from '../core/dom.ts';
 import type { LineaHoja } from '../types';
 
 export function dibujarHoja(lineas: readonly LineaHoja[]): HTMLElement {

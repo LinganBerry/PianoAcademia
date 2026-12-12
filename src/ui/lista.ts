@@ -1,12 +1,12 @@
 /** Pantalla principal: lista de canciones con búsqueda y filtro por tono. */
-import { fichas, puntaje } from '../core/busqueda';
-import { guardarGrupos, vivirGrupos } from './movimiento';
-import { el, requerir, type Hijo } from '../core/dom';
-import { publico } from '../state/canciones/almacen';
+import { fichas, puntaje } from '../core/busqueda.ts';
+import { guardarGrupos, vivirGrupos } from './movimiento.ts';
+import { el, requerir, type Hijo } from '../core/dom.ts';
+import { publico } from '../state/canciones/almacen.ts';
 import type { CancionPublica, RepertorioPublico } from '../types';
-import { abrirCancion, cancionAbierta, cancionUltima, fijarCanciones, irA, registrarOrdenPorDefecto, zoomCancion } from './cancion';
-import { CLAVE_LOCAL, limpiarConfig, sesionVigente } from '../music/sync';
-import { colorear, pastilla, posTono, rotulo } from './tono';
+import { abrirCancion, cancionAbierta, cancionUltima, fijarCanciones, irA, registrarOrdenPorDefecto, zoomCancion } from './cancion.ts';
+import { CLAVE_LOCAL, limpiarConfig, sesionVigente } from '../music/sync.ts';
+import { colorear, pastilla, posTono, rotulo } from './tono.ts';
 
 /** Nombre por defecto de la página. Debe coincidir con <title> de index.html. */
 const NOMBRE = 'PianoAcademia';

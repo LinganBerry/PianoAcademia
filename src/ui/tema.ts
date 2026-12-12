@@ -1,5 +1,5 @@
 /** Tema Papel / Escenario: arranca según el modo del teléfono y se recuerda. */
-import { requerir } from '../core/dom';
+import { requerir } from '../core/dom.ts';
 
 const CLAVE = 'repertorio-tema';
 type Tema = 'papel' | 'escenario';

@@ -1,4 +1,4 @@
-// Pruebas de src/music/sync.ts: entrar con la clave (pase de 30 días), sincronizar con el pase, reintentos y sesión vencida. Ejecutar: npm run test:legacy
+// Pruebas de src/music/sync.ts: entrar con la clave (pase de 30 días), sincronizar con el pase, reintentos y sesión vencida. Ejecutar: npm test
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as S from '../src/music/sync.ts';

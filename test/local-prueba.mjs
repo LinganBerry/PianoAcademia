@@ -1,14 +1,13 @@
-// Pruebas de local.js (ayudas comunes: datos del dispositivo, pase de sesión y POST con tiempo límite). Ejecutar: npm test
+// Pruebas de src/core/almacenamiento.ts (datos del dispositivo, conteo por día y copia de progreso). Ejecutar: npm test
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
 const almacen = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; };
-globalThis.localStorage = almacen(); globalThis.sessionStorage = almacen();
-await import('../legacy/local.js');
-const L = globalThis.RepertorioLocal;
+globalThis.localStorage = almacen(); globalThis.sessionStorage = almacen(); globalThis.document = { body: null };   // sin página: el aviso de «no se pudo guardar» no se dibuja
+const L = await import('../src/core/almacenamiento.ts');
 
 test('leer/guardar: ida y vuelta, valor por defecto y datos dañados', () => {
-  assert.equal(L.leer('x'), null);
+  assert.equal(L.leer('x', null), null);
   assert.deepEqual(L.leer('x', { a: 1 }), { a: 1 });
   L.guardar('x', { n: 5, l: [1, 2] });
   assert.deepEqual(L.leer('x', 0), { n: 5, l: [1, 2] });
@@ -71,14 +70,6 @@ test('copia de progreso: rechaza archivos que no son una copia', () => {
   const fake = { m: {}, getItem() { return null; }, setItem(k, v) { this.m[k] = v; } };
   L.restaurarProgreso({ 'repertorio-sesion-v3': { pase: 'x' }, 'otra-cosa': 1 }, fake);
   assert.deepEqual(fake.m, {}, 'ignora claves que no son de progreso');
-});
-
-test('respaldo: las listas de Servicios entran y se suman por id sin pisar las de aquí', () => {
-  const a = almacen(); a.setItem('repertorio-servicios-v1', JSON.stringify({ servicios: [{ id: 's1', nombre: 'Domingo', items: [] }] }));
-  const copia = L.copiaProgreso(a); assert.equal(copia.app, 'PianoAcademia'); assert.ok(copia.datos['repertorio-servicios-v1']);
-  const b = almacen(); b.setItem('repertorio-servicios-v1', JSON.stringify({ servicios: [{ id: 's2', nombre: 'Jueves', items: [] }] }));
-  L.restaurarProgreso(copia.datos, b);
-  assert.deepEqual(JSON.parse(b.getItem('repertorio-servicios-v1')).servicios.map(s => s.id), ['s2', 's1']);
 });
 
 test('guardar devuelve false (y no lanza) si el almacenamiento falla', () => {

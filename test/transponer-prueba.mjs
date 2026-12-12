@@ -1,8 +1,7 @@
-// Pruebas de transponer.js. Ejecutar: npm test
+// Pruebas de src/music/transponer.ts. Ejecutar: npm test
 import test from 'node:test';
 import assert from 'node:assert/strict';
-await import('../legacy/transponer.js');
-const T = globalThis.Transponer;
+import * as T from '../src/music/transponer.ts';
 
 test('acorde: sube con la calidad y el bajo, y elige sostenido o bemol según el tono', () => {
   assert.equal(T.acorde('G', 2, false), 'A');

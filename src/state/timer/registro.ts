@@ -1,7 +1,7 @@
 /** Tiempo practicado: sesiones, racha y totales por área. La lógica no usa el DOM; lo guardado vive en localStorage. */
 import type { AreaId, EstadoTimer, Fecha, HistorialDias, ResumenActual, ResumenTimer, SesionTimer, TotalesTimer, VectorAreas } from '../../types';
-import { guardar, idNuevo, leer } from '../../core/almacenamiento';
-import { acumular, AREA_IDS, esVector, suma, vacio } from './areas';
+import { guardar, idNuevo, leer } from '../../core/almacenamiento.ts';
+import { acumular, AREA_IDS, esVector, suma, vacio } from './areas.ts';
 
 export const NOMBRES: Record<AreaId, string> = { solfeo: 'Solfeo', hanon: 'Hanon', oido: 'Canción a oído', thompson: 'John Thompson' };
 export const PLAN: Partial<Record<AreaId, number>> = { solfeo: 5, oido: 5 };   // lo que esta app entrena: leer y oído

@@ -5,17 +5,17 @@
  * Lo que no usa el DOM (racha, semana, mapa de días, mensajes) vive en state/timer. Las sesiones se guardan con `registrar`,
  * así Practicar y la racha las cuentan igual que siempre.
  */
-import { guardar, leer } from '../../core/almacenamiento';
-import { $, el, type Hijo } from '../../core/dom';
-import { AREA_IDS, INDICES, suma, vacio } from '../../state/timer/areas';
-import { arcos, areaDescuidada, BASE, clave, dur, historial, limpiarArea, limpiarAreas, mapaDias, mensajeFin, mezclarAreas, mins, mmss, nivelDia, planDe, racha, segundosSemana, ultimosDias } from '../../state/timer/historial';
-import { estado as estadoGuardado, limpiarTotales, registrar } from '../../state/timer/registro';
-import { armarBloques, BLOQUES, limpiarMinutos, MAX_MIN, PASO, totalMin } from '../../state/timer/temporizador';
+import { guardar, leer } from '../../core/almacenamiento.ts';
+import { $, el, type Hijo } from '../../core/dom.ts';
+import { AREA_IDS, INDICES, suma, vacio } from '../../state/timer/areas.ts';
+import { arcos, areaDescuidada, BASE, clave, dur, historial, limpiarArea, limpiarAreas, mapaDias, mensajeFin, mezclarAreas, mins, mmss, nivelDia, planDe, racha, segundosSemana, ultimosDias } from '../../state/timer/historial.ts';
+import { estado as estadoGuardado, limpiarTotales, registrar } from '../../state/timer/registro.ts';
+import { armarBloques, BLOQUES, limpiarMinutos, MAX_MIN, PASO, totalMin } from '../../state/timer/temporizador.ts';
 import type { AreaId, AreasPersonales, AreaVisual, BloqueTimer, HistorialDias, MinutosPorArea, SesionTimer, VectorAreas } from '../../types';
-import { cerroCancionEn } from '../cancion';
-import * as A from './sonido';
-import { BPM_MAX, BPM_MIN } from './sonido';
-import { icono, IC, svgEl, type Trazo } from './svg';
+import { cerroCancionEn } from '../cancion.ts';
+import * as A from './sonido.ts';
+import { BPM_MAX, BPM_MIN } from './sonido.ts';
+import { icono, IC, svgEl, type Trazo } from './svg.ts';
 
 const MAX_NOMBRE = 24, MAX_HINT = 40;
 const PASO_META = 30, META_MIN = 30, META_MAX = 1200;

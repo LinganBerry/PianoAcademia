@@ -1,18 +1,18 @@
 /** Pantalla de canción (capa completa). El gesto de atrás del teléfono la cierra. */
-import { guardar, leer } from '../core/almacenamiento';
-import { el, requerir, $ } from '../core/dom';
-import { norm } from '../core/busqueda';
-import { relacionadas } from '../music/analisis';
-import { interpretar } from '../music/hoja';
-import { compases, nashville, romano } from '../music/romanos';
-import { cancion as transponerCancion } from '../music/transponer';
-import { cambiarZoom, obtenerZoom } from '../state/zoom';
+import { guardar, leer } from '../core/almacenamiento.ts';
+import { el, requerir, $ } from '../core/dom.ts';
+import { norm } from '../core/busqueda.ts';
+import { relacionadas } from '../music/analisis.ts';
+import { interpretar } from '../music/hoja.ts';
+import { compases, nashville, romano } from '../music/romanos.ts';
+import { cancion as transponerCancion } from '../music/transponer.ts';
+import { cambiarZoom, obtenerZoom } from '../state/zoom.ts';
 import type { CancionPublica, LineaHoja, Parte, VistaAcordes } from '../types';
-import { ZOOM_MAX, ZOOM_MIN } from '../types/zoom';
-import { sincronizarFondo } from './fondo';
-import { dibujarHoja } from './hoja-vista';
-import { cascada } from './movimiento';
-import { pastilla } from './tono';
+import { ZOOM_MAX, ZOOM_MIN } from '../types/zoom.ts';
+import { sincronizarFondo } from './fondo.ts';
+import { dibujarHoja } from './hoja-vista.ts';
+import { cascada } from './movimiento.ts';
+import { pastilla } from './tono.ts';
 
 const VISTAS_ACORDES: ReadonlyArray<readonly [VistaAcordes, string]> = [['letras', 'Letras'], ['romanos', 'Romanos'], ['numeros', 'Números']];
 const VISIBLES_REL = 3;

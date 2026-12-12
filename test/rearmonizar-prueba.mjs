@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import { readFile } from 'node:fs/promises';
 
 const ctx = { console }; ctx.window = ctx; vm.createContext(ctx);
-vm.runInContext(await readFile(new URL('../vendor/tonal.min.js', import.meta.url), 'utf8'), ctx);
+vm.runInContext(await readFile(new URL('../public/vendor/tonal.min.js', import.meta.url), 'utf8'), ctx);
 import * as R from '../src/music/rearmonizar.ts';
 const T = ctx.Tonal, M = R.motor(T);
 const J = x => JSON.parse(JSON.stringify(x));

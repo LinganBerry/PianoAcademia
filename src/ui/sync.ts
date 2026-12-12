@@ -1,9 +1,9 @@
 // «Sincronizar mis dispositivos» (en Practicar › Estadísticas) y el pase de este dispositivo. Pones tu clave una vez; el servidor da un pase de
 // 30 días y no se vuelve a pedir. Sin pase, la app es 100 % local y no se puede editar ni sincronizar. El protocolo está en music/sync.
-import { guardar, leer, copiaProgreso, restaurarProgreso } from '../core/almacenamiento';
-import { el } from '../core/dom';
-import { CLAVE_LOCAL, entrar, limpiarConfig, MIN_ENTRE, salir, sesionVigente, sincronizar } from '../music/sync';
-import { aplicar, crudo } from '../state/canciones/almacen';
+import { guardar, leer, copiaProgreso, restaurarProgreso } from '../core/almacenamiento.ts';
+import { el } from '../core/dom.ts';
+import { CLAVE_LOCAL, entrar, limpiarConfig, MIN_ENTRE, salir, sesionVigente, sincronizar } from '../music/sync.ts';
+import { aplicar, crudo } from '../state/canciones/almacen.ts';
 import type { ConfigSync, LocalSync, PedirSync } from '../types';
 
 const cfg = (): ConfigSync => limpiarConfig(leer<unknown>(CLAVE_LOCAL, null));

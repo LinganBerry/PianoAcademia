@@ -1,5 +1,5 @@
 /** Cosas de arranque que no son de ninguna pantalla en particular. */
-import { requerir } from '../core/dom';
+import { requerir } from '../core/dom.ts';
 
 /** Vibración corta al tocar (Android; el iPhone no la permite y simplemente no vibra). */
 export function activarVibracionClic(): void {

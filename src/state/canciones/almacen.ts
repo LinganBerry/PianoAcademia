@@ -3,7 +3,7 @@
  * "Borrar" solo manda a la papelera; vaciarla es lo único que quita canciones de verdad.
  */
 import type { AccionAlmacen, Cancion, Parte, Repertorio, RepertorioPublico, ResultadoAlmacen, Tono, TonoOpcional } from '../../types';
-import { REPERTORIO } from '../../data/repertorio';
+import { REPERTORIO } from '../../data/repertorio.ts';
 
 const CLAVE = 'repertorio-canciones-v1';
 const MAX_CANCIONES = 1000, MAX_IMPORTAR = 300;

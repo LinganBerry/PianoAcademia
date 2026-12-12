@@ -2,7 +2,7 @@
  * Mientras hay una capa abierta (canción, Teoría, editor) el fondo no recibe foco ni toques.
  * Recuerda hasta dónde habías bajado en la lista y vuelve ahí al cerrar la capa (no al inicio).
  */
-import { $ } from '../core/dom';
+import { $ } from '../core/dom.ts';
 
 let yFondo = 0, habiaCapa = false;
 
