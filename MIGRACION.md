@@ -24,7 +24,8 @@ El código anterior está en `legacy/` (referencia; se borra al terminar). `esti
 ## Falta (un chat nuevo por pantalla)
 4. Practicar, por partes (un `.patch` cada una):
    - ✅ Parte 1: `src/ui/practicar.ts` + `src/music/notacion.ts` (`iniciarPracticar()` en `main.ts`). Las pantallas que faltan se enchufan en `ganchos` (`ui/practicar.ts`): `progresiones`, `digitacion`, `rearmonizar`, `metronomo`, `tarjetaSync`; sin ellas su fila no aparece.
-   - Faltan: `notacion`✅ · `digitacion`✅ (`music/digitacion.ts` + `ui/digitacion.ts`) · `progresiones`✅ (`music/progresiones.ts` + `ui/progresiones.ts`; `main.ts` los asigna a `ganchos`) · `rearmonizar` · `metro-pro` (metrónomo único; en la canción abre ese con el tempo de la canción; borrar `src/music/metronomo.ts`; ver si el Timer comparte motor) · `preparar` · `analisis`.
+   - ✅ Parte 2: `rearmonizar` (`music/rearmonizar.ts` + `ui/rearmonizar.ts`) · `metro-pro` (`music/metro-pro.ts` + `ui/metro-pro.ts`; es el único metrónomo: se borró `music/metronomo.ts`; en la canción el botón abre una capa propia `#metro-capa` con el tempo guardado, con su propio atrás; el Timer conserva su metrónomo 4/4 porque usa otro AudioContext, otro volumen y otro sonido) · `preparar` (`music/preparar.ts` + `ui/preparar.ts`, tarjeta «Usar sin internet» bajo la lista) · `analisis` (ya estaba portado en `music/analisis.ts`; solo faltaba su test). `main.ts` asigna `rearmonizar` y `metronomo` a `ganchos` y llama `iniciarPreparar()`.
+   - Faltan en Practicar: nada (la tarjeta de sync llega con `sync`).
    - Borrados (no se portan): ritmo (dictado rítmico), retos de acordes, lecciones cortas; fuente `atril-ritmo`; su CSS.
    - Quitado por código muerto: «sesión diaria» (nada la iniciaba) y `elegirTemaDiario`; `svgTeclado`/`svgAcorde`.
 5. `sync` (se mantiene; `api/sync.js` + Redis).
@@ -41,3 +42,9 @@ El código anterior está en `legacy/` (referencia; se borra al terminar). `esti
 
 ## Decisiones del usuario
 Quitar solo servicios.js (el service worker se queda) · sin React · mantener sync · tests después · UI/estilos idénticos.
+
+## Parte 2 de Practicar: notas
+- Probado en jsdom contra el código viejo (HTML idéntico): Rearmonizar con las 16 canciones × 5 niveles × «sumar anteriores» × cada acorde, usar/quitar, partes y atrás; Metrónomo (compás, acentos, subdivisión, swing, entrenador, sonido, entradas, guardado y configuración dañada); tarjeta «Usar sin internet». Sin probar: audio real, vibración y bloqueo de pantalla.
+- Tests portados a `src/*.ts`: `analisis`, `metro-pro`, `rearmonizar`, `preparar` (`test/metronomo-prueba.mjs` se borró con el metrónomo sencillo). `tsconfig.json` suma `allowImportingTsExtensions` y `music/analisis.ts` importa `./romanos.ts` para que Node 22 lo cargue directo.
+- Canción: ya no hay «Silencios» (era del metrónomo sencillo). Las canciones no tienen campo de tempo, así que el panel muestra el tempo guardado del metrónomo (−/+ de 5) y el botón ▶ lo abre con ese tempo.
+- Atrás: la canción y Practicar ignoran el atrás mientras `#metro-capa` está abierta (`metroEnCapa()`).

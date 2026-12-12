@@ -4,7 +4,7 @@
  *  - sugerirTono / sugerirTonosPartes / revisarGrafias / corregirCancion: revisión de tono y grafía (A♯ o B♭) que usa el editor.
  */
 import type { Cancion, Parte, Tono } from '../types';
-import { clase, compases, grado, nota, romano } from './romanos';
+import { clase, compases, grado, nota, romano } from './romanos.ts';
 
 export interface Ficha { f: string; romano: string; acorde: string; extension: string; bajo: boolean }
 

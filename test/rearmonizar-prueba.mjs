@@ -1,4 +1,4 @@
-// Pruebas de rearmonizar.js (motor de reglas por niveles, con Tonal real). Reglas adaptadas de Jangle (MIT). Ejecutar: npm test
+// Pruebas de src/music/rearmonizar.ts (motor de reglas por niveles, con Tonal real). Reglas adaptadas de Jangle (MIT). Ejecutar: npm test
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
@@ -6,8 +6,8 @@ import { readFile } from 'node:fs/promises';
 
 const ctx = { console }; ctx.window = ctx; vm.createContext(ctx);
 vm.runInContext(await readFile(new URL('../vendor/tonal.min.js', import.meta.url), 'utf8'), ctx);
-vm.runInContext(await readFile(new URL('../rearmonizar.js', import.meta.url), 'utf8'), ctx);
-const T = ctx.Tonal, R = ctx.Rearmonizar, M = R.motor(T);
+import * as R from '../src/music/rearmonizar.ts';
+const T = ctx.Tonal, M = R.motor(T);
 const J = x => JSON.parse(JSON.stringify(x));
 const ver = (ops, i) => J(ops[i]).map(o => o.acordes.join(' '));
 const NOTE = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];

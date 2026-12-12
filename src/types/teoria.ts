@@ -23,12 +23,13 @@ export interface IntervaloPartido { n: number; q: string }
 /** Pedazo mínimo de la librería Tonal que usa la pantalla (se carga bajo demanda). */
 export interface TonalNote {
   chroma(n: string): number | undefined;
+  get(n: string): { empty: boolean; chroma?: number };
   midi(n: string): number | null | undefined;
   enharmonic(n: string): string;
   transpose(n: string, intervalo: string): string;
 }
 export interface TonalEscala { empty: boolean; notes: string[]; intervals: string[] }
-export interface TonalAcorde { empty: boolean; notes: string[]; intervals: string[]; aliases: string[]; name: string; quality: string }
+export interface TonalAcorde { empty: boolean; notes: string[]; intervals: string[]; aliases: string[]; name: string; quality: string; tonic: string | null; symbol: string }
 export interface TonalTipoAcorde { name: string }
 export interface TonalCampo {
   scale: string[]; grades: string[]; triads: string[]; chordsHarmonicFunction: string[]; secondaryDominants?: string[];

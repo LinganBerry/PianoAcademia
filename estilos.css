@@ -11,7 +11,7 @@
   input, select, textarea { font-size: 16px; padding: .55rem .7rem; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); }
   button { min-height: 44px; padding: .4rem .9rem; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); cursor: pointer; }
   :is(input, select, textarea, button, a, .parte[tabindex]):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  #cancion:focus, #teoria:focus, #practica:focus, .capa:focus { outline: none; }
+  #cancion:focus, #teoria:focus, #practica:focus, #metro-capa:focus, .capa:focus { outline: none; }
   #barra { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: .5rem 0 .6rem; border-bottom: 1px solid var(--line); }
   .busca { display: flex; align-items: center; gap: .6rem; }
   .busca input { flex: 1; min-width: 0; min-height: 48px; }
@@ -26,7 +26,7 @@
   .t { display: block; font: 700 1.2rem/1.25 var(--tit); }
   .a { display: block; font-size: .9rem; color: var(--muted); }
   body.fija { overflow: hidden; }
-  #cancion, #teoria, #practica { position: fixed; inset: 0; z-index: 20; overflow-y: auto; background: var(--bg); --z: 1; }
+  #cancion, #teoria, #practica, #metro-capa { position: fixed; inset: 0; z-index: 20; overflow-y: auto; background: var(--bg); --z: 1; }
   .cbarra { position: sticky; top: 0; display: flex; gap: .4rem; padding: calc(.5rem + env(safe-area-inset-top, 0px)) max(1rem, env(safe-area-inset-right, 0px)) .5rem max(1rem, env(safe-area-inset-left, 0px)); background: var(--bg); border-bottom: 1px solid var(--line); }
   .ctitulo { flex: 1; min-width: 0; align-self: center; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #cancion .ctitulo { opacity: 0; transition: opacity .15s ease; }
@@ -175,7 +175,7 @@
   .pr-feedback p { margin: .3rem 0; }
   .pr-feedback.ok { border-left-color: #3f9b4a; }
   .pr-feedback.mal { border-left-color: var(--peligro); }
-  #practica summary { cursor: pointer; font-weight: 700; padding: .3rem 0; min-height: 44px; display: flex; align-items: center; }
+  #practica summary, #metro-capa summary { cursor: pointer; font-weight: 700; padding: .3rem 0; min-height: 44px; display: flex; align-items: center; }
   #pr-diaria > p:last-child { display: flex; flex-wrap: wrap; gap: .5rem; }
   #practica .campo { display: block; margin: .6rem 0; text-align: left; }
   #practica .campo input[type=password] { width: 100%; }
@@ -211,7 +211,7 @@
   #nav button[aria-current=page] { color: var(--accent); }
   #nav button:active { background: var(--fila); color: var(--ink); }
   @keyframes entra { from { transform: translateX(28px); opacity: 0; } to { transform: none; opacity: 1; } }
-  #cancion:not([hidden]), #teoria:not([hidden]), #practica:not([hidden]) { animation: entra .22s ease-out; }
+  #cancion:not([hidden]), #teoria:not([hidden]), #practica:not([hidden]), #metro-capa:not([hidden]) { animation: entra .22s ease-out; }
   @media print { #nav { display: none !important; } }
   /* aviso de TimerPiano al llegar con una sesión (encima de la barra de abajo, pensado primero para teléfono) */
   .aviso-timer { position: fixed; left: .75rem; right: .75rem; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); z-index: 30; max-width: 28rem; margin: 0 auto; padding: .7rem .9rem; border-radius: 12px; background: var(--ink); color: var(--bg); font: 600 .95rem/1.3 var(--sans); box-shadow: 0 6px 24px rgba(0,0,0,.25); }
@@ -325,6 +325,7 @@ body.presentando { overflow: hidden; }
 @media (min-width: 720px) { .rel { max-width: 40rem; } }
 /* La canción abierta desde Practicar o Teoría queda por encima de esas capas. */
 #cancion { z-index: 21; }
+#metro-capa { z-index: 22; }
 .abrir-cancion { margin: .3rem 0 .6rem; }
 
   /* Círculo de quintas (Teoría → Círculo): sin sombras ni animaciones; el toque se nota con el color. */
@@ -400,7 +401,7 @@ body.presentando { overflow: hidden; }
   /* El fondo va en una capa fija propia: el teléfono la dibuja una sola vez y no la repinta al desplazar (antes, el fondo fijo hacía todo lento). */
   html::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: var(--fondo); transform: translateZ(0); }
   body { background: transparent; letter-spacing: -.005em; -webkit-font-smoothing: antialiased; }
-  #cancion, #teoria, #practica, .capa { background: var(--fondo) var(--bg); }
+  #cancion, #teoria, #practica, #metro-capa, .capa { background: var(--fondo) var(--bg); }
   h1, .t, .ccuerpo h2 { letter-spacing: -.02em; }
   h1 { font-weight: 700; }
   .t { font-weight: 600; }
@@ -438,9 +439,9 @@ body.presentando { overflow: hidden; }
 
   /* pantallas que entran: deslizan un poco y se asientan con rebote suave */
   @keyframes entra { from { transform: translateY(18px) scale(.985); opacity: 0; } to { transform: none; opacity: 1; } }
-  #cancion:not([hidden]), #teoria:not([hidden]), #practica:not([hidden]) { animation: entra .38s var(--curva); }
+  #cancion:not([hidden]), #teoria:not([hidden]), #practica:not([hidden]), #metro-capa:not([hidden]) { animation: entra .38s var(--curva); }
   @media (prefers-reduced-motion: reduce) {
-    #cancion:not([hidden]), #teoria:not([hidden]), #practica:not([hidden]) { animation: none; }
+    #cancion:not([hidden]), #teoria:not([hidden]), #practica:not([hidden]), #metro-capa:not([hidden]) { animation: none; }
     button, input, select, textarea, .fila, #nav button { transition: none; }
     button:active, .abrir:active, .fila:active, #nav button:active { transform: none; }
   }
@@ -560,8 +561,8 @@ body.presentando { overflow: hidden; }
 .cpie .pos { flex: none; min-width: 3.5rem; text-align: center; font-weight: 600; }
 
 /* --- Practicar y Teoría: bloques desplegables y filas con toque cómodo --- */
-#practica summary, .cq-mas > summary { list-style: none; justify-content: space-between; }
-#practica summary::-webkit-details-marker, .cq-mas > summary::-webkit-details-marker { display: none; }
+#practica summary, #metro-capa summary, .cq-mas > summary { list-style: none; justify-content: space-between; }
+#practica summary::-webkit-details-marker, #metro-capa summary::-webkit-details-marker, .cq-mas > summary::-webkit-details-marker { display: none; }
 .pr-temas > summary::after, .cq-mas > summary::after { content: "›"; font-size: 1.5rem; line-height: 1; color: var(--muted); transition: transform .2s var(--curva); }
 .pr-temas[open] > summary::after, .cq-mas[open] > summary::after { transform: rotate(90deg); }
 .pr-grupo { font-size: 1.15rem; }
@@ -1333,7 +1334,7 @@ html.ligero #cancion:not([hidden]), html.ligero #teoria:not([hidden]), html.lige
 @media (max-height: 700px) { .dg .dg-teclado { max-height: 22vh; } .dg .dg-tt .a { display: none; } }
 
 /* Metrónomo completo: una pantalla en el iPhone */
-#practica .ccuerpo.mp { display: flex; flex-direction: column; gap: .5rem; min-height: calc(100vh - 4rem - env(safe-area-inset-top, 0px)); min-height: calc(100dvh - 4rem - env(safe-area-inset-top, 0px)); padding: .3rem max(.8rem, env(safe-area-inset-right, 0px)) calc(.5rem + env(safe-area-inset-bottom, 0px)) max(.8rem, env(safe-area-inset-left, 0px)); }
+#practica .ccuerpo.mp, #metro-capa .ccuerpo.mp { display: flex; flex-direction: column; gap: .5rem; min-height: calc(100vh - 4rem - env(safe-area-inset-top, 0px)); min-height: calc(100dvh - 4rem - env(safe-area-inset-top, 0px)); padding: .3rem max(.8rem, env(safe-area-inset-right, 0px)) calc(.5rem + env(safe-area-inset-bottom, 0px)) max(.8rem, env(safe-area-inset-left, 0px)); }
 .mp .mp-cab { display: flex; flex-direction: column; gap: .4rem; }
 .mp .mp-bpm-caja { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
 .mp .mp-bpm-num { display: flex; flex-direction: column; align-items: center; min-width: 0; }
