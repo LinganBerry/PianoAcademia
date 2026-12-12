@@ -1,55 +1,69 @@
-// Pruebas de la sincronización: mezcla por fecha (gana lo más reciente), papelera incluida, sin perder nada, y el protocolo con el servidor. Ejecutar: npm test
+// Pruebas de src/music/sync.ts: entrar con la clave (pase de 30 días), sincronizar con el pase, reintentos y sesión vencida. Ejecutar: npm run test:legacy
 import test from 'node:test';
 import assert from 'node:assert/strict';
-const memoria = new Map();
-globalThis.localStorage = { getItem: k => (memoria.has(k) ? memoria.get(k) : null), setItem: (k, v) => memoria.set(k, String(v)), removeItem: k => memoria.delete(k) };
-globalThis.REPERTORIO = { version: 2, nombre: '', intro: '', canciones: [] };
-await import('../legacy/local.js'); await import('../legacy/almacen-local.js'); await import('../legacy/sync.js');
-const A = globalThis.AlmacenCanciones, S = globalThis.Sincronizar;
-const c = (id, titulo, actualizada, extra = {}) => ({ id, titulo, artista: 'X', tono: 'D', partes: [{ nombre: 'Coro', prog: 'D A Bm G' }], creada: actualizada, actualizada, ...extra });
+import * as S from '../src/music/sync.ts';
 
-test('fusionar: agrega lo nuevo; gana la más reciente; lo viejo no pisa lo nuevo', () => {
-  A.aplicar({ accion: 'fusionar', canciones: [c('aaaa1111', 'Uno', '2026-01-02T00:00:00.000Z'), c('bbbb2222', 'Dos', '2026-01-02T00:00:00.000Z')] });
-  A.aplicar({ accion: 'fusionar', canciones: [c('aaaa1111', 'Uno viejo', '2026-01-01T00:00:00.000Z'), c('bbbb2222', 'Dos nuevo', '2026-02-01T00:00:00.000Z')] });
-  const t = Object.fromEntries(A.crudo().canciones.map(x => [x.id, x.titulo]));
-  assert.deepEqual(t, { aaaa1111: 'Uno', bbbb2222: 'Dos nuevo' });
-});
-test('fusionar: la papelera viaja (borrada más reciente gana) y la copia cruda la conserva', () => {
-  A.aplicar({ accion: 'fusionar', canciones: [c('aaaa1111', 'Uno', '2026-03-01T00:00:00.000Z', { borrada: true })] });
-  assert.ok(!A.publico().canciones.some(x => x.id === 'aaaa1111')); assert.ok(A.crudo().canciones.find(x => x.id === 'aaaa1111').borrada);
-});
-test('fusionar: datos raros se omiten sin romper y un error no deja nada a medias', () => {
-  const antes = A.crudo().canciones.length;
-  const r = A.aplicar({ accion: 'fusionar', canciones: [null, { id: '../mal', titulo: 'x', tono: 'C' }, { id: 'cccc3333', titulo: '', tono: 'C' }, c('dddd4444', 'Cuatro', 'ayer')] });
-  assert.equal(r.ok, true); assert.equal(r.j.nuevas, 1); assert.equal(r.j.omitidas, 3); assert.equal(A.crudo().canciones.length, antes + 1);
-  assert.equal(A.aplicar({ accion: 'fusionar', canciones: 'no' }).ok, false);
-});
+const TOKEN = 'ab'.repeat(32), CLAVE = '1234567890', hasta = (dias) => new Date(Date.now() + dias * 864e5).toISOString();
+const resp = (status, j) => ({ status, ok: status >= 200 && status < 300, json: async () => j });
+// Servidor simulado: la clave da el pase; el pase da acceso; guarda UN estado con revisión.
 const servidor = (inicial = { rev: 0, estado: null }) => {
-  let guardado = inicial, claves = [];
+  let guardado = inicial; const vistas = [];
   const f = async (ruta, o = {}) => {
-    claves.push(o.headers['x-sync-key']);
-    if (o.headers['x-sync-key'] !== 'clave-correcta-123') return { status: 401, ok: false, json: async () => ({}) };
-    if (!o.method) return { status: 200, ok: true, json: async () => guardado };
+    vistas.push({ ruta, metodo: o.method || 'GET', auth: o.headers?.Authorization });
+    if (o.method === 'POST' && JSON.parse(o.body).accion === 'entrar') return JSON.parse(o.body).clave === CLAVE ? resp(200, { token: TOKEN, hasta: hasta(30) }) : resp(401, {});
+    if (o.headers?.Authorization !== 'Bearer ' + TOKEN) return resp(401, {});
+    if (!o.method) return resp(200, guardado);
     const b = JSON.parse(o.body);
-    if (b.rev !== guardado.rev) return { status: 409, ok: false, json: async () => guardado };
-    guardado = { rev: guardado.rev + 1, estado: b.estado }; return { status: 200, ok: true, json: async () => ({ rev: guardado.rev }) };
+    if (b.rev !== guardado.rev) return resp(409, guardado);
+    guardado = { rev: guardado.rev + 1, estado: b.estado }; return resp(200, { rev: guardado.rev });
   };
-  return { f, ver: () => guardado };
+  return { f, ver: () => guardado, vistas };
 };
-test('sincronizar: mezcla lo del otro dispositivo y sube lo de aquí', async () => {
-  const otro = { v: 1, progreso: {}, canciones: [c('eeee5555', 'Del otro', '2026-04-01T00:00:00.000Z')], nombre: '', intro: '' };
-  const sv = servidor({ rev: 3, estado: otro });
-  const r = await S.sincronizar('clave-correcta-123', sv.f);
-  assert.equal(r.ok, true); assert.ok(A.crudo().canciones.some(x => x.id === 'eeee5555'));
-  assert.equal(sv.ver().rev, 4); assert.ok(sv.ver().estado.canciones.some(x => x.id === 'dddd4444'), 'lo de aquí quedó arriba');
+const local = (inicial = { canciones: [] }) => { const e = { mezclado: [], ...inicial }; return { estadoLocal: () => ({ v: 1, canciones: e.canciones, desde: 'aquí' }), mezclar: r => e.mezclado.push(r), e }; };
+
+test('entrar: la clave buena da el pase de 30 días; mala, bloqueo y servidor sin configurar avisan distinto', async () => {
+  const sv = servidor(), r = await S.entrar(CLAVE, sv.f);
+  assert.equal(r.ok, true); assert.equal(r.sesion.token, TOKEN); assert.equal(S.sesionVigente(r.sesion), true);
+  const mala = await S.entrar('otra', sv.f); assert.equal(mala.ok, false); assert.match(mala.motivo, /clave/i);
+  assert.match((await S.entrar('x', async () => resp(429, {}))).motivo, /intentos/i); assert.match((await S.entrar('x', async () => resp(503, {}))).motivo, /configurado/i);
+  assert.equal((await S.entrar('x', async () => resp(200, { token: 'corto', hasta: hasta(30) }))).ok, false, 'un pase raro no se acepta');
 });
-test('sincronizar: si otro dispositivo guardó mientras tanto, se mezcla y se reintenta; clave mala avisa', async () => {
-  let n = 0, guardado = { rev: 1, estado: { canciones: [] } };
+test('sesionVigente: sin pase, vencido o mal formado no vale; el de 30 días sí; limpiarConfig solo deja texto válido', () => {
+  assert.equal(S.sesionVigente({}), false); assert.equal(S.sesionVigente({ token: TOKEN, hasta: hasta(-1) }), false); assert.equal(S.sesionVigente({ token: TOKEN, hasta: 'no es fecha' }), false);
+  assert.equal(S.sesionVigente({ token: TOKEN, hasta: hasta(29) }), true);
+  assert.deepEqual(S.limpiarConfig({ token: 'x', hasta: 5, ultima: 'ayer', clave: 'vieja', otro: 1 }), { ultima: 'ayer' }, 'la clave vieja de la versión anterior no se conserva');
+  assert.deepEqual(S.limpiarConfig(null), {}); assert.deepEqual(S.limpiarConfig([1]), {});
+});
+test('sincronizar: mezcla lo del otro dispositivo y sube lo de aquí, siempre con el pase', async () => {
+  const sv = servidor({ rev: 3, estado: { canciones: ['del otro'] } }), l = local({ canciones: ['de aquí'] });
+  const r = await S.sincronizar(TOKEN, sv.f, l);
+  assert.equal(r.ok, true); assert.deepEqual(l.e.mezclado, [{ canciones: ['del otro'] }]);
+  assert.equal(sv.ver().rev, 4); assert.deepEqual(sv.ver().estado.canciones, ['de aquí']);
+  assert.ok(sv.vistas.every(v => v.auth === 'Bearer ' + TOKEN), 'ninguna llamada va sin pase');
+});
+test('sincronizar: si otro dispositivo guardó mientras tanto, se mezcla y se reintenta', async () => {
+  let n = 0, guardado = { rev: 1, estado: { canciones: [] } }; const l = local();
   const f = async (ruta, o = {}) => {
-    if (!o.method) return { status: 200, ok: true, json: async () => guardado };
-    if (n++ === 0) { guardado = { rev: 2, estado: { v: 1, canciones: [c('ffff6666', 'Llegó en medio', '2026-05-01T00:00:00.000Z')] } }; return { status: 409, ok: false, json: async () => guardado }; }
-    return { status: 200, ok: true, json: async () => ({ rev: 3 }) };
+    if (!o.method) return resp(200, guardado);
+    if (n++ === 0) { guardado = { rev: 2, estado: { canciones: ['llegó en medio'] } }; return resp(409, guardado); }
+    return resp(200, { rev: 3 });
   };
-  assert.equal((await S.sincronizar('x', f)).ok, true); assert.ok(A.crudo().canciones.some(x => x.id === 'ffff6666'));
-  const mala = await S.sincronizar('otra', servidor().f); assert.equal(mala.ok, false); assert.match(mala.motivo, /clave/i);
+  assert.equal((await S.sincronizar(TOKEN, f, l)).ok, true); assert.deepEqual(l.e.mezclado.at(-1), { canciones: ['llegó en medio'] }); assert.equal(l.e.mezclado.length, 2);
+  const siempre409 = async (ruta, o = {}) => (!o.method ? resp(200, { rev: 1, estado: {} }) : resp(409, { rev: 2, estado: {} }));
+  const r = await S.sincronizar(TOKEN, siempre409, local()); assert.equal(r.ok, false); assert.match(r.motivo, /otro dispositivo/i);
+});
+test('sincronizar: pase vencido o falso avisa «vencida» y no mezcla nada; sin servidor o muy grande avisan', async () => {
+  const l = local(), r = await S.sincronizar('00'.repeat(32), servidor().f, l);
+  assert.equal(r.ok, false); assert.equal(r.vencida, true); assert.match(r.motivo, /sesión venció/i); assert.equal(l.e.mezclado.length, 0);
+  const vencePutDespues = async (ruta, o = {}) => (!o.method ? resp(200, { rev: 0, estado: null }) : resp(401, {}));
+  assert.equal((await S.sincronizar(TOKEN, vencePutDespues, local())).vencida, true);
+  assert.match((await S.sincronizar(TOKEN, async () => resp(503, {}), local())).motivo, /configurado/i);
+  assert.match((await S.sincronizar(TOKEN, async () => resp(500, {}), local())).motivo, /no respondió/i);
+  const grande = async (ruta, o = {}) => (!o.method ? resp(200, { rev: 0, estado: null }) : resp(413, {}));
+  assert.match((await S.sincronizar(TOKEN, grande, local())).motivo, /demasiados datos/i);
+});
+test('salir: avisa al servidor (este dispositivo o todos); sin conexión devuelve false', async () => {
+  const cuerpos = []; const f = async (ruta, o) => { cuerpos.push(JSON.parse(o.body).accion); return resp(200, {}); };
+  assert.equal(await S.salir(TOKEN, f), true); assert.equal(await S.salir(TOKEN, f, true), true); assert.deepEqual(cuerpos, ['salir', 'salir-todas']);
+  assert.equal(await S.salir(TOKEN, async () => { throw new Error('sin red'); }), false);
 });

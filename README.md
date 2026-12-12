@@ -26,8 +26,11 @@ La primera vez se muestran las canciones de `src/data/repertorio.ts`.
 
 ## Sincronizar PC ↔ iPhone (una sola vez)
 1. En Vercel → tu proyecto → Storage → Marketplace → **Upstash for Redis** → conéctalo (pone `KV_REST_API_URL` y `KV_REST_API_TOKEN`).
-2. En Settings → Environment Variables crea `SYNC_KEY` con una clave tuya de 12+ caracteres y vuelve a desplegar.
-3. En cada dispositivo: Practicar → Estadísticas → **Sincronizar mis dispositivos** → misma clave → Sincronizar ahora. Después se sincroniza sola al abrir y al cerrar la app.
+2. En Settings → Environment Variables crea `SYNC_KEY` con tu clave (10 a 12 dígitos o más; mínimo 10 caracteres) y vuelve a desplegar.
+3. En cada dispositivo: Practicar → Estadísticas → Copia y sincronización → pon la clave y **Entrar**. El servidor da un pase de **30 días** para ese dispositivo y no la vuelve a pedir; después se sincroniza solo al abrir y al volver a la app.
+4. **Cerrar sesión** quita el pase de ese dispositivo; **Cerrar en todos** invalida el de todos tus dispositivos.
+
+Sin pase no se puede sincronizar ni editar canciones en el servidor: la app sigue funcionando, solo con lo local de cada dispositivo. 5 claves incorrectas seguidas bloquean 10 minutos ese intento.
 
 ## Licencias
 Código MIT. Piano: Salamander Grand Piano de Alexander Holm (CC BY 3.0). Reglas de Rearmonizar adaptadas de Jangle (MIT).

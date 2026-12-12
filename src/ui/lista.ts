@@ -5,18 +5,16 @@ import { el, requerir, type Hijo } from '../core/dom';
 import { publico } from '../state/canciones/almacen';
 import type { CancionPublica, RepertorioPublico } from '../types';
 import { abrirCancion, cancionAbierta, cancionUltima, fijarCanciones, irA, registrarOrdenPorDefecto, zoomCancion } from './cancion';
+import { CLAVE_LOCAL, limpiarConfig, sesionVigente } from '../music/sync';
 import { colorear, pastilla, posTono, rotulo } from './tono';
 
 /** Nombre por defecto de la página. Debe coincidir con <title> de index.html. */
 const NOMBRE = 'PianoAcademia';
 const ORDEN_ES = new Intl.Collator('es');   // igual que localeCompare(..., 'es'), pero mucho más rápido al ordenar en cada tecla
 
-// Solo el dueño edita: hace falta tener en este dispositivo la clave de sincronización que el servidor ya aceptó una vez.
+// Solo el dueño edita: hace falta tener en este dispositivo un pase de sincronización que el servidor dio y que todavía no venció.
 const esDueno = (): boolean => {
-  try {
-    const c = JSON.parse(localStorage.getItem('repertorio-sync-v1') ?? 'null') as { clave?: unknown; ultima?: unknown } | null;
-    return !!(c && c.clave && c.ultima);
-  } catch { return false; }
+  try { return sesionVigente(limpiarConfig(JSON.parse(localStorage.getItem(CLAVE_LOCAL) ?? 'null'))); } catch { return false; }
 };
 const DUENO = esDueno();
 /** ?editar = modo editor (solo con tu clave). */

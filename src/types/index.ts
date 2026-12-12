@@ -7,3 +7,4 @@ export type * from './zoom';
 export type * from './digitacion';
 export type * from './progresiones';
 export type * from './metro-pro';
+export type * from './sync';
