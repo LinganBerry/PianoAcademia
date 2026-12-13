@@ -12,6 +12,7 @@ const servidor = (inicial = { rev: 0, estado: null }) => {
     vistas.push({ ruta, metodo: o.method || 'GET', auth: o.headers?.Authorization });
     if (o.method === 'POST' && JSON.parse(o.body).accion === 'entrar') return JSON.parse(o.body).clave === CLAVE ? resp(200, { token: TOKEN, hasta: hasta(30) }) : resp(401, {});
     if (o.headers?.Authorization !== 'Bearer ' + TOKEN) return resp(401, {});
+    if (!o.method && ruta.endsWith('?rev=1')) return resp(200, { rev: guardado.rev });
     if (!o.method) return resp(200, guardado);
     const b = JSON.parse(o.body);
     if (b.rev !== guardado.rev) return resp(409, guardado);
@@ -66,4 +67,20 @@ test('salir: avisa al servidor (este dispositivo o todos); sin conexión devuelv
   const cuerpos = []; const f = async (ruta, o) => { cuerpos.push(JSON.parse(o.body).accion); return resp(200, {}); };
   assert.equal(await S.salir(TOKEN, f), true); assert.equal(await S.salir(TOKEN, f, true), true); assert.deepEqual(cuerpos, ['salir', 'salir-todas']);
   assert.equal(await S.salir(TOKEN, async () => { throw new Error('sin red'); }), false);
+});
+
+test('sincronizar devuelve la versión en que quedó; revisar pregunta solo la versión; traer baja y mezcla SIN subir', async () => {
+  const sv = servidor({ rev: 4, estado: { canciones: [{ id: 'x' }] } }), l = local();
+  const r = await S.sincronizar(TOKEN, sv.f, l); assert.deepEqual(r, { ok: true, rev: 5 });
+  assert.deepEqual(await S.revisar(TOKEN, sv.f), { ok: true, rev: 5 });
+  assert.equal(sv.vistas.at(-1).ruta, '/api/sync?rev=1');
+  const antes = sv.vistas.filter(v => v.metodo === 'PUT').length, l2 = local();
+  assert.deepEqual(await S.traer(TOKEN, sv.f, l2), { ok: true, rev: 5 });
+  assert.equal(l2.e.mezclado.length, 1, 'mezcló lo remoto');
+  assert.equal(sv.vistas.filter(v => v.metodo === 'PUT').length, antes, 'traer no sube nada: así dos dispositivos no se pasan el turno');
+});
+test('revisar y traer con pase falso: «vencida» y no mezclan nada', async () => {
+  const sv = servidor({ rev: 1, estado: { canciones: [] } }), l = local();
+  assert.equal((await S.revisar('0'.repeat(64), sv.f)).vencida, true);
+  const t = await S.traer('0'.repeat(64), sv.f, l); assert.equal(t.vencida, true); assert.equal(l.e.mezclado.length, 0);
 });

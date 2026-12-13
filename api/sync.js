@@ -2,12 +2,12 @@
 // Variables de entorno: SYNC_KEY (tu clave, 10+ caracteres) y KV_REST_API_URL / KV_REST_API_TOKEN (las pone Vercel al conectar Upstash).
 // Entrar:  POST { accion: 'entrar', clave }  -> { token, hasta }  (pase de 30 días para ESE dispositivo; 5 intentos fallidos = 10 min de espera)
 // Con el pase (cabecera Authorization: Bearer <token>):
-//   GET -> { rev, estado }      PUT { rev, estado } -> guarda si rev coincide; si no, 409 con lo último guardado (el cliente lo mezcla y reintenta)
+//   GET -> { rev, estado }      GET ?rev -> { rev } (barato: así los otros dispositivos se enteran en segundos si hay algo nuevo)      PUT { rev, estado } -> guarda si rev coincide; si no, 409 con lo último guardado (el cliente lo mezcla y reintenta)
 //   POST { accion: 'salir' } cierra este dispositivo · POST { accion: 'salir-todas' } cierra todos los dispositivos
 // Sin pase válido no se lee ni se guarda nada en el servidor.
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 
-const CLAVE_REDIS = 'pianoacademia:estado', EPOCA = 'pianoacademia:epoca', SESION = 'pianoacademia:sesion:', INTENTOS = 'pianoacademia:intentos:';
+const CLAVE_REDIS = 'pianoacademia:estado', REV = 'pianoacademia:rev', EPOCA = 'pianoacademia:epoca', SESION = 'pianoacademia:sesion:', INTENTOS = 'pianoacademia:intentos:';
 const MAX_BYTES = 900 * 1024, DIAS = 30, VIDA = DIAS * 86400, MAX_INTENTOS = 5, ESPERA = 600, MIN_CLAVE = 10;
 const sha = s => createHash('sha256').update(String(s));
 const hash = s => sha(s).digest();
@@ -29,8 +29,8 @@ async function pase(req) {
   const m = /^Bearer ([0-9a-f]{64})$/.exec(String(req.headers.authorization || ''));
   if (!m) return null;
   const llave = SESION + sha(m[1]).digest('hex');
-  const [guardada, epoca] = await redis('MGET', llave, EPOCA);
-  return guardada !== null && guardada === (epoca ?? '0') ? llave : null;
+  const [guardada, epoca, rev] = await redis('MGET', llave, EPOCA, REV);
+  return guardada !== null && guardada === (epoca ?? '0') ? { llave, rev } : null;
 }
 
 async function entrar(req, res, clave) {
@@ -51,9 +51,13 @@ export default async function handler(req, res) {
   if (clave.length < MIN_CLAVE) return res.status(503).json({ error: 'Falta SYNC_KEY (10+ caracteres) en Vercel.' });
   try {
     if (req.method === 'POST' && cuerpoDe(req)?.accion === 'entrar') return await entrar(req, res, clave);
-    const llave = await pase(req);
-    if (!llave) return res.status(401).json({ error: 'Sesión no válida o vencida.' });
-    if (req.method === 'GET') return res.status(200).json(await leer());
+    const sesion = await pase(req);
+    if (!sesion) return res.status(401).json({ error: 'Sesión no válida o vencida.' });
+    const llave = sesion.llave;
+    if (req.method === 'GET') {
+      if (/[?&]rev(=|&|$)/.test(String(req.url || ''))) return res.status(200).json({ rev: sesion.rev !== null && Number.isFinite(Number(sesion.rev)) ? Number(sesion.rev) : (await leer()).rev });
+      return res.status(200).json(await leer());
+    }
     if (req.method === 'PUT') {
       const cuerpo = cuerpoDe(req);
       if (!cuerpo || typeof cuerpo.rev !== 'number' || !cuerpo.estado || typeof cuerpo.estado !== 'object') return res.status(400).json({ error: 'Datos inválidos.' });
@@ -61,7 +65,7 @@ export default async function handler(req, res) {
       if (actual.rev !== cuerpo.rev) return res.status(409).json(actual);
       const nuevo = JSON.stringify({ rev: actual.rev + 1, estado: cuerpo.estado });
       if (Buffer.byteLength(nuevo) > MAX_BYTES) return res.status(413).json({ error: 'Hay demasiados datos para sincronizar.' });
-      await redis('SET', CLAVE_REDIS, nuevo);
+      await redis('MSET', CLAVE_REDIS, nuevo, REV, String(actual.rev + 1));
       return res.status(200).json({ rev: actual.rev + 1 });
     }
     if (req.method === 'POST') {
