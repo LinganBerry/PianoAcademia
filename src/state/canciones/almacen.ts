@@ -3,6 +3,7 @@
  * "Borrar" solo manda a la papelera; vaciarla es lo único que quita canciones de verdad.
  */
 import type { AccionAlmacen, Cancion, Parte, Repertorio, RepertorioPublico, ResultadoAlmacen, Tono, TonoOpcional } from '../../types';
+import { avisarCambio } from '../../core/almacenamiento.ts';
 import { REPERTORIO } from '../../data/repertorio.ts';
 
 const CLAVE = 'repertorio-canciones-v1';
@@ -64,7 +65,7 @@ const actual = (): Repertorio => doc ?? (doc = cargar());
 function persistir(): boolean {
   const d = actual();
   d.version = 2; d.actualizado = hoy();
-  try { localStorage.setItem(CLAVE, JSON.stringify(d)); return true; } catch { return false; }
+  try { localStorage.setItem(CLAVE, JSON.stringify(d)); avisarCambio(); return true; } catch { return false; }
 }
 const publica = (c: Cancion): Omit<Cancion, 'borrada'> => { const { borrada: _borrada, ...resto } = c; return resto; };
 export const publico = (): RepertorioPublico => {

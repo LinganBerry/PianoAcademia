@@ -4,7 +4,8 @@ export interface SesionSync { token: string; hasta: string }
 export interface ConfigSync { token?: string; hasta?: string; ultima?: string }
 export interface RespuestaMin { status: number; ok: boolean; json(): Promise<unknown> }
 export type PedirSync = (ruta: string, init?: RequestInit) => Promise<RespuestaMin>;
-export type ResultadoSync = { ok: true } | { ok: false; motivo: string; vencida?: boolean };
+export type ResultadoSync = { ok: true; rev?: number } | { ok: false; motivo: string; vencida?: boolean };
 export type ResultadoEntrar = { ok: true; sesion: SesionSync } | { ok: false; motivo: string };
 /** Lo que la sincronización necesita de este dispositivo (se pasa por parámetro para probarla sin navegador). */
 export interface LocalSync { estadoLocal(): unknown; mezclar(remoto: unknown): void }
+export type ResultadoRev = { ok: true; rev: number } | { ok: false; motivo: string; vencida?: boolean };

@@ -9,6 +9,7 @@ globalThis.fetch = async (u, o) => {
   if (cmd === 'GET') r = vivo(a[0]) && datos.has(a[0]) ? datos.get(a[0]) : null;
   else if (cmd === 'MGET') r = a.map(k => (vivo(k) && datos.has(k) ? datos.get(k) : null));
   else if (cmd === 'SET') { datos.set(a[0], a[1]); if (a[2] === 'EX') vence.set(a[0], ahora + a[3] * 1000); else vence.delete(a[0]); r = 'OK'; }
+  else if (cmd === 'MSET') { for (let i = 0; i < a.length; i += 2) { datos.set(a[i], a[i + 1]); vence.delete(a[i]); } r = 'OK'; }
   else if (cmd === 'DEL') { r = datos.delete(a[0]) ? 1 : 0; }
   else if (cmd === 'INCR') { r = (vivo(a[0]) && datos.has(a[0]) ? Number(datos.get(a[0])) : 0) + 1; datos.set(a[0], String(r)); }
   else if (cmd === 'EXPIRE') { vence.set(a[0], ahora + a[1] * 1000); r = 1; }
@@ -17,7 +18,7 @@ globalThis.fetch = async (u, o) => {
 };
 const realNow = Date.now; Date.now = () => realNow() + ahora;
 const { default: h } = await import('../api/sync.js');
-const llamar = (metodo, token, body, ip = '1.1.1.1') => new Promise(ok => { const res = { cab: {}, setHeader(k, v) { this.cab[k] = v; }, status(c) { this.c = c; return this; }, json(j) { ok({ c: this.c, j, cab: this.cab }); } }; h({ method: metodo, headers: { ...(token ? { authorization: 'Bearer ' + token } : {}), 'x-forwarded-for': ip }, body }, res); });
+const llamar = (metodo, token, body, ip = '1.1.1.1', url = '/api/sync') => new Promise(ok => { const res = { cab: {}, setHeader(k, v) { this.cab[k] = v; }, status(c) { this.c = c; return this; }, json(j) { ok({ c: this.c, j, cab: this.cab }); } }; h({ method: metodo, url, headers: { ...(token ? { authorization: 'Bearer ' + token } : {}), 'x-forwarded-for': ip }, body }, res); });
 const entrar = async (clave, ip) => llamar('POST', null, { accion: 'entrar', clave }, ip);
 
 test('sin pase o con pase falso: 401 y nada se lee ni se guarda', async () => {
@@ -65,4 +66,18 @@ test('salir cierra solo este dispositivo; salir-todas cierra todos', async () =>
 });
 test('si falta SYNC_KEY o es muy corta: 503', async () => {
   process.env.SYNC_KEY = 'corta'; assert.equal((await llamar('GET')).c, 503); process.env.SYNC_KEY = '1234567890';
+});
+
+test('GET ?rev devuelve solo la versión (barato) y sube con cada guardado; sin pase sigue siendo 401', async () => {
+  const e = await entrar('1234567890', '6.6.6.6'), t = e.j.token;
+  const r0 = await llamar('GET', t, undefined, '6.6.6.6', '/api/sync?rev=1'); assert.equal(r0.c, 200); assert.deepEqual(Object.keys(r0.j), ['rev']);
+  const ahoraRev = r0.j.rev, put = await llamar('PUT', t, { rev: ahoraRev, estado: { x: 'grande'.repeat(50) } }, '6.6.6.6'); assert.equal(put.c, 200);
+  assert.equal((await llamar('GET', t, undefined, '6.6.6.6', '/api/sync?rev=1')).j.rev, ahoraRev + 1);
+  assert.equal((await llamar('GET', t, undefined, '6.6.6.6')).j.rev, ahoraRev + 1, 'el GET completo coincide con la versión barata');
+  assert.equal((await llamar('GET', null, undefined, '6.6.6.6', '/api/sync?rev=1')).c, 401);
+});
+test('con un estado guardado antes de existir la versión barata, ?rev sigue acertando', async () => {
+  const e = await entrar('1234567890', '6.6.6.7'); datos.delete('pianoacademia:rev');
+  const completo = await llamar('GET', e.j.token, undefined, '6.6.6.7');
+  assert.equal((await llamar('GET', e.j.token, undefined, '6.6.6.7', '/api/sync?rev=1')).j.rev, completo.j.rev);
 });

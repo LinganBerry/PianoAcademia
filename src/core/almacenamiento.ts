@@ -20,12 +20,18 @@ function avisarFallo(): void {
   avisoFallo = aviso;
 }
 
+/** Avisa a la app de que algo que se sincroniza cambió aquí (la sincronización lo sube a los pocos segundos). */
+export function avisarCambio(): void {
+  try { if (typeof document !== 'undefined') document.dispatchEvent(new CustomEvent('pa-cambio')); } catch { /* sin documento (pruebas) */ }
+}
+
 /** true si quedó guardado; si falla, sale un aviso visible. Si es un ajuste que se sincroniza, anota cuándo cambió. */
 export const guardar = (clave: string, valor: unknown): boolean => {
   try {
     const previo = esAjuste(clave) ? crudo(localStorage, clave) : null;
     localStorage.setItem(clave, JSON.stringify(valor));
     if (esAjuste(clave)) sellar(clave, previo, valor);
+    if (esAjuste(clave) || esProgreso(clave)) avisarCambio();
     return true;
   } catch { avisarFallo(); return false; }
 };
@@ -182,6 +188,7 @@ function sellar(clave: string, previo: unknown, nuevo: unknown, alm: Storage = l
 export function marcarAjuste(clave: string, alm: Storage = localStorage): void {
   if (!esAjuste(clave)) return;
   const s = sellosDe(alm); s[clave] = Date.now(); ponerSellos(alm, s);
+  avisarCambio();
 }
 
 export interface Ajuste { v: unknown; t: number }

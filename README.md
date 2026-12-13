@@ -1,36 +1,73 @@
 # PianoAcademia
 
-Repertorio de canciones con acordes y zona de práctica de piano, para la academia Charles A. Música.
-Fusión de EarPiano y TimerPiano (ya no existen aparte). **Sin cuentas**: todo vive en el dispositivo; el servidor solo sirve para sincronizar (opcional).
+**Tu repertorio de canciones con acordes y un rincón para practicar piano, siempre a la mano: en el teléfono, la tablet o la computadora.**
 
-## Usar
-- **Online:** sitio estático (Vite) para Vercel. `npm run build` deja todo en `dist/`.
-- **Local:** `npm ci`, luego `npm run dev` (desarrollo) o `npm run build && npx vite preview` (como en producción).
-- **iPhone:** Safari → Compartir → *Añadir a pantalla de inicio* (instalada, Safari no borra los datos).
-- **Sin internet:** en la pantalla principal, *Usar sin internet → Preparar* (con señal) guarda el piano y la página.
+Abres la app, eliges una canción y ves sus acordes claros y grandes, en el tono que tú quieras. Cuando toca estudiar, tienes teoría con un piano que suena, un temporizador para practicar en bloques y retos para entrenar el oído. No necesitas crear una cuenta.
 
-## Código
-TypeScript estricto, sin framework (DOM directo). Dependencias: solo `vite` y `typescript`.
-- `src/music/` lógica pura (sin DOM ni audio; los tests la importan directo con Node 22).
-- `src/state/` datos y estado (canciones, timer, zoom). `src/core/` utilidades. `src/data/` repertorio inicial.
-- `src/ui/` pantallas. `src/types/` tipos. `public/` íconos, manifest, `sw.js` y `vendor/` (Tone, Tonal, piano, fuente).
-- `api/` función serverless de sincronización. `scripts/` herramientas (`generar-respaldo.mjs`, `contraste.mjs`). `test/` pruebas (importan el `.ts` directo con Node 22).
+<p align="center">
+  <img src="docs/capturas/1-canciones.png" width="230" alt="Lista de canciones">
+  <img src="docs/capturas/2-cancion.png" width="230" alt="Una canción con sus acordes">
+  <img src="docs/capturas/4-timer.png" width="230" alt="El temporizador de práctica">
+</p>
 
-## Editar canciones
-Toca 5 veces el título (o abre `/?editar`). Los cambios se guardan en este dispositivo.
-La primera vez se muestran las canciones de `src/data/repertorio.ts`; para actualizarlas con tu copia: `node scripts/generar-respaldo.mjs repertorio-copia.json`.
-**Respaldo:** en *Ajustes* del editor descarga la copia `.json`; con *Importar* la recuperas (suma y actualiza, nunca quita).
+> Las capturas usan canciones de ejemplo de dominio público.
 
-## Comprobaciones
-`npm run typecheck` · `npm run build` · `npm run aislamiento` · `npm test` (pruebas; no necesitan navegador).
+## Lo que puedes hacer
 
-## Sincronizar PC ↔ iPhone (una sola vez)
-1. En Vercel → tu proyecto → Storage → Marketplace → **Upstash for Redis** → conéctalo (pone `KV_REST_API_URL` y `KV_REST_API_TOKEN`).
-2. En Settings → Environment Variables crea `SYNC_KEY` con tu clave (10 a 12 dígitos o más; mínimo 10 caracteres) y vuelve a desplegar.
-3. En cada dispositivo: Practicar → Estadísticas → Copia y sincronización → pon la clave y **Entrar**. El servidor da un pase de **30 días** para ese dispositivo y no la vuelve a pedir; después se sincroniza solo al abrir y al volver a la app.
-4. **Cerrar sesión** quita el pase de ese dispositivo; **Cerrar en todos** invalida el de todos tus dispositivos.
+### 🎵 Tener todas tus canciones en un solo lugar
+Busca por título o artista, filtra por tono y abre la canción que necesitas. Cada una muestra sus partes (intro, verso, coro…) con los acordes bien grandes para leerlos de un vistazo.
 
-Sin pase no se puede sincronizar ni editar canciones en el servidor: la app sigue funcionando, solo con lo local de cada dispositivo. 5 claves incorrectas seguidas bloquean 10 minutos ese intento.
+- **Cambia el tono** con un toque en **−** o **+**: los acordes se transponen solos.
+- **Elige cómo verlos:** con letras, en números romanos o en números.
+- **Ajusta el tamaño** de la letra con **A−** y **A+**.
+- **Pasa de una canción a la siguiente** sin volver a la lista.
+- **Modo escenario** (oscuro) para tocar con poca luz.
+
+<p align="center">
+  <img src="docs/capturas/7-computadora.png" width="640" alt="La app en una computadora">
+</p>
+
+### 🎹 Aprender teoría tocando
+Un piano en pantalla que suena de verdad. Elige una nota y un modo y la app te muestra la escala, los acordes que salen de ella para que los escuches. También tiene el círculo de quintas para ver cómo se relacionan los tonos.
+
+<p align="center">
+  <img src="docs/capturas/3-teoria.png" width="260" alt="Teoría con piano interactivo">
+</p>
+
+### ⏱️ Practicar con constancia
+Reparte tu tiempo entre **Solfeo, Hanon, Canción a oído y repertorio** (los nombres, descripciones y colores los puedes cambiar a tu gusto). El temporizador te va cambiando de área, te deja descansar y te muestra tu **racha de días**, tu **meta de la semana** y un mapa de los últimos 3 meses.
+
+### 🎯 Entrenar el oído y la lectura
+En **Practicar** tienes retos de oído (intervalos, acordes y progresiones), ejercicios de lectura en el pentagrama, un metrónomo, digitación de escalas e ideas para **rearmonizar** tus canciones. Cada día te propone una ruta corta, **«Hoy en el piano»**.
+
+<p align="center">
+  <img src="docs/capturas/5-practicar.png" width="260" alt="Pantalla de práctica">
+  <img src="docs/capturas/6-estadisticas.png" width="260" alt="Estadísticas y mapa de tonalidades">
+</p>
+
+Las **estadísticas** te enseñan cuáles de las 24 tonalidades ya dominas y cuáles te faltan.
+
+## En todos tus dispositivos, al instante
+Escribes tu clave una sola vez en cada aparato y listo. A partir de ahí, **lo que haces en uno aparece en el otro en pocos segundos**, sea un celular, una tablet o una computadora, de cualquier marca:
+
+- Agregas o corriges una canción → se ve en tus demás dispositivos.
+- Cambias el nombre de un área del Timer → se actualiza sola, sin recargar.
+- Tu progreso, tu racha y tus ajustes se suman: **nunca se pierde nada**.
+
+La app tiene que estar abierta para recibir los cambios al momento; si estaba cerrada, se pone al día en cuanto la abres.
+
+## Instálala como una app
+- **iPhone:** abre la página en Safari → **Compartir** → **Añadir a pantalla de inicio**.
+- **Android y computadora:** en Chrome, menú → **Instalar app**.
+
+## Sin internet también
+Con señal, entra en la pantalla principal y toca **Usar sin internet → Preparar**. Después puedes abrirla y practicar aunque no tengas conexión.
+
+## Tus datos son tuyos
+No hay cuentas ni anuncios. Todo se guarda en tu propio dispositivo. Para sincronizar, solo tú tienes la clave: sin ella nadie puede cambiar tus canciones ni leer tus datos del servidor. En *Ajustes* del editor puedes descargar una **copia de seguridad** cuando quieras.
+
+## ¿Quieres tu propia copia?
+La guía para publicarla y modificarla está en [docs/DESARROLLO.md](docs/DESARROLLO.md).
 
 ## Licencias
-Código MIT. Piano: Salamander Grand Piano de Alexander Holm (CC BY 3.0). Reglas de Rearmonizar adaptadas de Jangle (MIT).
+Código bajo licencia MIT. Sonido de piano: *Salamander Grand Piano* de Alexander Holm (CC BY 3.0). Reglas de Rearmonizar adaptadas de Jangle (MIT).
