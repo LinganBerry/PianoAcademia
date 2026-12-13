@@ -1550,3 +1550,98 @@ button:not(:disabled):active, summary:active { transform: scale(.93); transition
 #teoria .cq-leyenda { margin: 0 0 .3rem; font-size: .8rem; }
 #teoria .cq-mas { margin: .5rem 0; }
 #teoria .cq-mas > summary { min-height: 2.5rem; }
+
+  /* =====================================================================================
+     Una identidad por sección + profundidad real
+     Canciones = partitura (papel cálido, ámbar de noche) · Teoría = pizarra de estudio (azul, cuadrícula)
+     Practicar = gimnasio (naranja, botones con relieve que se hunden) · Timer = cabina (oscuro, propio)
+     Tres niveles de elevación: --e1 tarjetas · --e2 lo que se levanta al tocar · --e3 lo que flota (barras, hojas, menús)
+     ===================================================================================== */
+  :root, #teoria, #practica {
+    --e1: 0 1px 1px rgba(var(--sh), .07), 0 3px 8px -2px rgba(var(--sh), .16);
+    --e2: 0 2px 4px rgba(var(--sh), .10), 0 10px 22px -6px rgba(var(--sh), .26);
+    --e3: 0 6px 12px rgba(var(--sh), .14), 0 24px 46px -12px rgba(var(--sh), .44);
+    --sombra: var(--e1);
+  }
+
+  /* --- Canciones: partitura --- */
+  :root[data-tema=papel] {
+    --sh: 80, 50, 20;
+    --bg: #f5ecda; --ink: #231a10; --muted: #65563f; --accent: #9c3b24; --accent-2: #c9962b; --peligro: #b3261e;
+    --line: rgba(35, 26, 16, .16); --fila: rgba(255, 251, 240, .8); --fila2: #fffaf0;
+    --vidrio: rgba(255, 252, 245, .96); --vidrio-fuerte: rgba(250, 243, 227, .97); --borde: rgba(110, 80, 40, .24); --brillo: inset 0 1px 0 #fff;
+    --sobre-accent: #fff7ea; --boton: linear-gradient(135deg, #a8412a, #cf6a43); --glow: 0 4px 14px rgba(156, 59, 36, .32);
+    --fondo: repeating-linear-gradient(180deg, transparent 0 31px, rgba(110, 80, 40, .055) 31px 32px), radial-gradient(70% 38% at 100% 0, rgba(201, 150, 43, .22), transparent 70%), linear-gradient(180deg, #f9f1e0, #efe3c9);
+  }
+  :root[data-tema=escenario] {
+    --sh: 0, 0, 0;
+    --bg: #14100c; --ink: #f6ead4; --muted: #b8a78c; --accent: #f0a64a; --accent-2: #d9693f; --peligro: #ff8f7d;
+    --line: rgba(255, 238, 205, .13); --fila: rgba(255, 236, 200, .05); --fila2: rgba(255, 236, 200, .09);
+    --vidrio: rgba(255, 236, 200, .065); --vidrio-fuerte: rgba(24, 18, 12, .95); --borde: rgba(255, 228, 185, .16); --brillo: inset 0 1px 0 rgba(255, 240, 215, .12);
+    --sobre-accent: #1e1206; --boton: linear-gradient(135deg, #f0a64a, #ffd08a); --glow: 0 3px 14px rgba(240, 166, 74, .32);
+    --fondo: radial-gradient(75% 40% at 90% -4%, rgba(240, 166, 74, .26), transparent 70%), radial-gradient(60% 36% at -6% 104%, rgba(217, 105, 63, .16), transparent 70%), linear-gradient(180deg, #17120d, #0f0c09);
+  }
+  .t, .ccuerpo h2, h1 { font-family: var(--serif); }
+  h1 { font-size: 2.1rem; letter-spacing: -.03em; }
+  .fila { border-left: 4px solid color-mix(in srgb, var(--accent) 55%, var(--borde)); box-shadow: var(--e1), var(--brillo); }
+  .fila:active { box-shadow: var(--e2), var(--brillo); }
+  .parte { box-shadow: var(--e1), var(--brillo); }
+
+  /* --- Teoría: pizarra de estudio --- */
+  :root[data-tema=papel] #teoria {
+    --sh: 10, 40, 80;
+    --bg: #e4ecf5; --ink: #0d2034; --muted: #4f657c; --accent: #0a62d0; --accent-2: #0f9f94; --line: rgba(13, 32, 52, .16); --fila: rgba(255, 255, 255, .85); --fila2: #fff;
+    --vidrio: rgba(255, 255, 255, .94); --vidrio-fuerte: rgba(236, 243, 250, .97); --borde: rgba(13, 60, 110, .2); --brillo: inset 0 1px 0 #fff;
+    --sobre-accent: #fff; --boton: linear-gradient(135deg, #0a62d0, #3c8ff3); --glow: 0 4px 14px rgba(10, 98, 208, .3);
+    --fondo: linear-gradient(rgba(10, 70, 130, .075) 1px, transparent 1px) 0 0 / 28px 28px, linear-gradient(90deg, rgba(10, 70, 130, .075) 1px, transparent 1px) 0 0 / 28px 28px, linear-gradient(180deg, #edf3fa, #dce7f3);
+  }
+  :root[data-tema=escenario] #teoria {
+    --sh: 0, 0, 0;
+    --bg: #07101d; --ink: #e5f0ff; --muted: #8ea4c0; --accent: #5ac8ff; --accent-2: #37e0b5; --line: rgba(150, 200, 255, .14); --fila: rgba(120, 180, 255, .06); --fila2: rgba(120, 180, 255, .1);
+    --vidrio: rgba(120, 180, 255, .07); --vidrio-fuerte: rgba(8, 16, 30, .95); --borde: rgba(140, 195, 255, .2); --brillo: inset 0 1px 0 rgba(200, 230, 255, .1);
+    --sobre-accent: #04121f; --boton: linear-gradient(135deg, #5ac8ff, #a2e6ff); --glow: 0 3px 14px rgba(90, 200, 255, .3);
+    --fondo: linear-gradient(rgba(90, 200, 255, .07) 1px, transparent 1px) 0 0 / 28px 28px, linear-gradient(90deg, rgba(90, 200, 255, .07) 1px, transparent 1px) 0 0 / 28px 28px, radial-gradient(70% 40% at 80% 0, rgba(90, 200, 255, .16), transparent 70%), linear-gradient(#07101d, #07101d);
+  }
+  #teoria { --radio: 10px; --radio-s: 8px; }
+  #teoria .ccuerpo h2, #teoria .cbarra .ctitulo { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: -.02em; }
+  #teoria .parte { border-left: 3px solid var(--accent); box-shadow: var(--e1), var(--brillo); }
+
+  /* --- Practicar: gimnasio --- */
+  :root[data-tema=papel] #practica {
+    --sh: 130, 55, 10;
+    --bg: #ffeede; --ink: #2b1707; --muted: #77563f; --accent: #b83d05; --accent-2: #f3a700; --peligro: #c62d1f; --line: rgba(43, 23, 7, .16); --fila: rgba(255, 255, 255, .9); --fila2: #fff;
+    --vidrio: #fffdfa; --vidrio-fuerte: rgba(255, 240, 227, .97); --borde: rgba(140, 70, 15, .24); --brillo: inset 0 1px 0 #fff;
+    --sobre-accent: #fff; --boton: linear-gradient(180deg, #cc4609, #b83d05); --glow: 0 4px 0 #8a2c03, 0 10px 18px -4px rgba(184, 61, 5, .4);
+    --fondo: radial-gradient(60% 34% at 100% 0, rgba(243, 167, 0, .34), transparent 70%), radial-gradient(50% 30% at 0 100%, rgba(238, 90, 12, .14), transparent 70%), linear-gradient(180deg, #fff3e6, #ffe3cb);
+  }
+  :root[data-tema=escenario] #practica {
+    --sh: 0, 0, 0;
+    --bg: #1b120b; --ink: #fff0e2; --muted: #c2a58c; --accent: #ff8a3d; --accent-2: #ffc247; --peligro: #ff8f7d; --line: rgba(255, 200, 150, .15); --fila: rgba(255, 170, 100, .06); --fila2: rgba(255, 170, 100, .1);
+    --vidrio: rgba(255, 170, 100, .075); --vidrio-fuerte: rgba(30, 19, 10, .96); --borde: rgba(255, 190, 130, .2); --brillo: inset 0 1px 0 rgba(255, 225, 195, .12);
+    --sobre-accent: #2a1000; --boton: linear-gradient(180deg, #ffa361, #ff7a1f); --glow: 0 4px 0 #9a4410, 0 10px 18px -4px rgba(255, 138, 61, .35);
+    --fondo: radial-gradient(70% 36% at 95% -4%, rgba(255, 138, 61, .3), transparent 70%), radial-gradient(55% 30% at 0 104%, rgba(255, 194, 71, .13), transparent 70%), linear-gradient(180deg, #1f140b, #140d07);
+  }
+  #practica .parte, #practica .pr-temas > summary { box-shadow: 0 3px 0 rgba(var(--sh), .16), 0 12px 20px -10px rgba(var(--sh), .3), var(--brillo); border-color: var(--borde); }
+  #practica button:not(.primario):not(.tm-cta) { box-shadow: 0 3px 0 rgba(var(--sh), .16), var(--brillo); }
+  #practica button:not(.primario):active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(var(--sh), .16), var(--brillo); }
+  #practica .primario:active { transform: translateY(3px); box-shadow: 0 1px 0 #8a2c03, 0 4px 8px -2px rgba(184, 61, 5, .4); }
+  #practica .ccuerpo h2, #practica .cbarra .ctitulo { font-family: var(--sans); font-weight: 800; letter-spacing: -.025em; }
+
+  /* --- lo que flota (nivel 3) y lo que se levanta (nivel 2) --- */
+  #nav, .cbarra, .capa-t, .capa-p, #barra { box-shadow: var(--e3); }
+  #nav { box-shadow: var(--e3), var(--brillo); }
+  .aviso-timer { box-shadow: var(--e3); }
+
+  /* --- cada sección entra a su manera --- */
+  @keyframes entra-lado { from { transform: translateX(26px); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes entra-pizarra { from { transform: scale(.975); opacity: 0; filter: saturate(.6); } to { transform: none; opacity: 1; filter: none; } }
+  @keyframes entra-rebote { 0% { transform: translateY(36px) scale(.98); opacity: 0; } 62% { transform: translateY(-5px); opacity: 1; } 100% { transform: none; } }
+  @keyframes enciende { from { opacity: 0; filter: brightness(2.2) saturate(1.5); } to { opacity: 1; filter: none; } }
+  #cancion:not([hidden]) { animation: entra-lado .34s var(--curva); }
+  #teoria:not([hidden]) { animation: entra-pizarra .36s var(--curva); }
+  #practica:not([hidden]) { animation: entra-rebote .5s var(--curva); }
+  #timer:not([hidden]) { animation: enciende .55s ease-out; }
+  @media (prefers-reduced-motion: reduce) {
+    #cancion:not([hidden]), #teoria:not([hidden]), #practica:not([hidden]), #timer:not([hidden]) { animation: none; }
+    #practica button:not(.primario):active, #practica .primario:active { transform: none; }
+  }

@@ -370,7 +370,7 @@ async function dibujar(): Promise<void> {
 
 function abrir(): void {
   origenFoco = $('teoria-btn');
-  history.pushState({ teoria: true }, '');
+  history.pushState({ teoria: true }, '', '#teoria');
   caja.hidden = false;
   caja.focus({ preventScroll: true });
   document.body.classList.add('fija');

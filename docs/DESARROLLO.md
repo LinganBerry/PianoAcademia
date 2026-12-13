@@ -15,6 +15,12 @@ TypeScript estricto, sin framework (DOM directo). Dependencias: solo `vite` y `t
 - `src/ui/` pantallas. `src/types/` tipos. `public/` íconos, manifest, `sw.js` y `vendor/` (Tone, Tonal, piano, fuente).
 - `api/` función serverless de sincronización. `scripts/` herramientas (`generar-respaldo.mjs`, `contraste.mjs`). `test/` pruebas (importan el `.ts` directo con Node 22).
 
+## Direcciones por sección
+Cada sección tiene la suya: `#timer`, `#teoria`, `#practicar` y `#cancion/<id>`. Si recargas la página o la app se reinicia, vuelve a abrirse esa sección (el Timer incluso retoma su sesión en marcha) y «atrás» sigue llevando a la lista. Está en `src/ui/ruta.ts`; las demás pantallas solo ponen su `#…` en `history.pushState`.
+
+## Estilo por sección
+Todo está en `estilos.css`, al final: cada sección redefine sus variables de color (`--bg`, `--accent`, `--fondo`, `--boton`…) para claro y escenario, y las sombras salen de tres niveles de elevación (`--e1`, `--e2`, `--e3`). Canciones = partitura, Teoría = pizarra, Practicar = gimnasio, Timer = cabina (su propio oscuro).
+
 ## Editar canciones
 Toca 5 veces el título (o abre `/?editar`); hace falta tener el pase de sincronización de este dispositivo (ver más abajo). Los cambios se guardan en el dispositivo y se sincronizan.
 La primera vez se muestran las canciones de `src/data/repertorio.ts`; para actualizarlas con tu copia: `node scripts/generar-respaldo.mjs repertorio-copia.json`.
@@ -31,14 +37,22 @@ La primera vez se muestran las canciones de `src/data/repertorio.ts`; para actua
 
 Sin pase no se puede sincronizar ni editar canciones: la app sigue funcionando, solo con lo local de cada dispositivo. 5 claves incorrectas seguidas bloquean 10 minutos ese intento.
 
-### Cómo se mantiene al día (casi en tiempo real)
-- **Al cambiar algo** (canción, progreso, ajustes) se sube ~1,2 s después.
-- **Mientras la app está a la vista** cada dispositivo pregunta cada **6 s** (30 s si no la tocas en 10 minutos) si hay una versión nueva; la pregunta es una sola lectura barata en Redis (`GET /api/sync?rev`). Si la hay, la baja y repinta: la lista de canciones y el Timer se actualizan sin recargar.
-- Al volver a la app, recuperar internet o enfocar la ventana se pregunta de inmediato.
-- Con la app cerrada o en segundo plano el navegador no deja correr nada: al abrirla se pone al día enseguida.
-- **Gasto:** dos dispositivos abiertos y quietos son ~1 200 comandos de Redis por hora (cada pregunta es 1 comando). Si te acercas al límite gratuito de Upstash, sube `SONDEO` en `src/ui/sync.ts`.
-- Qué viaja: canciones, progreso, sesiones y totales del Timer, y los ajustes (nombres, descripciones y colores de las áreas del Timer incluidos; cada área gana por separado, el cambio más reciente). Tema, zoom, sonido y el pase quedan en cada aparato.
-- La bajada del sondeo **no** vuelve a subir lo que acaba de bajar (así dos dispositivos no se pasan el turno para siempre).
+### Cómo se mantiene al día (por sección)
+Los datos se reparten en tres dominios (`dominioDe` en `src/core/almacenamiento.ts`): **canciones**, **practica** y **timer**. Cada sección sincroniza solo el suyo (`seccion()` en `src/ui/sync.ts`):
+
+| Dónde estás | Qué hace |
+|---|---|
+| Lista de canciones | Pregunta la versión cada **6 s** (30 s si no tocas nada en 10 min) y baja solo las canciones. |
+| Inicio del Timer | Igual, pero baja solo lo del Timer (áreas, ajustes, sesiones, totales). |
+| Inicio de Practicar | Una sola pregunta **al entrar**; si hay algo nuevo baja solo lo de Practicar y repinta la tarjeta de «Hoy». |
+| Teoría, una canción abierta, un ejercicio, una sesión del Timer | No pregunta nada. |
+
+- **Subir:** lo de Canciones y Timer ~1,2 s después de cambiar; lo de Practicar al salir de la sección (o tras 1 min sin tocar nada) y al cerrar o esconder la app. Siempre sube todo el estado ya mezclado.
+- La pregunta es `GET /api/sync?rev`: 1 comando de Redis. Bajar por sección no vuelve a subir lo bajado (así dos dispositivos no se pasan el turno).
+- Al abrir la app se hace una sincronización completa; al volver a la app, recuperar internet o enfocar la ventana se pregunta de inmediato.
+- Con la app cerrada o en segundo plano el navegador no deja correr nada: al abrirla se pone al día.
+- **Gasto medido:** dos dispositivos en la lista, ~8 comandos cada 20 s; en Teoría o dentro de un ejercicio, 0. Cada dominio sincroniza por separado; para cambiar los tiempos mira las constantes al inicio de `src/ui/sync.ts`.
+- **Qué viaja:** canciones, progreso, sesiones y totales del Timer y ajustes (nombres, descripciones y colores de las áreas del Timer incluidos; cada área gana por separado, el cambio más reciente). Tema, zoom, sonido y el pase quedan en cada aparato.
 
 ## Licencias
 Código MIT. Piano: Salamander Grand Piano de Alexander Holm (CC BY 3.0). Reglas de Rearmonizar adaptadas de Jangle (MIT).

@@ -45,7 +45,7 @@ En **Practicar** tienes retos de oído (intervalos, acordes y progresiones), eje
   <img src="docs/capturas/6-estadisticas.png" width="260" alt="Estadísticas y mapa de tonalidades">
 </p>
 
-Las **estadísticas** te enseñan cuáles de las 24 tonalidades ya dominas y cuáles te faltan.
+Las **estadísticas** son solo lo esencial: tus números de hoy y de la semana, qué repasar y cuáles de las 24 tonalidades ya dominas.
 
 ## En todos tus dispositivos, al instante
 Escribes tu clave una sola vez en cada aparato y listo. A partir de ahí, **lo que haces en uno aparece en el otro en pocos segundos**, sea un celular, una tablet o una computadora, de cualquier marca:
@@ -54,7 +54,12 @@ Escribes tu clave una sola vez en cada aparato y listo. A partir de ahí, **lo q
 - Cambias el nombre de un área del Timer → se actualiza sola, sin recargar.
 - Tu progreso, tu racha y tus ajustes se suman: **nunca se pierde nada**.
 
-La app tiene que estar abierta para recibir los cambios al momento; si estaba cerrada, se pone al día en cuanto la abres.
+Cada sección se actualiza con lo suyo, sin gastar de más:
+- **Canciones y Timer:** se mantienen al día mientras los tienes abiertos.
+- **Practicar:** se actualiza al entrar (tu racha, lo de hoy y los repasos), y lo que practicas se guarda al salir.
+- **Teoría, una canción abierta, un ejercicio o una sesión del Timer en marcha:** no sincronizan nada, para no interrumpirte.
+
+Si la app estaba cerrada, se pone al día en cuanto la abres.
 
 ## Instálala como una app
 - **iPhone:** abre la página en Safari → **Compartir** → **Añadir a pantalla de inicio**.

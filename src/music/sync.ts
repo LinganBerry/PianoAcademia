@@ -3,7 +3,7 @@
  * dispositivo y con él se baja lo remoto, se mezcla y se sube. Todo se SUMA: gana lo más reciente de cada canción y nunca se pierde progreso.
  * Sin pase válido no se hace nada en el servidor (la app sigue 100 % local). El servidor está en api/sync.js.
  */
-import type { ConfigSync, LocalSync, PedirSync, ResultadoEntrar, ResultadoRev, ResultadoSync, SesionSync } from '../types';
+import type { ConfigSync, Dominio, LocalSync, PedirSync, ResultadoEntrar, ResultadoRev, ResultadoSync, SesionSync } from '../types';
 
 export const RUTA = '/api/sync', CLAVE_LOCAL = 'repertorio-sync-v1', MIN_ENTRE = 30000;
 const VENCIDA = { ok: false, motivo: 'Tu sesión venció. Vuelve a poner tu clave.', vencida: true } as const;
@@ -71,13 +71,13 @@ export async function revisar(token: string, pedir: PedirSync): Promise<Resultad
   return esMapa(j) && typeof j['rev'] === 'number' ? { ok: true, rev: j['rev'] } : { ok: false, motivo: 'El servidor respondió algo raro.' };
 }
 /** Solo baja y mezcla lo remoto (no sube nada): así dos dispositivos no se pasan el turno subiendo lo mismo una y otra vez. */
-export async function traer(token: string, pedir: PedirSync, local: LocalSync): Promise<ResultadoSync> {
+export async function traer(token: string, pedir: PedirSync, local: LocalSync, dominios?: readonly Dominio[]): Promise<ResultadoSync> {
   const r = await pedir(RUTA, { headers: cabeza(token), cache: 'no-store' });
   if (r.status === 401) return VENCIDA;
   if (r.status === 503) return { ok: false, motivo: 'El servidor aún no está configurado (SYNC_KEY y Upstash en Vercel).' };
   if (!r.ok) return { ok: false, motivo: 'El servidor no respondió.' };
   const u = await r.json();
   if (!esMapa(u)) return { ok: false, motivo: 'El servidor respondió algo raro.' };
-  local.mezclar(u['estado']);
+  local.mezclar(u['estado'], dominios);
   return typeof u['rev'] === 'number' ? { ok: true, rev: u['rev'] } : { ok: true };
 }

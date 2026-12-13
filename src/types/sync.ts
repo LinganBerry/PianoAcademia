@@ -7,5 +7,7 @@ export type PedirSync = (ruta: string, init?: RequestInit) => Promise<RespuestaM
 export type ResultadoSync = { ok: true; rev?: number } | { ok: false; motivo: string; vencida?: boolean };
 export type ResultadoEntrar = { ok: true; sesion: SesionSync } | { ok: false; motivo: string };
 /** Lo que la sincronización necesita de este dispositivo (se pasa por parámetro para probarla sin navegador). */
-export interface LocalSync { estadoLocal(): unknown; mezclar(remoto: unknown): void }
+/** Cada sección vive con lo suyo: las canciones, la práctica y el Timer se sincronizan por separado. */
+export type Dominio = 'canciones' | 'practica' | 'timer';
+export interface LocalSync { estadoLocal(): unknown; mezclar(remoto: unknown, dominios?: readonly Dominio[]): void }
 export type ResultadoRev = { ok: true; rev: number } | { ok: false; motivo: string; vencida?: boolean };

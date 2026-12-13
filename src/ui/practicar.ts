@@ -8,8 +8,7 @@ import { $, el, requerir, type Hijo } from '../core/dom.ts';
 import { copiaProgreso, diasContados, guardar, idNuevo, leer, leerCopiaProgreso, restaurarProgreso } from '../core/almacenamiento.ts';
 import * as N from '../music/notacion.ts';
 import { calcular, pendientes } from '../music/repaso.ts';
-import { AREA_IDS } from '../state/timer/areas.ts';
-import { diasSemanaActual, minutos, NOMBRES, resumenActual } from '../state/timer/registro.ts';
+import { diasSemanaActual, minutos, resumenActual } from '../state/timer/registro.ts';
 import type {
   Calidad, DatosHoy, DatosPractica, Estadisticas, Fecha, Letra, ModuloDigitacion, ModuloPantalla, ModuloProgresiones, PantallaPractica,
   Pregunta, PreferenciasPractica, RegistroTono, Respuesta, RespuestaDada, SesionPractica, TemaId
@@ -92,13 +91,13 @@ const barra = (izq: HTMLElement, centro: string): HTMLElement => el('div', { cla
 // Texto SVG de music/notacion (hecho solo con números y símbolos propios) -> nodo, sin innerHTML.
 const nodoSvg = (texto: string): Node => document.importNode(new DOMParser().parseFromString(texto, 'image/svg+xml').documentElement, true);
 const enfocar = (selector: string): void => { caja.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true }); };
-const alVolverDe = (m: ModuloPantalla<never> | null): void => { dejarInicio(); clearTimeout(temporizador); ses = null; mod = 0; pantalla = 'retos'; modRetos = m; };
+const alVolverDe = (m: ModuloPantalla<never> | null): void => { dejarInicio(); clearTimeout(temporizador); ses = null; mod = 0; fijarPantalla('retos'); modRetos = m; };
 
 let temasAbiertos = false;
 function pintarInicio(): void {
   const nueva = pantalla !== 'inicio';
   const yVuelta = pantalla === 'inicio' ? caja.scrollTop : yInicio;
-  clearTimeout(temporizador); ses = null; mod = 0; pantalla = 'inicio'; volverOido = false; volverHoy = false; parar();
+  clearTimeout(temporizador); ses = null; mod = 0; fijarPantalla('inicio'); volverOido = false; volverHoy = false; parar();
   const lista = todas(), est = N.estadisticas(lista);
   const hoyN = lista.filter(s => s.f === hoy()).reduce((x, s) => x + s.n, 0) + (diasHechos()[hoy()] ?? 0), racha = rachaTotal(lista);
   const hoyMinTimer = (() => { try { return minutos(resumenActual().hoy); } catch { return 0; } })();
@@ -168,7 +167,7 @@ interface SelOido { tipo: TipoOido; modo: ModoInt }
 const temaOido = (sel: SelOido): TemaId => (sel.tipo === 'int' ? sel.modo : sel.tipo === 'acorde' ? 'acordes' : 'prog-oido');
 function pintarOido(): void {
   dejarInicio();
-  clearTimeout(temporizador); ses = null; mod = 0; pantalla = 'oido'; modRetos = null; parar();
+  clearTimeout(temporizador); ses = null; mod = 0; fijarPantalla('oido'); modRetos = null; parar();
   const g = leer<unknown>(OIDO_K, null), crudo = esMapa(g) ? g : {};
   let sel: SelOido = { tipo: TIPOS_OIDO.find(t => t[0] === crudo['tipo'])?.[0] ?? 'int', modo: MODOS_INT.find(m => m[0] === crudo['modo'])?.[0] ?? 'int-asc' };
   const est = N.estadisticas(todas());
@@ -193,14 +192,6 @@ function pintarOido(): void {
   cascada(caja.querySelector('.ccuerpo'));
 }
 
-// Tarjeta con el tiempo practicado que llegó desde el temporizador (solo si ya llegó alguna sesión).
-function tiempoTimer(): HTMLElement | null {
-  const r = resumenActual();
-  if (!r.registros) return null;
-  return el('div', { className: 'parte', id: 'pr-timer-stats' }, el('h3', {}, 'Tiempo de práctica (temporizador)'),
-    el('p', { className: 'pr-datos' }, el('b', {}, 'Hoy: '), minutos(r.hoy) + ' min · ', el('b', {}, '7 días: '), minutos(r.semana) + ' min · ', el('b', {}, 'Racha: '), r.racha + (r.racha === 1 ? ' día' : ' días')),
-    el('div', { className: 'chips' }, ...AREA_IDS.filter(a => r.areas[a] > 0).map(a => el('span', { className: 'chip' }, el('b', {}, NOMBRES[a]), el('i', { className: 'rom' }, minutos(r.areas[a]) + ' min')))));
-}
 
 // --- estadísticas: tarjetas, barras de los últimos 7 días y una barra de acierto por tema ---
 const colorPct = (p: number | null): string => (p == null ? 'var(--line)' : p >= 0.85 ? '#3f9b4a' : p >= 0.6 ? '#d9a400' : 'var(--peligro)');
@@ -213,13 +204,6 @@ function barrasSemana(semana: ReturnType<typeof N.resumenSemana>): HTMLElement {
       el('i', {}, d.n ? String(d.n) : ''),
       el('div', { className: 'est-pila' }, el('span', { className: 'est-barra', style: 'height:' + (d.n ? Math.max(6, Math.round(d.n / max * 100)) : 2) + '%;background:' + (d.n ? colorPct(d.a / d.n) : 'var(--line)') })),
       el('small', {}, diaCorto(d.f)))));
-}
-interface FilaTema { tema: TemaId; nivel: number; t: Estadisticas['temas'][string] }
-function medidorTema(x: FilaTema, est: Estadisticas): HTMLElement {
-  const p = N.precision(est, x.tema, x.nivel);
-  return el('div', { className: 'est-tema' },
-    el('div', { className: 'est-tema-cab' }, el('b', {}, N.TEMAS[x.tema].nombre + ' · nivel ' + x.nivel), el('span', {}, pct(p) + ' · ' + x.t.n + ' preguntas')),
-    el('div', { className: 'est-medidor', rol: 'img', 'aria-label': 'Acierto reciente ' + pct(p) }, el('span', { style: 'width:' + Math.round((p || 0) * 100) + '%;background:' + colorPct(p) })));
 }
 // Respuestas de Reconocer acordes, Progresiones y Escalas (conteo por día, aparte de las sesiones de leer notas).
 const diasHechos = (): Record<Fecha, number> => diasContados();
@@ -235,25 +219,6 @@ function puntosSemana(lista: readonly SesionPractica[]): HTMLElement {
       title: f, style: 'display:inline-block;width:.6rem;height:.6rem;margin-right:.3rem;border-radius:99px;' +
         (((porDia[f] ?? 0) > 0 || ((dh as Record<string, number>)[f] ?? 0) > 0 || ((dt as Record<string, number>)[f] ?? 0) > 0) ? 'background:var(--accent)' : 'background:var(--line)') + (f === hoyF ? ';outline:1.5px solid var(--ink)' : '')
     })));
-}
-function tarjetaOtros(): HTMLElement | null {
-  const d: Record<string, number> = diasHechos();
-  let sem = 0;
-  for (let i = 0; i < 7; i++) { const x = new Date(); x.setDate(x.getDate() - i); sem += d[x.toLocaleDateString('en-CA')] ?? 0; }
-  if (!sem) return null;
-  return el('div', { className: 'parte' }, el('h3', {}, 'Acordes, progresiones y escalas'),
-    el('p', { className: 'pr-datos' }, el('b', {}, 'Hoy: '), (d[hoy()] ?? 0) + ' preguntas · ', el('b', {}, '7 días: '), sem + ' preguntas'));
-}
-// Mapa de calor: un cuadro por intervalo o acorde; verde = lo dominas, amarillo = regular, rojo = lo que más fallas, gris = sin datos.
-function mapaCalorUI(est: Estadisticas): HTMLElement | null {
-  const filas = N.mapaCalor(est).filter(f => f.celdas.some(c => c.v > 0));
-  if (!filas.length) return null;
-  return el('div', { className: 'parte', id: 'pr-mapa' }, el('h3', {}, 'Mapa de calor'),
-    ...filas.map(f => el('div', { className: 'mc-fila' }, el('p', { className: 'mc-titulo' }, f.titulo),
-      el('div', { className: 'mc-celdas', style: 'grid-template-columns:repeat(' + f.celdas.length + ',minmax(0,1fr))' }, ...f.celdas.map(c =>
-        el('div', { className: 'mc-celda', title: c.rotulo + ': ' + (c.v ? pct(c.acierto) + ' en ' + c.v + ' intentos' : 'sin datos'), 'aria-label': c.rotulo + ': ' + (c.v ? pct(c.acierto) : 'sin datos') },
-          el('span', { className: 'mc-cuadro', style: 'background:' + colorPct(c.acierto) + (c.v ? '' : ';opacity:.5') }), el('span', { className: 'mc-rot' }, c.corta)))))),
-    el('p', { className: 'a' }, 'Verde: lo dominas · amarillo: regular · rojo: lo que más fallas · gris: aún sin datos.'));
 }
 // Copia del progreso: un archivo .json con tus sesiones y estadísticas de este dispositivo. Importar solo suma lo que falte.
 let avisoCopia = '';
@@ -329,7 +294,7 @@ function leerHoy(): DatosHoy {
 }
 function pintarHoy(): void {
   const nueva = pantalla !== 'hoy';
-  dejarInicio(); clearTimeout(temporizador); ses = null; mod = 0; pantalla = 'hoy'; volverOido = false; volverHoy = false; modRetos = null; parar();
+  dejarInicio(); clearTimeout(temporizador); ses = null; mod = 0; fijarPantalla('hoy'); volverOido = false; volverHoy = false; modRetos = null; parar();
   const P = ganchos.progresiones, tonos = tonosGuardados(), lista = todas();
   let h = leerHoy();
   const dias = h.dias;
@@ -370,12 +335,10 @@ function pintarHoy(): void {
 function pintarEstadisticas(): void {
   const nueva = pantalla !== 'estadisticas';
   dejarInicio();
-  clearTimeout(temporizador); ses = null; pantalla = 'estadisticas'; parar();
-  const lista = todas(), est = N.estadisticas(lista), semana = N.resumenSemana(lista, hoy()), deb = N.debiles(est, 8), len = N.lentos(est, 5);
+  clearTimeout(temporizador); ses = null; fijarPantalla('estadisticas'); parar();
+  const lista = todas(), est = N.estadisticas(lista), semana = N.resumenSemana(lista, hoy()), deb = N.debiles(est, 8);
   const total = lista.reduce((x, s) => x + s.n, 0), aciertos = lista.reduce((x, s) => x + s.a, 0);
   const ultimaSemana = semana[semana.length - 1], sumaSemana = semana.reduce((x, d) => x + d.n, 0), seguidos = rachaTotal(lista);
-  const filas: FilaTema[] = Object.entries(est.temas).map(([k, t]) => { const i = k.lastIndexOf(':'); return { tema: k.slice(0, i) as TemaId, nivel: Number(k.slice(i + 1)), t }; })
-    .filter(x => Object.hasOwn(N.TEMAS, x.tema) && N.nivelesDe(x.tema).some(v => v.id === x.nivel)).sort((a, b) => N.TEMA_IDS.indexOf(a.tema) - N.TEMA_IDS.indexOf(b.tema) || a.nivel - b.nivel);
   const cuerpo: Hijo[] = [
     el('h2', { id: 'pr-stats', tabIndex: -1 }, total ? `${total} preguntas · ${pct(aciertos / total)}` : 'Aún no hay práctica'),
     !total && el('p', { className: 'a' }, 'Haz una sesión y aquí verás tu progreso.'),
@@ -384,11 +347,6 @@ function pintarEstadisticas(): void {
     total ? el('div', { className: 'parte' }, el('h3', {}, 'Últimos 7 días'), barrasSemana(semana)) : null,
     deb.length ? el('div', { className: 'parte' }, el('h3', {}, 'Para repasar ahora'), el('div', { className: 'chips' }, ...deb.slice(0, 4).map(d => el('span', { className: 'chip' }, el('b', {}, d.rotulo), el('i', { className: 'rom' }, pct(d.acierto)))))) : null,
     el('div', { className: 'est-mas' },
-      plegable('Tiempo practicado', 'sesiones y áreas', tiempoTimer()),
-      plegable('Por tema', filas.length ? filas.length + (filas.length === 1 ? ' tema' : ' temas') : '', filas.length ? el('div', { className: 'parte' }, ...filas.map(x => medidorTema(x, est))) : null),
-      plegable('Mapa de aciertos', 'dónde fallas', mapaCalorUI(est)),
-      plegable('Puntos débiles y lentos', (deb.length + len.length) + ' señales', deb.length ? el('div', { className: 'parte' }, el('h3', {}, 'Puntos débiles'), el('div', { className: 'chips' }, ...deb.map(d => el('span', { className: 'chip' }, el('b', {}, d.rotulo), el('i', { className: 'rom' }, pct(d.acierto) + ' · ' + d.intentos + ' int.'))))) : null, len.length ? el('div', { className: 'parte' }, el('h3', {}, 'Los más lentos'), el('div', { className: 'chips' }, ...len.map(d => el('span', { className: 'chip' }, el('b', {}, d.rotulo), el('i', { className: 'rom' }, d.seg + ' s'))))) : null),
-      plegable('Otros ejercicios', 'acordes, escalas…', tarjetaOtros()),
       plegable('Copia y sincronización', 'respaldo y dispositivos', tarjetaCopia())),
     el('p', { className: 'est-dock' }, el('button', { type: 'button', className: 'primario', onclick: () => pintarHoy() }, 'Hoy en el piano'))
   ];
@@ -415,7 +373,7 @@ async function reproducir(): Promise<void> {
 export function empezar(tema: TemaId, nivel: number, total: number): void {
   dejarInicio();
   ses = { tema, nivel, total, i: 0, hechas: [], tq: 0, fase: 'pregunta', previa: null, est: N.estadisticas(todas()), errores: [], preg: null };
-  mod = 0; pantalla = 'sesion'; siguiente(true);
+  mod = 0; fijarPantalla('sesion'); siguiente(true);
 }
 function siguiente(primera = false): void {
   const s = ses;
@@ -507,7 +465,7 @@ function terminar(): void {
   parar();
   const s = guardarSesion(), cfg = ses;
   if (!cfg) return;
-  ses = null; pantalla = 'resultado';
+  ses = null; fijarPantalla('resultado');
   const est = N.estadisticas(todas());
   const prefijos = new Set(cfg.hechas.map(h => h[0].split(':')[0]));
   const repasar = Object.entries(est.items).filter(([k]) => prefijos.has(k.split(':')[0])).filter(([, i]) => i.v >= 2 && i.a / i.v < 0.8).sort((a, b) => a[1].a / a[1].v - b[1].a / b[1].v).slice(0, 3);
@@ -546,11 +504,14 @@ function alTeclear(e: KeyboardEvent): void {
   responder({ l: letra, a: b.alteraciones ? mod : 0 });
 }
 
+/** Cambia de pantalla y lo deja anotado en el DOM (la sincronización solo actualiza el inicio de Practicar). */
+function fijarPantalla(p: PantallaPractica): void { pantalla = p; caja.dataset['pantalla'] = p; }
+
 // --- abrir y cerrar ---
 function abrir(): void {
   origenFoco = $('practica-btn');
-  history.pushState({ practica: true }, '');
-  pantalla = 'inicio'; yInicio = 0;
+  history.pushState({ practica: true }, '', '#practicar');
+  fijarPantalla('inicio'); yInicio = 0;
   caja.hidden = false; document.body.classList.add('fija');
   pintarInicio(); caja.focus({ preventScroll: true }); caja.scrollTop = 0;
   cascada(caja.querySelector('.ccuerpo'));
@@ -576,15 +537,21 @@ export function iniciarPracticar(): void {
   // Si cierras la app o bloqueas el teléfono a mitad de una sesión, lo respondido (aunque sea una sola) queda guardado en el aparato y se sube después.
   const guardarAlOcultar = (): void => { if (ses && ses.hechas.length >= 1) guardarSesion(); };
   document.addEventListener('visibilitychange', () => { if (document.hidden) guardarAlOcultar(); });
+  // Llegó práctica de otro dispositivo: si estás en el inicio, la tarjeta de «Hoy» y los repasos se actualizan al momento.
+  document.addEventListener('pa-sync', e => {
+    if (!(e instanceof CustomEvent) || e.detail?.dominio !== 'practica') return;
+    leerDatos();   // la memoria se pone al día siempre (si no, lo siguiente que guardes pisaría lo que llegó); solo se repinta el inicio
+    if (!caja.hidden && pantalla === 'inicio') pintarInicio();
+  });
   window.addEventListener('pagehide', guardarAlOcultar);
   // Atrás dentro de Practicar (sesión, resultado, estadísticas) vuelve al menú de Practicar; solo desde el menú se sale.
   window.addEventListener('popstate', () => {
     if (caja.hidden) return;
     if (performance.now() - cerroCancionEn() < 300) return;   // ese atrás cerró la canción que abriste desde aquí
     if (pantalla === 'inicio') return cerrar();
-    if (pantalla === 'retos' && modRetos && modRetos.atras()) { history.pushState({ practica: true }, ''); return; }
+    if (pantalla === 'retos' && modRetos && modRetos.atras()) { history.pushState({ practica: true }, '', '#practicar'); return; }
     if (ses && ses.hechas.length >= 1) guardarSesion();        // igual que al salir: una sesión a medias se conserva
-    history.pushState({ practica: true }, '');
+    history.pushState({ practica: true }, '', '#practicar');
     alMenu();
     caja.focus({ preventScroll: true });
   });

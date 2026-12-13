@@ -84,3 +84,10 @@ test('revisar y traer con pase falso: «vencida» y no mezclan nada', async () =
   assert.equal((await S.revisar('0'.repeat(64), sv.f)).vencida, true);
   const t = await S.traer('0'.repeat(64), sv.f, l); assert.equal(t.vencida, true); assert.equal(l.e.mezclado.length, 0);
 });
+
+test('traer con dominios se los pasa a la mezcla (cada sección baja solo lo suyo)', async () => {
+  const sv = servidor({ rev: 2, estado: { canciones: [] } }); let recibido;
+  const l = { estadoLocal: () => ({}), mezclar: (e, d) => { recibido = d; } };
+  await S.traer(TOKEN, sv.f, l, ['timer']); assert.deepEqual(recibido, ['timer']);
+  await S.traer(TOKEN, sv.f, l); assert.equal(recibido, undefined);
+});

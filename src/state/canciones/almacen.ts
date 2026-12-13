@@ -65,7 +65,7 @@ const actual = (): Repertorio => doc ?? (doc = cargar());
 function persistir(): boolean {
   const d = actual();
   d.version = 2; d.actualizado = hoy();
-  try { localStorage.setItem(CLAVE, JSON.stringify(d)); avisarCambio(); return true; } catch { return false; }
+  try { localStorage.setItem(CLAVE, JSON.stringify(d)); avisarCambio('canciones'); return true; } catch { return false; }
 }
 const publica = (c: Cancion): Omit<Cancion, 'borrada'> => { const { borrada: _borrada, ...resto } = c; return resto; };
 export const publico = (): RepertorioPublico => {

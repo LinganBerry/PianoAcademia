@@ -1,5 +1,5 @@
 /** localStorage con cuidado: si no hay espacio o está bloqueado, no pasa nada grave (pero se avisa). */
-import type { Fecha } from '../types';
+import type { Dominio, Fecha } from '../types';
 
 export const leer = <T>(clave: string, def: T): T => {
   try {
@@ -21,8 +21,15 @@ function avisarFallo(): void {
 }
 
 /** Avisa a la app de que algo que se sincroniza cambió aquí (la sincronización lo sube a los pocos segundos). */
-export function avisarCambio(): void {
-  try { if (typeof document !== 'undefined') document.dispatchEvent(new CustomEvent('pa-cambio')); } catch { /* sin documento (pruebas) */ }
+export function avisarCambio(dominio: Dominio): void {
+  try { if (typeof document !== 'undefined') document.dispatchEvent(new CustomEvent('pa-cambio', { detail: dominio })); } catch { /* sin documento (pruebas) */ }
+}
+/** De qué sección es cada dato guardado: así cada pantalla solo sincroniza lo suyo. */
+export function dominioDe(clave: string): Dominio {
+  const k = clave.split('#')[0] ?? clave;
+  if (k === 'repertorio-acordes-vista' || k === 'repertorio-canciones-v1') return 'canciones';
+  if (k === 'repertorio-timer-v1' || k === 'repertorio-timer-totales-v1' || k === 'repertorio-timerpiano-v1') return 'timer';
+  return 'practica';
 }
 
 /** true si quedó guardado; si falla, sale un aviso visible. Si es un ajuste que se sincroniza, anota cuándo cambió. */
@@ -31,7 +38,7 @@ export const guardar = (clave: string, valor: unknown): boolean => {
     const previo = esAjuste(clave) ? crudo(localStorage, clave) : null;
     localStorage.setItem(clave, JSON.stringify(valor));
     if (esAjuste(clave)) sellar(clave, previo, valor);
-    if (esAjuste(clave) || esProgreso(clave)) avisarCambio();
+    if (esAjuste(clave) || esProgreso(clave)) avisarCambio(dominioDe(clave));
     return true;
   } catch { avisarFallo(); return false; }
 };
@@ -188,7 +195,7 @@ function sellar(clave: string, previo: unknown, nuevo: unknown, alm: Storage = l
 export function marcarAjuste(clave: string, alm: Storage = localStorage): void {
   if (!esAjuste(clave)) return;
   const s = sellosDe(alm); s[clave] = Date.now(); ponerSellos(alm, s);
-  avisarCambio();
+  avisarCambio(dominioDe(clave));
 }
 
 export interface Ajuste { v: unknown; t: number }

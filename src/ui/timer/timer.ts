@@ -118,7 +118,7 @@ const botonIcono = (trazos: readonly Trazo[], etiqueta: string, alTocar: () => v
 
 // ---------- INICIO ----------
 function pintarInicio(): void {
-  vista = 'inicio'; parar(); S = null; V = null;
+  vista = 'inicio'; caja.dataset['vista'] = vista; parar(); S = null; V = null;
   caja.dataset.tm = P.tema; caja.classList.remove('tm-en-sesion');
   document.title = tituloOriginal;
   const AR = areas(), h = hist(), run = racha(h), sug = areaDescuidada(h);
@@ -495,7 +495,7 @@ function terminar(): void {
 function vistaSesion(): void {
   const s = ses(), b = s.bloques[s.i];
   if (!b) return;
-  vista = 'sesion'; caja.classList.add('tm-en-sesion'); caja.dataset.tm = P.tema;
+  vista = 'sesion'; caja.dataset['vista'] = vista; caja.classList.add('tm-en-sesion'); caja.dataset.tm = P.tema;
   const a = area(b.area), AR = areas(), prox = s.bloques[s.i + 1];
   const color = (id: AreaId): string => AR[idx(id)]?.color ?? '';
   const fills = s.bloques.map((x, i) => el('div', { className: 'tm-seg-fill', style: `background:${color(x.area)}; transform:scaleX(${i < s.i ? 1 : 0})` }));
@@ -589,7 +589,7 @@ function quitarDescanso(): void {
 
 // ---------- FIN ----------
 function vistaFin(hechos: VectorAreas, plan: VectorAreas, guardado: boolean): void {
-  vista = 'fin'; V = null; caja.classList.remove('tm-en-sesion'); caja.dataset.tm = P.tema; document.title = tituloOriginal;
+  vista = 'fin'; caja.dataset['vista'] = vista; V = null; caja.classList.remove('tm-en-sesion'); caja.dataset.tm = P.tema; document.title = tituloOriginal;
   const AR = areas(), h = hist(), run = racha(h), hoyS = suma(h[clave()]), sem = suma(ultimosDias(7).map(d => suma(h[d.key])));
   const total = suma(hechos), planeado = suma(plan), pct = planeado > 0 ? Math.min(100, Math.round((total / planeado) * 100)) : 0, msg = mensajeFin(pct, total, run);
   const filas = AR.filter((_a, i) => (plan[i as Indice] ?? 0) > 0 || (hechos[i as Indice] ?? 0) > 0);
@@ -620,7 +620,7 @@ function vistaFin(hechos: VectorAreas, plan: VectorAreas, guardado: boolean): vo
 // ---------- abrir, cerrar y el botón de atrás ----------
 export function abrirTimer(): void {
   P = cargarPref(); origenFoco = $('timer-btn'); tituloOriginal = document.title;
-  history.pushState({ timer: true }, '');
+  history.pushState({ timer: true }, '', '#timer');
   caja.hidden = false; document.body.classList.add('fija'); caja.focus({ preventScroll: true });
   if (!recuperar()) pintarInicio();
 }
@@ -635,8 +635,9 @@ function cerrar(): void {
 export function iniciarTimer(): void {
   document.body.append(caja);
   tituloOriginal = document.title;
-  // Llegaron ajustes de otro dispositivo (nombres de las áreas, minutos, meta…): se vuelven a leer. En plena sesión solo cambian los nombres y colores.
-  document.addEventListener('pa-ajustes', () => {
+  // Llegó lo del Timer de otro dispositivo (nombres de las áreas, minutos, meta, sesiones…): se vuelve a leer. En plena sesión solo cambian los nombres y colores.
+  document.addEventListener('pa-sync', e => {
+    if (!(e instanceof CustomEvent) || e.detail?.dominio !== 'timer') return;
     const nuevo = cargarPref();
     if (vista === 'sesion') P.areas = nuevo.areas; else { P = nuevo; if (vista === 'inicio' && !caja.hidden && !caja.querySelector('.tm-fondo')) pintarInicio(); }
   });
@@ -645,8 +646,8 @@ export function iniciarTimer(): void {
     if (caja.hidden) return;
     if (performance.now() - cerroCancionEn() < 300) return;
     const hoja = caja.querySelector<HTMLElement>('.tm-fondo');
-    if (hoja) { history.pushState({ timer: true }, ''); hoja.click(); return; }
-    if (S && vista === 'sesion') { history.pushState({ timer: true }, ''); if (S.estado === 'corre') alternar(); S.confirmar = true; pintarTerminar(); return; }
+    if (hoja) { history.pushState({ timer: true }, '', '#timer'); hoja.click(); return; }
+    if (S && vista === 'sesion') { history.pushState({ timer: true }, '', '#timer'); if (S.estado === 'corre') alternar(); S.confirmar = true; pintarTerminar(); return; }
     cerrar();
   });
   caja.addEventListener('keydown', e => {

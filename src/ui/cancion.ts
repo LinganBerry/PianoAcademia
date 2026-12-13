@@ -95,7 +95,7 @@ function parte(p: Parte, k: number, tonoCancion: string): HTMLElement {
 
 function mostrarOtra(c: CancionPublica): void {
   actual = ultima = c; foco = -1;
-  history.replaceState({ cancion: true }, '');
+  history.replaceState({ cancion: true }, '', '#cancion/' + encodeURIComponent(c.id));
   mostrar();
   requerir('cancion').scrollTop = 0;
 }
@@ -244,7 +244,7 @@ export function abrirCancion(c: CancionPublica, origen?: HTMLElement | null, lis
   actual = ultima = c;
   orden = lista?.length ? lista.slice() : ordenPorDefecto();
   foco = -1; desde = [];
-  history.pushState({ cancion: true }, '');
+  history.pushState({ cancion: true }, '', '#cancion/' + encodeURIComponent(c.id));
   mostrar();
   requerir('cancion').focus({ preventScroll: true });
   void pantallaEncendida();

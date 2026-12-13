@@ -97,3 +97,9 @@ test('totales de TimerPiano y estadísticas de progresiones: se queda el mayor, 
   const p = JSON.parse(A.getItem('repertorio-prog-v1')).items;
   assert.equal(p['I-V'].v, 9); assert.equal(p['I-IV'].v, 2);
 });
+
+test('cada dato sabe de qué sección es (canciones, práctica o timer), con o sin «#área»', () => {
+  assert.equal(L.dominioDe('repertorio-canciones-v1'), 'canciones'); assert.equal(L.dominioDe('repertorio-acordes-vista'), 'canciones');
+  for (const k of ['repertorio-timer-v1', 'repertorio-timer-totales-v1', 'repertorio-timerpiano-v1', 'repertorio-timerpiano-v1#solfeo']) assert.equal(L.dominioDe(k), 'timer', k);
+  for (const k of ['repertorio-practica-v1', 'repertorio-dia-v1', 'repertorio-tonos-v1', 'repertorio-prog-v1', 'repertorio-hoy-v1', 'repertorio-metro-pro-v1', 'repertorio-rearm-nivel']) assert.equal(L.dominioDe(k), 'practica', k);
+});
