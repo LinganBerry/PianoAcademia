@@ -144,7 +144,7 @@
   }
 
   /* --- Practicar --- */
-  @font-face { font-family: "Atril Notas"; src: url("vendor/atril-notas.woff2") format("woff2"); font-display: block; }
+  @font-face { font-family: "Atril Notas"; src: url("/vendor/atril-notas.woff2") format("woff2"); font-display: block; }
   #practica .parte { cursor: default; }
   .pr-grupo { margin: 1.4rem 0 .2rem; font: 700 1.1rem var(--tit); }
   .pr-datos { margin: 0 0 .3rem; }
