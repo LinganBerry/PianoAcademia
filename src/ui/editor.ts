@@ -385,6 +385,7 @@ function abrirAjustes(): void {
 /** Arranca el editor si la URL trae ?editar y este dispositivo es del dueño. Si no, no hace nada. */
 export function iniciarEditor(): void {
   if (!modoEditor) return;
+  document.documentElement.dataset['modo'] = 'editor';       // el CSS lo usa para darle al editor su propio aspecto (taller, no repertorio)
   document.addEventListener('click', e => { const b = e.target instanceof Element ? e.target.closest('button') : null; if (b) ultimoBoton = b; }, true);
   requerir('editor').replaceChildren(el('div', { className: 'ebarra' },
     el('button', { type: 'button', id: 'e-salir', title: 'Volver a la página (sigues con tu sesión)', onclick: salir }, '← Salir'),

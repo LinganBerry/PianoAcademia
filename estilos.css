@@ -1658,3 +1658,74 @@ button:not(:disabled):active, summary:active { transform: scale(.93); transition
   html:not(.ligero) .pr-racha { animation: pop .5s var(--muelle); }
 }
 .pr-racha { font-weight: 600; }
+
+/* ===== Adaptable: teléfono horizontal, tablet y escritorio (mobile first: lo de arriba no cambia en vertical) ===== */
+/* Notch a los lados al girar el teléfono */
+body { padding-left: max(1rem, env(safe-area-inset-left, 0px)); padding-right: max(1rem, env(safe-area-inset-right, 0px)); }
+@media (min-width: 900px) { body { padding-left: max(1.5rem, env(safe-area-inset-left, 0px)); padding-right: max(1.5rem, env(safe-area-inset-right, 0px)); } }
+
+/* Teléfono horizontal (poca altura): menos aire arriba, navegación lateral, timer en dos columnas */
+@media (orientation: landscape) and (max-height: 520px) {
+  :root { --arriba: max(env(safe-area-inset-top, 0px), 4px); }
+  body { padding-top: calc(.4rem + var(--arriba)); padding-bottom: 1rem; padding-left: calc(78px + max(.75rem, env(safe-area-inset-left, 0px))); }
+  h1 { font-size: 1.35rem; margin: 0; }
+  .marca .logo { width: 32px; height: 32px; }
+  #franja { margin: .3rem 0 .5rem; height: 4px; }
+  #intro { margin: 0 0 .4rem; font-size: .9rem; }
+  #barra { padding: .3rem 0 .4rem; }
+  .busca input { min-height: 42px; }
+  /* la barra de abajo pasa a la izquierda, en vertical */
+  #nav { top: 0; bottom: 0; left: 0; right: auto; width: calc(78px + env(safe-area-inset-left, 0px)); max-width: none; margin: 0; flex-direction: column; justify-content: center; gap: .2rem; padding: .4rem .35rem .4rem calc(.35rem + env(safe-area-inset-left, 0px)); border: 0; border-right: 1px solid var(--line); border-radius: 0; }
+  #nav button { flex: none; max-width: none; min-height: 52px; padding: .3rem .1rem; border-radius: 14px; font-size: .7rem; }
+  #nav button[aria-current=page]::before { top: 22%; bottom: 22%; left: 0; right: auto; width: 3px; height: auto; border-radius: 0 3px 3px 0; }
+  /* pantallas completas: barras más bajas para que quepa contenido */
+  .cbarra { padding-top: calc(.25rem + var(--arriba)); padding-bottom: .25rem; }
+  .cbarra button, .cpie button { min-height: 42px; }
+  .cpie { padding-top: .3rem; padding-bottom: calc(.3rem + env(safe-area-inset-bottom, 0px)); }
+  #cancion .ccuerpo { padding-bottom: calc(4rem + env(safe-area-inset-bottom, 0px)); }
+  #teoria .tpanel svg { max-height: min(22dvh, 130px); }
+  /* TimerPiano: anillo a la izquierda, datos y botones a la derecha */
+  #timer .tm-main { max-width: 40rem; padding-top: calc(8px + var(--arriba)); padding-bottom: 1rem; }
+  #timer .tm-ses { max-width: 44rem; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 1.75rem; align-content: center; align-items: center; padding-top: calc(6px + var(--arriba)); padding-bottom: max(env(safe-area-inset-bottom, 0px), 10px); padding-left: max(1.25rem, env(safe-area-inset-left, 0px)); padding-right: max(1.25rem, env(safe-area-inset-right, 0px)); }
+  #timer .tm-prog-seg { grid-column: 1 / -1; margin-bottom: .4rem; }
+  #timer .tm-centro { display: contents; }
+  #timer .tm-anillo { grid-column: 1; grid-row: 2 / span 7; justify-self: center; width: min(64dvh, 260px); margin: 0; }
+  #timer .tm-sup, #timer .tm-area-t, #timer .tm-hint, #timer .tm-sigue, #timer .tm-met, #timer .tm-acciones { grid-column: 2; text-align: left; margin-top: .3rem; margin-bottom: 0; justify-content: flex-start; }
+  #timer .tm-acciones { margin-top: .6rem; }
+  #timer .tm-sigue { height: auto; }
+  #timer .tm-fin { max-width: 44rem; padding-top: calc(6px + var(--arriba)); }
+}
+
+/* Tablet y escritorio: el timer aprovecha el espacio y la barra de abajo flota centrada (ya lo hace) */
+@media (min-width: 900px) and (min-height: 640px) {
+  #timer .tm-anillo { width: min(44vh, 380px); }
+  #timer .tm-main, #timer .tm-ses, #timer .tm-fin { max-width: 34rem; }
+}
+@media (min-width: 1200px) {
+  .ccuerpo, .capa-c { max-width: 60rem; }
+  #cancion .hoja { max-width: 60rem; margin-left: auto; margin-right: auto; }
+}
+
+/* ===== Editor: un taller, no una copia de Canciones ===== */
+html[data-modo=editor] #nav, html[data-modo=editor] #intro, html[data-modo=editor] #enlace-editor { display: none; }
+html[data-modo=editor] body { padding-left: max(1rem, env(safe-area-inset-left, 0px)); padding-bottom: 2rem; }
+html[data-modo=editor] #titulo::after { content: " · Editor"; color: #d9a400; }
+html[data-modo=editor] #franja { height: 7px; border-radius: 4px; background: repeating-linear-gradient(135deg, #d9a400 0 12px, #2a2620 12px 24px); }   /* cinta de obra */
+html[data-modo=editor] #franja span { display: none; }
+html[data-modo=editor] .ebarra { gap: .5rem; margin: .4rem 0 1rem; padding: .55rem .8rem; border: 1px dashed #d9a400; border-left: 1px dashed #d9a400; border-radius: 14px; background: color-mix(in srgb, #d9a400 12%, var(--bg)); }
+html[data-modo=editor] .ebarra b { padding: .15rem .65rem; border-radius: 999px; background: #d9a400; color: #2a2620; letter-spacing: .08em; }
+html[data-modo=editor] .ebarra .estado { order: 5; flex-basis: 100%; min-width: 0; font-size: .8rem; }
+/* lista como tabla de gestión: una columna, filas numeradas y planas, con «Editar» a la vista */
+html[data-modo=editor] #lista { display: block; counter-reset: fila; }
+html[data-modo=editor] .fila { counter-increment: fila; border-radius: 12px; border: 1px solid var(--line); box-shadow: none; padding-left: .6rem; margin-bottom: .4rem; transform: none; }
+html[data-modo=editor] .fila::before { content: counter(fila); flex: none; width: 2.1rem; text-align: right; color: var(--muted); font: 600 .8rem ui-monospace, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
+html[data-modo=editor] .fila:hover { transform: none; box-shadow: none; border-color: #d9a400; }
+html[data-modo=editor] .fila-acciones button { min-height: 40px; padding: .2rem .9rem; border: 1px solid #d9a400; border-radius: 10px; background: color-mix(in srgb, #d9a400 14%, transparent); font-weight: 650; }
+html[data-modo=editor] .fila-acciones button::before { content: "✎ "; }
+@media (min-width: 900px) { html[data-modo=editor] body { max-width: 52rem; } }
+@media (orientation: landscape) and (max-height: 520px) {
+  html[data-modo=editor] body { padding-left: max(1rem, env(safe-area-inset-left, 0px)); }
+  html[data-modo=editor] .ebarra { margin: .2rem 0 .5rem; padding: .3rem .6rem; }
+  html[data-modo=editor] .ebarra .estado { order: 0; flex: 1; flex-basis: auto; }
+}
+
