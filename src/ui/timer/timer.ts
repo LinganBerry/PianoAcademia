@@ -13,6 +13,8 @@ import { estado as estadoGuardado, limpiarTotales, registrar } from '../../state
 import { armarBloques, BLOQUES, limpiarMinutos, MAX_MIN, PASO, totalMin } from '../../state/timer/temporizador.ts';
 import type { AreaId, AreasPersonales, AreaVisual, BloqueTimer, HistorialDias, MinutosPorArea, SesionTimer, VectorAreas } from '../../types';
 import { cerroCancionEn } from '../cancion.ts';
+import { chispas } from '../recompensa.ts';
+import { cambiar as entraSuave } from '../transicion.ts';
 import * as A from './sonido.ts';
 import { BPM_MAX, BPM_MIN } from './sonido.ts';
 import { icono, IC, svgEl, type Trazo } from './svg.ts';
@@ -77,7 +79,7 @@ interface TarjetaRef { card: HTMLElement; pct: HTMLElement; campo: HTMLInputElem
 interface RefsInicio { bloques: BloqueTimer[]; total: HTMLElement; tarjetas: Partial<Record<AreaId, TarjetaRef>>; barra: HTMLElement; ordenTxt: HTMLElement; mezclar: HTMLButtonElement; cta: HTMLButtonElement }
 interface UltimoPintado { num?: string; sub?: string; off?: string; estado?: string; prog?: string; t?: string }
 interface RefsSesion {
-  ultimo: UltimoPintado; fills: HTMLElement[]; fg: SVGCircleElement; num: HTMLElement; sub: HTMLElement; anillo: HTMLButtonElement; pausa: HTMLButtonElement;
+  ultimo: UltimoPintado; fills: HTMLElement[]; fg: SVGCircleElement; cabeza: SVGCircleElement; num: HTMLElement; sub: HTMLElement; anillo: HTMLButtonElement; pausa: HTMLButtonElement;
   fin: HTMLElement; descNum: HTMLElement | null; descanso: HTMLElement | null;
 }
 
@@ -118,6 +120,7 @@ const botonIcono = (trazos: readonly Trazo[], etiqueta: string, alTocar: () => v
 
 // ---------- INICIO ----------
 function pintarInicio(): void {
+  entraSuave(caja);
   vista = 'inicio'; caja.dataset['vista'] = vista; parar(); S = null; V = null;
   caja.dataset.tm = P.tema; caja.classList.remove('tm-en-sesion');
   document.title = tituloOriginal;
@@ -489,12 +492,14 @@ function terminar(): void {
   if (P.sonido) A.fin();
   vib([80, 60, 80, 60, 160]);
   vistaFin(hechos, plan, guardado);
+  if (suma(hechos) > 0) requestAnimationFrame(() => chispas(caja.querySelector('h2'), 26));
 }
 
 // Pintar la sesión: se arma una vez por bloque y después solo se tocan el reloj, el anillo y las barras (nada de rehacer el DOM cada cuarto de segundo).
 function vistaSesion(): void {
   const s = ses(), b = s.bloques[s.i];
   if (!b) return;
+  entraSuave(caja);
   vista = 'sesion'; caja.dataset['vista'] = vista; caja.classList.add('tm-en-sesion'); caja.dataset.tm = P.tema;
   const a = area(b.area), AR = areas(), prox = s.bloques[s.i + 1];
   const color = (id: AreaId): string => AR[idx(id)]?.color ?? '';
@@ -502,9 +507,10 @@ function vistaSesion(): void {
   const prog = el('div', { className: 'tm-prog-seg', rol: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': s.bloques.length, 'aria-valuenow': s.i },
     ...s.bloques.map((x, i) => el('div', { className: 'tm-seg-track', style: `flex-grow:${x.seg}` }, fills[i])));
   const fg = svgEl('circle', { cx: 50, cy: 50, r: R_ANILLO, fill: 'none', stroke: a.color, 'stroke-width': 3.5, 'stroke-linecap': 'round', 'stroke-dasharray': C_ANILLO.toFixed(2), 'stroke-dashoffset': C_ANILLO.toFixed(2), class: 'tm-fg-anillo' });
+  const cabeza = svgEl('circle', { cx: 50 + R_ANILLO, cy: 50, r: 0, fill: a.color, class: 'tm-cabeza', opacity: 0 });
   const num = el('span', { className: 'tm-reloj tm-num' }), sub = el('span', { className: 'tm-dim tm-chico tm-sub-reloj' });
   const anillo = el('button', { type: 'button', className: 'tm-anillo', onclick: alternar },
-    svgEl('svg', { viewBox: '0 0 100 100', class: 'tm-svg', 'aria-hidden': 'true' }, svgEl('circle', { cx: 50, cy: 50, r: R_ANILLO, fill: 'none', stroke: 'var(--tm-line)', 'stroke-width': 3.5 }), fg),
+    svgEl('svg', { viewBox: '0 0 100 100', class: 'tm-svg', 'aria-hidden': 'true' }, svgEl('circle', { cx: 50, cy: 50, r: R_ANILLO, fill: 'none', stroke: 'var(--tm-line)', 'stroke-width': 3.5 }), fg, cabeza),
     el('div', { className: 'tm-hora' }, num, sub));
   const pausa = el('button', { type: 'button', className: 'tm-cta tm-glow tm-pausa', onclick: alternar });
   const sigue = el('div', { className: 'tm-sigue tm-dim' }, prox ? ['Sigue: ', el('b', { style: `color:${tinta(color(prox.area))}` }, area(prox.area).label), ' · ' + mins(prox.seg) + ' min'] : 'Este es el último bloque');
@@ -534,10 +540,11 @@ function vistaSesion(): void {
       el('h2', { className: 'tm-area-t tm-fade', style: `color:${tinta(a.color)}` }, a.label),
       el('p', { className: 'tm-dim tm-hint' }, a.hint), anillo, sigue, met),
     el('div', { className: 'tm-acciones' }, el('div', { className: 'tm-fila-botones' }, pausa, el('button', { type: 'button', className: 'tm-saltar tm-tecla', onclick: saltar }, 'Saltar')), fin));
-  V = { ultimo: {}, fills, fg, num, sub, anillo, pausa, fin, descNum: null, descanso: null };
+  V = { ultimo: {}, fills, fg, cabeza, num, sub, anillo, pausa, fin, descNum: null, descanso: null };
   caja.replaceChildren(raiz); caja.scrollTop = 0;
   pintarTerminar();
   if (s.desc !== null) pintarDescanso();
+  reiniciarAnillo();
 }
 function pintarTerminar(): void {
   const s = S, v = V;
@@ -558,7 +565,8 @@ function ui(ahora = Date.now()): void {
   const sub = s.pre !== null ? 'Prepárate · toca para empezar' : corre ? 'Toca para pausar' : 'En pausa · toca para seguir';
   if (u.sub !== sub) { v.sub.textContent = sub; u.sub = sub; }
   const off = (C_ANILLO * (1 - prog)).toFixed(2);
-  if (u.off !== off) { v.fg.style.strokeDashoffset = off; u.off = off; }
+  arrancarAnillo();                                                                      // el anillo lo mueve `animarAnillo` (se reactiva solo al seguir)
+  if (!cuadro && u.off !== off) { v.fg.style.strokeDashoffset = off; u.off = off; }        // sin animación (reducir movimiento): como antes
   const estado = (corre ? 'c' : 'p') + (s.pre !== null ? 'x' : '') + (corre && secs <= 10 ? 'u' : '');
   if (u.estado !== estado) {
     u.estado = estado;
@@ -569,6 +577,40 @@ function ui(ahora = Date.now()): void {
   if (u.prog !== p && relleno) { relleno.style.transform = `scaleX(${p})`; u.prog = p; }
   const t = num + ' · ' + area(b.area).label;
   if (u.t !== t) { document.title = t; u.t = t; }
+}
+// ---------- anillo vivo ----------
+// El avance sale del tiempo real, pero lo dibujado lo persigue con suavizado (no a saltos de 250 ms) y, mientras corre, "respira":
+// el trazo y el brillo suben y bajan con un ciclo lento, y un punto marca la cabeza del arco. Con "reducir movimiento" vuelve al anillo simple.
+const CICLO_RESPIRO = 5;                                           // segundos por respiración completa
+let cuadro = 0, mostrado = 0, tPrevio = 0;
+function arrancarAnillo(): void { if (!cuadro && !reducido()) cuadro = requestAnimationFrame(animarAnillo); }
+function reiniciarAnillo(): void {
+  mostrado = 0; tPrevio = 0;
+  if (cuadro) { cancelAnimationFrame(cuadro); cuadro = 0; }
+  if (V && !reducido()) { V.fg.style.transition = 'none'; arrancarAnillo(); }
+}
+function animarAnillo(t: number): void {
+  const s = S, v = V, b = s?.bloques[s.i];
+  if (!s || !v || !b || vista !== 'sesion') { cuadro = 0; return; }
+  const corre = s.estado === 'corre', dt = Math.min(0.1, tPrevio ? (t - tPrevio) / 1000 : 0.016);
+  tPrevio = t;
+  const falta = corre && s.fin !== null ? Math.max(0, (s.fin - Date.now()) / 1000) : s.resto;
+  const objetivo = acotar(1 - falta / b.seg, 0, 1);
+  mostrado += (objetivo - mostrado) * (1 - Math.exp(-dt / 0.2));
+  const quieto = Math.abs(objetivo - mostrado) < 0.0003;
+  if (quieto) mostrado = objetivo;
+  const resp = corre && s.pre === null ? 0.5 - 0.5 * Math.cos((2 * Math.PI * t) / (CICLO_RESPIRO * 1000)) : 0;   // 0 → 1 → 0, suave
+  const color = v.fg.getAttribute('stroke') ?? '#2ef2e0', ang = 2 * Math.PI * mostrado;
+  v.fg.style.strokeDashoffset = (C_ANILLO * (1 - mostrado)).toFixed(2);
+  v.fg.setAttribute('stroke-width', (3.5 + 1.1 * resp).toFixed(2));
+  v.fg.style.filter = resp > 0 ? `drop-shadow(0 0 ${(1.5 + 3.5 * resp).toFixed(1)}px ${color})` : '';
+  v.anillo.style.scale = resp > 0 ? (1 + 0.014 * resp).toFixed(4) : '';
+  v.cabeza.setAttribute('cx', (50 + R_ANILLO * Math.cos(ang)).toFixed(2));
+  v.cabeza.setAttribute('cy', (50 + R_ANILLO * Math.sin(ang)).toFixed(2));
+  v.cabeza.setAttribute('r', (mostrado > 0.004 ? 2.2 + 1.3 * resp : 0).toFixed(2));
+  v.cabeza.setAttribute('opacity', mostrado > 0.004 && mostrado < 0.999 ? '1' : '0');
+  if (quieto && !corre) { cuadro = 0; return; }                  // en pausa y asentado: deja de gastar batería
+  cuadro = requestAnimationFrame(animarAnillo);
 }
 function pintarDescanso(): void {
   const s = S, v = V;
@@ -589,6 +631,7 @@ function quitarDescanso(): void {
 
 // ---------- FIN ----------
 function vistaFin(hechos: VectorAreas, plan: VectorAreas, guardado: boolean): void {
+  entraSuave(caja);
   vista = 'fin'; caja.dataset['vista'] = vista; V = null; caja.classList.remove('tm-en-sesion'); caja.dataset.tm = P.tema; document.title = tituloOriginal;
   const AR = areas(), h = hist(), run = racha(h), hoyS = suma(h[clave()]), sem = suma(ultimosDias(7).map(d => suma(h[d.key])));
   const total = suma(hechos), planeado = suma(plan), pct = planeado > 0 ? Math.min(100, Math.round((total / planeado) * 100)) : 0, msg = mensajeFin(pct, total, run);

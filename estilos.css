@@ -89,7 +89,7 @@
   .transp-txt { flex: 1; min-width: 0; color: var(--muted); font-size: .9rem; text-align: center; white-space: nowrap; }
   @media (max-width: 340px) { .transp { flex-wrap: wrap; } }
   .acciones { display: flex; gap: .4rem; flex: none; }
-  #tema { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; }
+  #tema, #ecos { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; }
   .acciones button { min-height: 44px; }
   .acciones .enlace { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--ink); text-decoration: none; transition: transform .12s cubic-bezier(.175, .885, .32, 1.275); }
   .acciones .enlace:active { background: var(--ink); color: var(--bg); border-color: var(--ink); transform: scale(.93); }
@@ -455,7 +455,7 @@ body.presentando { overflow: hidden; }
   #barra { margin: 0 -1rem; padding: .5rem 1rem .6rem; background: color-mix(in srgb, var(--bg) 58%, transparent); border-bottom: 1px solid color-mix(in srgb, var(--borde) 70%, transparent); }
   .abrir, .abrir:active { background: none; box-shadow: none; border: 0; border-radius: 0; }
   .logo { box-shadow: var(--brillo); border-radius: 22%; }
-  .acciones .enlace, #tema { display: inline-flex; align-items: center; justify-content: center; min-width: 46px; min-height: 46px; border: 1px solid var(--borde); border-radius: 14px; background: var(--vidrio); color: var(--ink); box-shadow: var(--brillo); transition: transform .2s var(--curva), background-color .2s ease; }
+  .acciones .enlace, #tema, #ecos { display: inline-flex; align-items: center; justify-content: center; min-width: 46px; min-height: 46px; border: 1px solid var(--borde); border-radius: 14px; background: var(--vidrio); color: var(--ink); box-shadow: var(--brillo); transition: transform .2s var(--curva), background-color .2s ease; }
   .acciones .enlace:active { transform: scale(.94); background: var(--fila2); color: var(--ink); border-color: var(--borde); }
   input[type=range], input[type=checkbox], input[type=radio] { background: none; border: 0; box-shadow: none; padding: 0; accent-color: var(--accent); }
   :root { --tit: var(--sans); }
@@ -1645,3 +1645,16 @@ button:not(:disabled):active, summary:active { transform: scale(.93); transition
     #cancion:not([hidden]), #teoria:not([hidden]), #practica:not([hidden]), #timer:not([hidden]) { animation: none; }
     #practica button:not(.primario):active, #practica .primario:active { transform: none; }
   }
+
+/* ===== Vida: chispas, estela de teclas, cambio de pantalla, racha, anillo del timer ===== */
+.chispa { position: fixed; z-index: 9999; width: 7px; height: 7px; margin: -3px 0 0 -3px; border-radius: 50%; pointer-events: none; will-change: transform, opacity; }
+.tk-b, .tk-n { transition: fill .4s ease-out, transform .4s ease-out, filter .5s ease-out; }   /* al apagarse dejan una estela corta */
+.tk-b.pulsa, .tk-n.pulsa { transition-duration: .06s; }                                     /* y al encenderse responden al instante */
+#timer .tm-cabeza { pointer-events: none; filter: drop-shadow(0 0 3px rgba(255, 255, 255, .8)); }
+#timer .tm-anillo.respira { animation: none; }                                              /* la respiración del anillo la lleva JS (animarAnillo) */
+@keyframes cambia-entra { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.ligero) .cambia > * { animation: cambia-entra .34s var(--suave) backwards; }
+  html:not(.ligero) .pr-racha { animation: pop .5s var(--muelle); }
+}
+.pr-racha { font-weight: 600; }

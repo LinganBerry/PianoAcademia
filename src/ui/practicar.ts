@@ -14,8 +14,11 @@ import type {
   Pregunta, PreferenciasPractica, RegistroTono, Respuesta, RespuestaDada, SesionPractica, TemaId
 } from '../types';
 import { cerroCancionEn } from './cancion.ts';
+import { eco } from './ecos.ts';
 import { cascada } from './movimiento.ts';
 import { parar, tocarPasos, esPiano } from './piano.ts';
+import { chispas } from './recompensa.ts';
+import { cambiar } from './transicion.ts';
 
 export const CFG = { pausa: 650 };   // ms antes de pasar sola a la siguiente tras un acierto
 
@@ -447,6 +450,13 @@ export function responder(resp: RespuestaDada): void {
     : p.tipo === 'oido' ? ' (' + p.notas.map(N.nombreMidi).join(T.tipo === 'oido' && (T.modo === 'asc' || T.modo === 'desc') ? ' → ' : ' + ').replace(/#/g, '♯') + ')'
       : 'detalle' in p && p.detalle ? ' ' + p.detalle : '';
   pintarPregunta({ ok, texto: 'Era ' + era + detalle + ' · dijiste ' + dicho });
+  if (ok) {
+    let seguidas = 0;
+    for (let k = s.hechas.length - 1; k >= 0 && s.hechas[k]?.[1]; k--) seguidas++;
+    const racha = seguidas >= 3 && seguidas % 3 === 0;                       // cada 3 aciertos seguidos: premio un poco mayor
+    if (racha) { eco.racha(seguidas); caja.querySelector('.pr-feedback')?.append(el('p', { className: 'pr-racha' }, '🔥 ' + seguidas + ' seguidas')); } else eco.ok();
+    chispas(caja.querySelector('.pr-feedback'), racha ? 16 : 6);
+  } else eco.mal();
   if (ok) temporizador = setTimeout(() => siguiente(), CFG.pausa);
 }
 
@@ -479,6 +489,9 @@ function terminar(): void {
         el('button', { type: 'button', onclick: () => { alMenu(); } }, 'Otro ejercicio'))));
   requerir('pr-resultado').focus();
   cascada(caja.querySelector('.ccuerpo'));
+  const frac = s && s.n ? s.a / s.n : 0;
+  eco.fin(frac);
+  if (frac >= 0.8) requestAnimationFrame(() => chispas(caja.querySelector('#pr-resultado'), 24));
 }
 
 // --- teclado del ordenador / tablet con teclado ---
@@ -505,7 +518,7 @@ function alTeclear(e: KeyboardEvent): void {
 }
 
 /** Cambia de pantalla y lo deja anotado en el DOM (la sincronización solo actualiza el inicio de Practicar). */
-function fijarPantalla(p: PantallaPractica): void { pantalla = p; caja.dataset['pantalla'] = p; }
+function fijarPantalla(p: PantallaPractica): void { if (p !== pantalla) cambiar(caja); pantalla = p; caja.dataset['pantalla'] = p; }
 
 // --- abrir y cerrar ---
 function abrir(): void {

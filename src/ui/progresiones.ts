@@ -8,7 +8,9 @@ import {
 } from '../music/progresiones';
 import type { Calidad, EstadProg, Fecha, ModuloProgresiones, ProgresionDisponible, RetoProgresion } from '../types';
 import { abrirCancion } from './cancion.ts';
+import { eco } from './ecos.ts';
 import { datos } from './lista.ts';
+import { chispas } from './recompensa.ts';
 
 const PREF = 'repertorio-prog-pref', EST = 'repertorio-prog-v1', TONOS_K = 'repertorio-tonos-v1';
 const GUARDIA = 350;   // ms tras ver la respuesta en los que un doble toque no contesta por error
@@ -86,6 +88,7 @@ function responder(bien: boolean): void {
   registrar(est, r.item, cuenta, s.ms); guardar(EST, est);
   guardar(TONOS_K, registrarTono(limpiarTonos(leer<unknown>(TONOS_K, null)), r.destino, cuenta, hoyLocal())); contarHoy();
   s.hechas.push({ item: r.item, rotulo: rotulo(r), bien: cuenta, ms: s.ms });
+  if (cuenta) eco.ok(); else eco.mal();
   siguiente(s);
 }
 // Abre la canción del reto encima de Practicar (el atrás o Esc la cierra y vuelves al reto).
@@ -128,6 +131,9 @@ function resultado(s: Sesion): void {
       lentos.length > 1 ? el('div', { className: 'parte' }, el('h3', {}, 'Las más lentas'), el('div', { className: 'chips' }, ...lentos.map(x => chip(x, seg(x.ms))))) : null,
       el('p', {}, el('button', { type: 'button', className: 'primario', id: 'pg-repetir', onclick: () => empezar(total) }, 'Repetir'), ' ', el('button', { type: 'button', id: 'pg-opciones', onclick: () => menu() }, 'Cambiar opciones'))));
   document.getElementById('pg-resultado')?.focus({ preventScroll: true });
+  const frac = total ? a.length / total : 0;
+  eco.fin(frac);
+  if (frac >= 0.8) requestAnimationFrame(() => chispas(document.getElementById('pg-resultado'), 24));
 }
 
 // Atajos de teclado (PC/tablet): V = ver la respuesta, F = fallé. Enter ya funciona en el botón que tiene el foco.
