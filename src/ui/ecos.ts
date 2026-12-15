@@ -67,11 +67,11 @@ export function iniciarEcos(): void {
   const tema = requerir('tema');
   tema.parentElement?.insertBefore(b, tema);
 
-  document.addEventListener('pointerdown', e => {
+  document.addEventListener('click', e => {                    // al hacer clic (soltar), no al presionar: sostener un botón no suena
     if (!activo || !(e.target instanceof Element)) return;
     audio();                                                   // se crea en un gesto: así el navegador lo deja sonar
     const t = e.target.closest(OBJETIVO);
     if (!t || t.closest('#timer, .teclado, #ecos')) return;
     ES_NAV.has(t.id) ? eco.pagina() : eco.tap();
-  }, { passive: true });
+  });
 }

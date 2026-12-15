@@ -395,4 +395,8 @@ export function iniciarEditor(): void {
     el('button', { type: 'button', className: 'primario', onclick: () => abrirForm(null) }, '+ Nueva')));
   ganchos.acciones = i => el('div', { className: 'fila-acciones' }, el('button', { type: 'button', onclick: () => { const c = datos().canciones[i]; if (c) abrirForm(c); } }, 'Editar'));
   renderLista();
+  // Numera por posición en la lista que ves (si filtras o buscas, vuelve a contar desde 1)
+  const lista = requerir('lista'), numerar = (): void => lista.querySelectorAll<HTMLElement>('.fila').forEach((f, k) => { f.dataset['n'] = String(k + 1); });
+  new MutationObserver(numerar).observe(lista, { childList: true });
+  numerar();
 }
