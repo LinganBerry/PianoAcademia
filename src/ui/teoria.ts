@@ -10,7 +10,7 @@ import {
 } from '../music/teoria.ts';
 import type { EstadoTeoria, ParOpcion, TonalCampo, TonalLib } from '../types';
 import { cascada, guardarGrupos, vivirGrupos } from './movimiento.ts';
-import { cargarTonal, cargarTone, crearPiano, encolar, estadoPiano, frecuencia, instrumento, parar, toneCargado } from './piano.ts';
+import { cargarTonal, cargarTone, crearPiano, despertarTone, encolar, estadoPiano, frecuencia, instrumento, parar, toneCargado } from './piano.ts';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const sv = (tag: string, attrs: Record<string, string | number> = {}, ...hijos: Array<Node | string>): SVGElement => {
@@ -103,12 +103,12 @@ function tocarTecla(m: number): void {
   pulsar(m, 280);
   const Tone = toneCargado();
   if (!Tone) { precargar(); return; }
-  void Tone.start().then(() => instrumento().triggerAttackRelease(frecuencia(m), 1.8, undefined, 0.8));
+  void despertarTone().then(() => instrumento().triggerAttackRelease(frecuencia(m), 1.8, undefined, 0.8));
 }
 function escuchar(midis: number[], junto: boolean): void {
   const Tone = toneCargado();
   if (!Tone) { precargar(); return; }   // aún cargando: se precarga al abrir Teoría
-  void Tone.start().then(() => {
+  void despertarTone().then(() => {
     parar();
     const inst = instrumento();
     if (junto) { inst.triggerAttackRelease(midis.map(frecuencia), 2.2, undefined, 0.8); midis.forEach(m => pulsar(m, 700)); }
@@ -121,7 +121,7 @@ function escuchar(midis: number[], junto: boolean): void {
 function escucharAcordes(lista: number[][]): void {
   const Tone = toneCargado();
   if (!Tone) { precargar(); return; }
-  void Tone.start().then(() => {
+  void despertarTone().then(() => {
     parar();
     const inst = instrumento();
     lista.forEach((midis, i) => encolar(i * 1000, () => { inst.triggerAttackRelease(midis.map(frecuencia), 1.5, undefined, 0.8); midis.forEach(m => pulsar(m, 850)); }));

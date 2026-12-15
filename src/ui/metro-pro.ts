@@ -3,6 +3,7 @@
 // La lógica (plan de cada pulso, nombre del tempo, tap) está en music/metro-pro; aquí solo hay pantalla y sonido.
 import { guardar, leer } from '../core/almacenamiento.ts';
 import { el } from '../core/dom.ts';
+import { utilizable } from './audio-vivo.ts';
 import { acentosPor, COMPASES, limpiar, MAX, MIN, nombreTempo, plan, SUBS, tap } from '../music/metro-pro.ts';
 import type { Acento, CompasId, ConfigMetro, ModuloPantalla, PulsoMetro, SonidoMetro, SubId } from '../types';
 
@@ -65,7 +66,8 @@ function iniciar(): void {
   try {
     const w = globalThis as VentanaAudio, C = w.AudioContext ?? w.webkitAudioContext;
     if (!C) return;
-    ctx = ctx ?? new C(); void ctx.resume();
+    const c = utilizable(ctx) ? ctx : new C();
+    ctx = c; c.resume().catch(() => { /* hace falta un toque: ya lo hubo */ });
   } catch { return; }
   i = 0; cola = []; luz = -1; sig = ctx.currentTime + 0.08; sonando = true;
   reloj = setInterval(paso, 25); paso(); cuadro = requestAnimationFrame(dibujar); void pedirBloqueo(); pintar();

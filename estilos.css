@@ -1405,7 +1405,7 @@ html.ligero #cancion:not([hidden]), html.ligero #teoria:not([hidden]), html.lige
 .mp .mp-interruptor[aria-checked=true] .mp-palanca { background: var(--accent); }
 .mp .mp-interruptor[aria-checked=true] .mp-palanca::after { transform: translateX(18px); }
 /* Filas que se deslizan: un degradado en los bordes avisa que hay más */
-.dg-tonos, .mp-chips, #teoria .tg, #teoria .teo-doble { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 12px, #000 calc(100% - 26px), transparent 100%); mask-image: linear-gradient(90deg, transparent 0, #000 12px, #000 calc(100% - 26px), transparent 100%); }
+.dg-tonos, .mp-chips { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 12px, #000 calc(100% - 26px), transparent 100%); mask-image: linear-gradient(90deg, transparent 0, #000 12px, #000 calc(100% - 26px), transparent 100%); }
 
 /* Estadísticas: resumen arriba, lo demás plegado y el botón de empezar siempre a mano */
 #practica .est { display: flex; flex-direction: column; gap: .6rem; }
@@ -1795,14 +1795,14 @@ html[data-modo=editor] .fila-acciones button::before { content: "✎ "; }
 
 /* ===== Teoría: teclas que se notan, pastillas más bonitas ===== */
 /* Lo que suena: la tecla se hunde un poco y se aviva en su propio color (sin neón ni transparencias) y deja un aro fino que se apaga */
-#teoria .tk-b.pulsa, #teoria .tk-n.pulsa { transform: translateY(1.5px); }
-#teoria .tk-b.pulsa:not(.on):not(.raiz) { filter: brightness(.9); }                                          /* blanca suelta: se oscurece un poco, como al pulsarla */
-#teoria .tk-n.pulsa:not(.on):not(.raiz) { filter: brightness(1.7) drop-shadow(0 1px 1px rgba(0, 0, 0, .5)); }  /* negra: se aclara y pierde sombra */
-#teoria .tk-b.pulsa:is(.on, .raiz), #teoria .tk-n.pulsa:is(.on, .raiz) { filter: brightness(1.17) saturate(1.08) drop-shadow(0 1px 1px rgba(0, 0, 0, .35)); stroke: rgba(255, 255, 255, .6); }
+#teoria .tk-b.pulsa, #teoria .tk-n.pulsa { transform: translateY(3px); }                                       /* la tecla baja de verdad */
+#teoria .tk-b.pulsa:not(.on):not(.raiz) { filter: brightness(.76) saturate(.9); stroke: #5f5742; }                /* blanca suelta: se oscurece como al pulsarla */
+#teoria .tk-n.pulsa:not(.on):not(.raiz) { filter: brightness(2.2) drop-shadow(0 1px 1px rgba(0, 0, 0, .5)); stroke: rgba(255, 255, 255, .6); }   /* negra suelta: se aclara */
+#teoria .tk-b.pulsa:is(.on, .raiz), #teoria .tk-n.pulsa:is(.on, .raiz) { filter: brightness(.58) saturate(1.35) drop-shadow(0 2px 2px rgba(0, 0, 0, .45)); stroke: #fff; stroke-width: 1.6px; }   /* nota del acorde o la escala: color profundo y borde claro, se distingue de un vistazo */
 .tk-b, .tk-n { transition: fill .4s ease-out, transform .35s ease-out, filter .5s ease-out, stroke .4s ease-out; }
 .tk-b.pulsa, .tk-n.pulsa { transition-duration: .05s; }
 .tk-onda { fill: none; stroke: rgba(70, 55, 40, .4); stroke-width: 1.3; pointer-events: none; transform-box: fill-box; transform-origin: center; animation: tk-onda .6s cubic-bezier(.2, .7, .3, 1) forwards; }
-.tk-onda.clara { stroke: rgba(255, 255, 255, .8); }
+.tk-onda.clara { stroke: rgba(255, 255, 255, .9); stroke-width: 1.6; }
 @keyframes tk-onda { from { transform: scale(.25); opacity: .9; } to { transform: scale(1.35); opacity: 0; } }
 @keyframes tecla-on { from { filter: brightness(1.28); } }
 @media (prefers-reduced-motion: no-preference) { html:not(.ligero) #teoria .teclado :is(.tk-b, .tk-n).on { animation: tecla-on .6s var(--suave) backwards; animation-delay: calc(var(--k, 0) * 24ms); } }
@@ -1812,6 +1812,8 @@ html[data-modo=editor] .fila-acciones button::before { content: "✎ "; }
 #teoria .tg button[aria-pressed=true] { font-weight: 800; }
 .luz { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 30%, transparent), color-mix(in srgb, var(--accent) 12%, transparent)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent), 0 8px 20px color-mix(in srgb, var(--accent) 34%, transparent), inset 0 1px 0 rgba(255, 255, 255, .45); }
 .luz.mueve { transition: transform .55s var(--muelle), width .55s var(--muelle), height .55s var(--muelle); }
+/* Teoría: la pastilla elegida es plana y limpia (tinte suave y borde), sin degradado ni resplandor */
+#teoria .luz { background: color-mix(in srgb, var(--accent) 10%, transparent); box-shadow: none; }
 
 /* El tono de la derecha también se siente tocable */
 .fila .tono { cursor: pointer; }
@@ -1828,3 +1830,30 @@ html[data-modo=editor] .fila-acciones button::before { content: "✎ "; }
 .rr-regla { display: inline-flex; align-items: center; }
 .rr-idea { border-left: 3px solid color-mix(in srgb, var(--rp, transparent) 75%, transparent); }
 
+
+/* ===== Estadísticas: último upgrade visual (solo forma, sin tocar la lógica) ===== */
+#practica .ccuerpo.est #pr-stats { margin: .1rem 0 .55rem; font-size: 1.45rem; letter-spacing: -.01em; }
+/* Mapa de 24 tonalidades: celdas planas y redondeadas; "sin tocar" casi invisible, "en proceso" ámbar suave, "dominada" verde pleno */
+#practica .est .tn-rejilla { gap: .32rem; }
+#practica .est button.tn:not(.primario):not(.tm-cta) { box-shadow: none; }
+#practica .est button.tn.tn-dominada:not(.primario):not(.tm-cta) { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5); }
+#practica .est .tn { min-height: 38px; border-radius: 11px; font-size: .9rem; transition: transform .15s var(--muelle, ease-out); }
+#practica .est .tn:active { transform: scale(.94); }
+#practica .est .tn-nuevo { background: color-mix(in srgb, var(--line) 26%, transparent); border-color: transparent; color: var(--muted); font-weight: 700; }
+#practica .est .tn-proceso { background: color-mix(in srgb, #ffb020 22%, transparent); border-color: #f2a516; }
+#practica .est .tn-dominada { background: linear-gradient(180deg, #5ee092, #34c56f); border-color: #2fb865; color: #052b16; }
+#practica .est .tn-p { border-radius: 5px; }
+#practica .est .tn-detalle { padding-top: .45rem; border-top: 1px solid var(--line); }
+/* Tarjetas de resumen: una marca de color arriba y el número bien grande */
+#practica .est .est-resumen { gap: .45rem; margin: .7rem 0; }
+#practica .est .est-tarjeta { position: relative; overflow: hidden; padding: .75rem .2rem .55rem; border-radius: 14px; box-shadow: none; }
+#practica .est .est-tarjeta::before { content: ''; position: absolute; top: 0; left: 26%; right: 26%; height: 3px; border-radius: 0 0 3px 3px; background: var(--accent); }
+#practica .est .est-tarjeta b { font-size: 1.45rem; font-variant-numeric: tabular-nums; }
+#practica .est .est-tarjeta span { margin-top: .15rem; font-size: .68rem; font-weight: 650; }
+/* Últimos 7 días: cada barra sobre su carril, con un brillo suave arriba; hoy queda marcado */
+#practica .est .est-barras { height: 6.9rem; gap: .35rem; }
+#practica .est .est-pila { border-radius: 10px; background: color-mix(in srgb, var(--line) 28%, transparent); overflow: hidden; }
+#practica .est .est-barra { position: relative; width: 100%; max-width: none; border-radius: 8px 8px 0 0; }
+#practica .est .est-barra::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(180deg, rgba(255, 255, 255, .3), rgba(255, 255, 255, 0) 65%); }
+#practica .est .est-col.hoy .est-pila { outline: 2px solid color-mix(in srgb, var(--accent) 60%, transparent); outline-offset: 1px; }
+#practica .est .est-col i { font-weight: 800; color: var(--ink); }

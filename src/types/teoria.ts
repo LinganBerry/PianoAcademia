@@ -63,7 +63,9 @@ export interface ToneLib {
   Synth: unknown;
   Frequency(m: number, tipo: 'midi'): ToneFrecuencia;
   start(): Promise<void>;
-  getContext(): { clockSource: string };
+  Context: new (o?: { clockSource?: string }) => unknown;
+  setContext(c: unknown): void;
+  getContext(): { clockSource: string; rawContext?: { state: string } };
 }
 
 /** Un paso de lo que toca el piano compartido con Practicar. */

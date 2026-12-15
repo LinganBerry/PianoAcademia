@@ -90,6 +90,18 @@ export function parar(): void {
   respaldo?.releaseAll();
 }
 export const esPiano = (): boolean => pianoListo;
+/** Reanuda Tone; si su contexto murió (iPhone tras bloquear o interrumpir), le crea uno nuevo y rehace el piano. */
+export async function despertarTone(): Promise<void> {
+  const Tone = ventana().Tone; if (!Tone) return;
+  try {
+    if (Tone.getContext().rawContext?.state === 'closed') {
+      parar(); piano = null; respaldo = null; pianoListo = pianoFallo = false;
+      Tone.setContext(new Tone.Context({ clockSource: 'timeout' }));
+      crearPiano();
+    }
+  } catch { /* si no se puede rehacer, sigue con lo que haya */ }
+  await Tone.start();
+}
 /** Archivos que hacen falta para tocar sin internet (los usará "Preparar sin internet"): así la lista no se copia a mano. */
 export const archivosAudio = (): string[] => ['/vendor/Tone.js', '/vendor/tonal.min.js', ...Object.values(PIANO).map(f => '/vendor/piano/' + f)];
 
@@ -98,7 +110,7 @@ export async function tocarPasos(pasos: readonly PasoAudio[]): Promise<void> {
   await cargarTone(); crearPiano();
   const Tone = ventana().Tone;
   if (!Tone) throw new Error('Tone no está cargado');
-  await Tone.start();
+  await despertarTone();
   for (let i = 0; i < 50 && !pianoListo && !pianoFallo; i++) await new Promise<void>(ok => setTimeout(ok, 100));   // espera hasta 5 s al piano real
   parar();
   const inst = instrumento();

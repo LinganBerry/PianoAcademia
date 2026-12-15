@@ -1,5 +1,6 @@
 /** El piano y las campanas de TimerPiano: todo sintetizado con Web Audio, sin archivos. */
 import type { AreaId } from '../../types';
+import { utilizable } from '../audio-vivo.ts';
 
 export const BPM_MIN = 30, BPM_MAX = 240;
 const acotar = (n: number, a: number, b: number): number => Math.max(a, Math.min(b, n));
@@ -25,7 +26,8 @@ export function init(): AudioContext | null {
       const r = c.createGain(); r.gain.value = 0.28; r.connect(conv); conv.connect(comp);
       ctx = c; master = m; reverb = r;
     }
-    if (ctx.state === 'suspended') ctx.resume().catch(() => { /* nada */ });
+    if (!utilizable(ctx)) { ctx = master = reverb = null; return init(); }
+    if (ctx.state !== 'running') ctx.resume().catch(() => { /* nada */ });   // 'suspended' e 'interrupted' (iPhone)
     return ctx;
   } catch { ctx = master = reverb = null; return null; }
 }
