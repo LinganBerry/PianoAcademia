@@ -56,7 +56,9 @@ function teclado(notas: readonly string[], raiz: string): SVGElement {
   for (let o = 0; o < 2; o++) {
     blancas.forEach((c, i) => {
       const x = (o * 7 + i) * W;
-      svg.append(sv('rect', { x, y: 0, width: W, height: H, class: clase(c, 'tk-b'), 'data-midi': 60 + o * 12 + c }));
+      const r = sv('rect', { x, y: 0, width: W, height: H, class: clase(c, 'tk-b'), 'data-midi': 60 + o * 12 + c });
+      if (por.has(c)) r.style.setProperty('--k', (x / W).toFixed(2));   // posición: las teclas encendidas se iluminan en ola, de izquierda a derecha
+      svg.append(r);
       const n = por.get(c);
       if (n !== undefined) etiquetas.push(sv('text', { x: x + W / 2, y: H - 8, class: 'tk-t' }, n));
     });
@@ -64,7 +66,9 @@ function teclado(notas: readonly string[], raiz: string): SVGElement {
   for (let o = 0; o < 2; o++) {
     negras.forEach(([c, izq]) => {
       const x = (o * 7 + izq + 1) * W - BW / 2;
-      svg.append(sv('rect', { x, y: 0, width: BW, height: NEG, class: clase(c, 'tk-n'), 'data-midi': 60 + o * 12 + c }));
+      const r = sv('rect', { x, y: 0, width: BW, height: NEG, class: clase(c, 'tk-n'), 'data-midi': 60 + o * 12 + c });
+      if (por.has(c)) r.style.setProperty('--k', ((x + BW / 2) / W).toFixed(2));
+      svg.append(r);
       const n = por.get(c);
       if (n !== undefined) etiquetas.push(sv('text', { x: x + BW / 2, y: NEG - 8, class: 'tk-t' }, n));
     });

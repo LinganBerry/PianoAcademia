@@ -20,7 +20,8 @@ function audio(): AudioContext | null {
       g.gain.value = 0.5; g.connect(comp); comp.connect(c.destination);
       ctx = c; sal = g;
     }
-    if (ctx.state === 'suspended') ctx.resume().catch(() => { /* nada */ });
+    if (ctx.state === 'closed') { ctx = sal = null; return audio(); }
+    if (ctx.state !== 'running') ctx.resume().catch(() => { /* nada */ });   // también 'interrupted' (iPhone al volver a la app)
     return ctx;
   } catch { ctx = sal = null; return null; }
 }
@@ -97,7 +98,7 @@ export function iniciarEcos(): void {
     if (!activo || !(e.target instanceof Element)) return;
     audio();                                                   // se crea en un gesto: así el navegador lo deja sonar
     const t = e.target.closest(OBJETIVO);
-    if (!t || t.closest('#timer, .teclado, #ecos')) return;
+    if (!t || t.closest('#timer, #teoria, #ecos')) return;     // el timer, Teoría y su piano ya tienen su propio sonido
     ES_NAV.has(t.id) ? eco.pagina() : eco.tap();
   });
 }

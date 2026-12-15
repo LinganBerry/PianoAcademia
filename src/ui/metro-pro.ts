@@ -14,6 +14,7 @@ type ConstructorAudio = new () => AudioContext;
 interface VentanaAudio { AudioContext?: ConstructorAudio; webkitAudioContext?: ConstructorAudio }
 
 let caja: HTMLElement | null = null, volverFn: () => void = () => {}, cfg: ConfigMetro = limpiar(leer<unknown>(CLAVE, null));
+const NOMBRE_SUB: Record<SubId, string> = { 1: 'Negras', 2: 'Corcheas', 3: 'Tresillos', 4: 'Semicorcheas' };
 let ctx: AudioContext | null = null, reloj: ReturnType<typeof setInterval> | null = null, cuadro = 0, bloqueo: WakeLockSentinel | null = null;
 const marcas: number[] = [];
 let masAbierto = false, sonando = false, i = 0, sig = 0, cola: Array<{ t: number; p: PulsoMetro }> = [], luz = -1, escuchando = false;
@@ -103,7 +104,8 @@ function pintar(): void {
     el('div', { className: 'mp-cab' },
       el('div', { className: 'mp-bpm-caja' },
         el('button', { type: 'button', className: 'mp-paso', id: 'mp-m5', 'aria-label': 'Bajar 5', onclick: () => cambiar({ bpm: cfg.bpm - 5 }) }, '−5'),
-        el('div', { className: 'mp-bpm-num' }, el('span', { id: 'mp-bpm', className: 'mp-bpm' }, String(cfg.bpm)), el('span', { className: 'a' }, nombreTempo(cfg.bpm))),
+        el('div', { className: 'mp-bpm-num' }, el('span', { id: 'mp-bpm', className: 'mp-bpm' }, String(cfg.bpm)), el('span', { className: 'a' }, nombreTempo(cfg.bpm)),
+          el('span', { className: 'mp-resumen', id: 'mp-resumen' }, el('span', { className: 'mp-pill' }, cfg.compas), el('span', { className: 'mp-pill' }, SUBS[cfg.sub] + ' ' + NOMBRE_SUB[cfg.sub]))),
         el('button', { type: 'button', className: 'mp-paso', id: 'mp-p5', 'aria-label': 'Subir 5', onclick: () => cambiar({ bpm: cfg.bpm + 5 }) }, '+5')),
       el('input', {
         type: 'range', id: 'mp-rango', min: String(MIN), max: String(MAX), value: String(cfg.bpm), 'aria-label': 'Tempo',
@@ -119,9 +121,11 @@ function pintar(): void {
         onclick: () => { const ac = [...cfg.acentos]; ac[k] = sigAcento(a); cambiar({ acentos: ac }); }
       }, String(k + 1)))),
     el('p', { className: 'a mp-nota', id: 'mp-compas-n' }, t + ' tiempos · toca un número para cambiar su fuerza'),
-    chips<CompasId>('mp-compas', (Object.keys(COMPASES) as CompasId[]).map(c => [c, c] as const), cfg.compas, v => cambiar({ compas: v }), 'Compás'),
+    el('div', { className: 'mp-grupo' }, el('p', { className: 'mp-etq' }, 'Compás'),
+      chips<CompasId>('mp-compas', (Object.keys(COMPASES) as CompasId[]).map(c => [c, c] as const), cfg.compas, v => cambiar({ compas: v }), 'Compás')),
     el('div', { className: 'mp-doble' },
-      chips<SubId>('mp-sub', ([1, 2, 3, 4] as const).map(s => [s, SUBS[s]] as const), cfg.sub, v => cambiar({ sub: v }), 'Subdivisión'),
+      el('div', { className: 'mp-grupo' }, el('p', { className: 'mp-etq' }, 'Subdivisión'),
+        chips<SubId>('mp-sub', ([1, 2, 3, 4] as const).map(s => [s, SUBS[s]] as const), cfg.sub, v => cambiar({ sub: v }), 'Subdivisión')),
       el('label', { className: 'mp-swing' + (cfg.sub === 2 ? '' : ' off') }, el('span', {}, 'Swing ' + cfg.swing + '%'),
         el('input', { type: 'range', id: 'mp-swing', min: '50', max: '75', value: String(cfg.swing), disabled: cfg.sub !== 2, 'aria-label': 'Swing', onchange: e => cambiar({ swing: Number(valorDe(e)) }) }))),
     el('details', { className: 'mp-mas' + (cfg.entrena ? ' activo' : ''), id: 'mp-mas', open: masAbierto, ontoggle: e => { if (e.target instanceof HTMLDetailsElement) masAbierto = e.target.open; } },

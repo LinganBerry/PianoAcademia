@@ -82,7 +82,10 @@ function fila({ c, i }: Fila): HTMLElement {
     c.artista && el('span', { className: 'a' }, c.artista),
     c.nota && el('span', { className: 'a' }, c.nota));
   cuerpo.onclick = () => abrirCancion(c, cuerpo);
-  return el('div', { className: 'fila' + (c === cancionUltima() ? ' ultima' : '') }, cuerpo, pastilla(c.tono), modoEditor && ganchos.acciones ? ganchos.acciones(i) : null);
+  const fila = el('div', { className: 'fila' + (c === cancionUltima() ? ' ultima' : '') }, cuerpo, pastilla(c.tono), modoEditor && ganchos.acciones ? ganchos.acciones(i) : null);
+  // el tono (y el resto de la fila) también abre la canción; los botones de la fila siguen siendo solo suyos
+  fila.addEventListener('click', e => { if (e.target instanceof Element && !e.target.closest('button, a, .fila-acciones')) abrirCancion(c, cuerpo); });
+  return fila;
 }
 
 let tonoPintado: string | null = null;   // para animar la entrada de las filas solo al abrir o al cambiar de tono (no en cada letra que escribes)

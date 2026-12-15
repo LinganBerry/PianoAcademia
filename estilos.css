@@ -1770,3 +1770,45 @@ html[data-modo=editor] .fila-acciones button::before { content: "✎ "; }
 
 /* Estadísticas: el botón fijo de abajo ya no tapa lo último */
 #practica .ccuerpo.est { padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px)); }
+
+/* ===== Metrónomo: se ve qué compás y qué subdivisión están elegidos; el entrenador deja de verse tosco ===== */
+.mp .mp-grupo { display: grid; gap: .2rem; }
+.mp .mp-etq { margin: 0; font-size: .72rem; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.mp .mp-resumen { display: flex; justify-content: center; gap: .4rem; margin-top: .45rem; }
+.mp .mp-pill { padding: .15rem .7rem; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); background: color-mix(in srgb, var(--accent) 13%, transparent); font-size: .82rem; font-weight: 750; }
+.mp .mp-chips button { border-radius: 999px; transition: background-color .25s, color .25s, border-color .25s, box-shadow .3s, transform .35s var(--muelle); }
+.mp .mp-chips button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--sobre-accent, #fff); font-weight: 750; box-shadow: 0 5px 14px color-mix(in srgb, var(--accent) 38%, transparent); transform: translateY(-1px) scale(1.04); }
+
+.mp .mp-mas { padding: 0 1rem 1rem; border-radius: 20px; background: var(--vidrio, var(--fila2)); box-shadow: var(--sombra, none), var(--brillo, none); }
+.mp .mp-mas summary { min-height: 60px; }
+.mp .mp-mas-t { display: flex; align-items: center; gap: .6rem; font-size: 1.02rem; }
+.mp .mp-mas-t::before { content: ""; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 55%, transparent); }
+.mp .mp-mas[open] summary { border-bottom: 1px solid var(--line); margin-bottom: .8rem; }
+.mp .mp-interruptor { padding: .55rem .8rem; border: 1px solid var(--line); border-radius: 14px; background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.mp .mp-interruptor[aria-checked=true] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.mp .mp-ent { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin: .7rem 0; }
+.mp .mp-num { flex-direction: column; align-items: stretch; gap: .25rem; text-align: center; font-size: .72rem; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.mp .mp-num input { width: 100%; min-height: 48px; border-radius: 14px; font-size: 1.15rem; font-weight: 750; letter-spacing: 0; text-transform: none; color: var(--ink); }
+.mp .mp-mas .mp-chips { margin: .3rem 0 .8rem; padding: 0; }
+.mp .mp-vol { gap: .4rem; font-size: .72rem; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.mp .mp-vol input { accent-color: var(--accent); }
+
+/* ===== Teoría: teclas que se notan, pastillas más bonitas ===== */
+/* Lo que suena se enciende dorado, se hunde y brilla; si suenan varias a la vez (acorde), el resto del teclado se apaga un poco */
+#teoria .tk-b.pulsa, #teoria .tk-n.pulsa { fill: #ffd166; stroke: #fff1c2; stroke-width: 1.4; transform: translateY(3px); filter: drop-shadow(0 0 7px rgba(255, 209, 102, .95)) brightness(1.06); }
+#teoria .tk-b.pulsa:not(.on):not(.raiz), #teoria .tk-n.pulsa:not(.on):not(.raiz) { fill: #cfdcff; stroke: #eaf0ff; filter: drop-shadow(0 0 5px rgba(160, 190, 255, .9)); }
+#teoria .teclado:has(.pulsa ~ .pulsa) :is(.tk-b, .tk-n):not(.pulsa) { opacity: .5; }
+.tk-b, .tk-n { transition: fill .4s ease-out, transform .4s ease-out, filter .5s ease-out, opacity .35s ease-out, stroke .4s ease-out; }
+.tk-b.pulsa, .tk-n.pulsa { transition-duration: .06s; }
+@keyframes tecla-on { from { filter: brightness(2) saturate(1.4); transform: translateY(2px); } }
+@media (prefers-reduced-motion: no-preference) { html:not(.ligero) #teoria .teclado :is(.tk-b, .tk-n).on { animation: tecla-on .6s var(--suave) backwards; animation-delay: calc(var(--k, 0) * 24ms); } }
+/* Pastillas de tónica, modo, acorde: la luz tiene cuerpo y brillo, el texto cambia suave y al tocar se hunden un poco */
+#teoria .tg button, #teoria .teo-doble button { transition: color .25s, border-color .25s, transform .25s var(--muelle); }
+#teoria .tg button:active { transform: scale(.93); }
+#teoria .tg button[aria-pressed=true] { font-weight: 800; }
+.luz { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 30%, transparent), color-mix(in srgb, var(--accent) 12%, transparent)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent), 0 8px 20px color-mix(in srgb, var(--accent) 34%, transparent), inset 0 1px 0 rgba(255, 255, 255, .45); }
+.luz.mueve { transition: transform .55s var(--muelle), width .55s var(--muelle), height .55s var(--muelle); }
+
+/* El tono de la derecha también se siente tocable */
+.fila .tono { cursor: pointer; }
+.mp .mp-doble .mp-chips, .mp .mp-mas .mp-chips { -webkit-mask-image: none; mask-image: none; }   /* caben enteras: sin el degradado que las cortaba */
