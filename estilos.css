@@ -1824,7 +1824,7 @@ html[data-modo=editor] .fila-acciones button::before { content: "✎ "; }
 
 /* ===== Rearmonizar: tono de cada canción con su color y punto de nivel (verde suave → violeta atrevido) ===== */
 .rr-cancion .tono { flex: none; min-width: 3.1rem; min-height: 2.5rem; font-size: 1.05rem; border-radius: 12px; }
-.rr-n1 { --rp: #4cb782; } .rr-n2 { --rp: #3f9fd6; } .rr-n3 { --rp: #e2ad2e; } .rr-n4 { --rp: #e8683a; } .rr-n5 { --rp: #a255d6; }
+.rr-n1 { --rp: #4cb782; } .rr-n2 { --rp: #3f9fd6; } .rr-n3 { --rp: #e2ad2e; } .rr-n4 { --rp: #e8683a; } .rr-n5 { --rp: #a255d6; } .rr-n6 { --rp: #1fb5b0; }
 .rr-punto { display: inline-block; flex: none; width: .62rem; height: .62rem; margin-right: .4rem; border-radius: 50%; background: var(--rp, #999); box-shadow: 0 0 0 2px color-mix(in srgb, var(--rp, #999) 28%, transparent); }
 .rr-seg button { display: inline-flex; align-items: center; justify-content: center; }
 .rr-regla { display: inline-flex; align-items: center; }

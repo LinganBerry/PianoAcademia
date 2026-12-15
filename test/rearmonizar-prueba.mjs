@@ -12,13 +12,13 @@ const J = x => JSON.parse(JSON.stringify(x));
 const ver = (ops, i) => J(ops[i]).map(o => o.acordes.join(' '));
 const NOTE = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
 
-test('cada regla pertenece a un solo nivel, y los 5 niveles juntos cubren todas las reglas del motor', () => {
+test('cada regla pertenece a un solo nivel, y los 6 niveles juntos cubren todas las reglas del motor', () => {
   const ids = M.RULES.map(r => r.id), enNiveles = R.NIVELES.flatMap(n => n.reglas);
   assert.equal(new Set(enNiveles).size, enNiveles.length, 'ninguna regla repetida entre niveles');
   assert.deepEqual([...ids].sort(), [...enNiveles].sort());
-  assert.equal(R.NIVELES.length, 5);
-  assert.deepEqual(J(R.NIVELES).map(n => n.n), [1, 2, 3, 4, 5]);
-  assert.equal(R.nivelDe('ninth'), 1); assert.equal(R.nivelDe('dimPassing'), 2); assert.equal(R.nivelDe('iiV'), 3); assert.equal(R.nivelDe('tritone'), 4); assert.equal(R.nivelDe('backCycle'), 5); assert.equal(R.nivelDe('nada'), 0);
+  assert.equal(R.NIVELES.length, 6);
+  assert.deepEqual(J(R.NIVELES).map(n => n.n), [1, 2, 3, 4, 5, 6]);
+  assert.equal(R.nivelDe('ninth'), 1); assert.equal(R.nivelDe('dimPassing'), 2); assert.equal(R.nivelDe('iiV'), 3); assert.equal(R.nivelDe('tritone'), 4); assert.equal(R.nivelDe('backCycle'), 5); assert.equal(R.nivelDe('dominantNine'), 3); assert.equal(R.nivelDe('tritoneIIV'), 4); assert.equal(R.nivelDe('boogieShuffle'), 6); assert.equal(R.nivelDe('nada'), 0);
 });
 
 test('nivel 1 (adornos) sobre G D Em C: add9, sus2, sus4 y sexta; nada más', () => {
@@ -52,7 +52,7 @@ test('nivel 4: tritono, menor prestado, puerta trasera, sin fundamental y dismin
 });
 
 test('cada idea trae regla, razón, notas y nunca repite el acorde original ni dos ideas iguales', () => {
-  for (let n = 1; n <= 5; n++) {
+  for (let n = 1; n <= 6; n++) {
     const ops = M.opciones(['C', 'Am', 'F', 'G7'], n, 'C');
     ops.forEach((lista, i) => {
       const vistos = new Set();
@@ -90,7 +90,7 @@ test('en los 12 tonos y 6 progresiones comunes, toda idea es un acorde que Tonal
   let total = 0;
   for (let k = 0; k < 12; k++) for (const p of ['I V vi IV', 'I IV V I', 'vi IV I V', 'I vi IV V7', 'ii V I vi', 'i VII VI VII']) {
     const prog = p.split(' ').map(x => NOTE[(k + g[x][0]) % 12] + g[x][1]);
-    for (let n = 1; n <= 4; n++) for (const lista of M.opciones(prog, n, NOTE[k]))
+    for (let n = 1; n <= 6; n++) for (const lista of M.opciones(prog, n, NOTE[k]))
       for (const o of lista) for (const s of o.acordes) { total++; assert.ok(!T.Chord.get(s).empty, s + ' en ' + prog); assert.ok(M.midis(s).length >= 3, s); }
   }
   assert.ok(total > 1500, 'se revisaron muchas ideas: ' + total);
@@ -141,4 +141,44 @@ test('ranking: las ideas salen ordenadas por puntaje y toda idea trae sus motivo
   // un adorno dentro del tono le queda mejor a C que un sustituto que sale de él
   const c = J(M.opciones(['C', 'F'], 4, 'C', true))[0];
   assert.ok(c.findIndex(x => x.id === 'ninth') < c.findIndex(x => x.id === 'modalInterchange'), 'add9 antes que el menor prestado');
+});
+
+test('jazz nuevo: dominante con novena (nivel 3), ii–V de tritono y dominante lidio (nivel 4), también hacia un menor', () => {
+  const n3 = M.opciones(['Dm7', 'G7', 'Cmaj7'], 3, 'C');
+  assert.ok(ver(n3, 1).includes('G9'), 'G7 con novena'); assert.ok(ver(n3, 1).includes('G13'), 'la 13 sigue estando');
+  assert.ok(!ver(n3, 2).some(x => /9$/.test(x)), 'un maj7 no lleva novena de dominante'); assert.ok(!ver(n3, 0).some(x => /^D(m)?9$/.test(x)), 'un menor no es dominante');
+  const n4 = M.opciones(['Dm7', 'G7', 'Cmaj7'], 4, 'C');
+  assert.ok(ver(n4, 2).includes('Dm7 C#7 Cmaj7'), 'ii–bII7–I: Dm7 C#7 Cmaj7'); assert.ok(ver(n4, 1).includes('Am7 Ab7 G7'), 'también hacia un dominante');
+  assert.ok(ver(n4, 1).includes('G7#11'), 'dominante lidio'); assert.ok(ver(n4, 2).includes('Dm7 C#7 Cmaj7'));
+  const menor = M.opciones(['Am', 'E7', 'Am'], 4, 'Am');
+  assert.ok(ver(menor, 0).includes('Bm7b5 Bb7 Am'), 'hacia un menor el ii es m7b5');
+  assert.deepEqual(J(n4)[2].find(x => x.id === 'tritoneIIV').notas.map(ns => ns.length), [4, 4, 4], 'cada acorde se puede tocar');
+});
+
+test('nivel 6 (groove): sobre C F G7 C salen el I7/IV7 de blues, el shuffle de boogie, el turnaround, los vaivenes y el bajo de merengue; nada de otros niveles', () => {
+  const o = M.opciones(['C', 'F', 'G7', 'C'], 6, 'C');
+  for (const op of o) for (const x of J(op)) assert.equal(x.nivel, 6);
+  assert.deepEqual([...ver(o, 0)].sort(), ['C Bb', 'C C/G', 'C C6 C7 C6', 'C G7', 'C7', 'C7 A7 D7 G7']);
+  assert.deepEqual([...ver(o, 1)].sort(), ['F F/C', 'F F6 F7 F6', 'F7'], 'el IV: sin turnaround ni vaivenes del I');
+  assert.deepEqual([...ver(o, 2)].sort(), ['G G6 G7 G6', 'G7 G7/D'], 'el V7 ya es dominante: boogie y bajo, sin I7');
+  assert.ok(ver(o, 3).includes('C C6 C7 C6'));
+});
+
+test('groove: deslizamiento IV → #IV° → I/5 solo de IV hacia I; el turnaround solo desde el I; el vaivén usa el V7 del tono', () => {
+  assert.ok(ver(M.opciones(['F', 'C'], 6, 'C'), 0).includes('F7 F#dim7 C/G'));
+  assert.ok(!ver(M.opciones(['F', 'G'], 6, 'C'), 0).includes('F7 F#dim7 C/G'), 'IV hacia V no desliza');
+  assert.ok(!ver(M.opciones(['F', 'C'], 6, 'C'), 0).includes('C7 A7 D7 G7'), 'el turnaround pertenece al I');
+  assert.ok(ver(M.opciones(['G', 'D'], 6, 'G'), 0).includes('G D7'), 'en Sol, el vaivén es G → D7');
+  assert.ok(ver(M.opciones(['G', 'D'], 6, 'G'), 0).includes('G7') && ver(M.opciones(['G', 'D'], 6, 'G'), 0).includes('G F'), 'I7 de blues y bVII de Sol');
+  assert.deepEqual(J(M.opciones(['F', 'C'], 6, 'C'))[0].find(x => x.id === 'bluesSlide').notas[2], ['G', 'C', 'E'], 'C/G lleva la quinta en el bajo');
+  assert.ok(ver(M.opciones(['Am', 'Dm'], 6, 'C'), 0).includes('Am Am/E'), 'un menor también lleva la quinta en el bajo');
+  assert.ok(!M.opciones(['Am'], 6, 'C')[0].some(x => ['bluesDominant', 'boogieShuffle', 'mixolydianVamp', 'tonicDominantVamp'].includes(x.id)), 'el menor no es blues mayor');
+  assert.deepEqual(J(M.opciones(['N.C.'], 6, 'C')), [[]]);
+});
+
+test('acumular hasta el nivel 6 trae jazz y groove juntos, sin repetir', () => {
+  const todo = M.opciones(['C', 'F', 'G7', 'C'], 6, 'C', true);
+  const niveles = new Set(J(todo[0]).map(x => x.nivel));
+  assert.deepEqual([...niveles].sort(), [1, 2, 3, 4, 5, 6]);
+  for (const lista of todo) { const v = new Set(); for (const x of J(lista)) { assert.ok(!v.has(x.acordes.join(' ')), 'repetida: ' + x.acordes); v.add(x.acordes.join(' ')); } }
 });

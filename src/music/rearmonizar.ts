@@ -34,9 +34,10 @@ const noteName = (chroma: number): string => NOTES[((chroma % 12) + 12) % 12] ??
 export const NIVELES: readonly NivelRearm[] = [
   { n: 1, nombre: 'Adornos', texto: 'El mismo acorde con una nota más: add9, sus2, sus4 y sexta.', reglas: ['ninth', 'sus2', 'sus4', 'sixth'] },
   { n: 2, nombre: 'Más color y notas de paso', texto: 'Séptimas, un disminuido entre dos acordes, el relativo y el mediante.', reglas: ['seventh', 'dimPassing', 'diatonicPassing', 'relative', 'mediant'] },
-  { n: 3, nombre: 'Dominantes y ii-V', texto: 'Acordes que preparan al siguiente: dominante secundario, ii-V y líneas.', reglas: ['secondaryDominant', 'iiV', 'secondaryIIV', 'dominantColor', 'alteredDominant', 'minorLine', 'majorLine'] },
-  { n: 4, nombre: 'Prestados y sustitutos', texto: 'Menor prestado, puerta trasera, tritono y otros sustitutos.', reglas: ['modalInterchange', 'plagalMinor', 'backdoor', 'tritone', 'chromaticApproach', 'rootlessDominant', 'dimDominant'] },
-  { n: 5, nombre: 'Ciclos y bajo caminando', texto: 'Cadenas de dominantes que caen por quintas y bajos que caminan hacia el siguiente acorde con inversiones (C/E, G/B, C/G), muy usados en gospel y alabanza.', reglas: ['backCycle', 'bassWalk', 'bassDown', 'bassFifth', 'bassPedal'] }
+  { n: 3, nombre: 'Dominantes y ii-V', texto: 'Acordes que preparan al siguiente: dominante secundario, ii-V y líneas.', reglas: ['secondaryDominant', 'iiV', 'secondaryIIV', 'dominantNine', 'dominantColor', 'alteredDominant', 'minorLine', 'majorLine'] },
+  { n: 4, nombre: 'Prestados y sustitutos', texto: 'Menor prestado, puerta trasera, tritono y otros sustitutos.', reglas: ['modalInterchange', 'plagalMinor', 'backdoor', 'tritone', 'tritoneIIV', 'chromaticApproach', 'rootlessDominant', 'dimDominant', 'lydianDominant'] },
+  { n: 5, nombre: 'Ciclos y bajo caminando', texto: 'Cadenas de dominantes que caen por quintas y bajos que caminan hacia el siguiente acorde con inversiones (C/E, G/B, C/G), muy usados en gospel y alabanza.', reglas: ['backCycle', 'bassWalk', 'bassDown', 'bassFifth', 'bassPedal'] },
+  { n: 6, nombre: 'Groove: blues, boogie y merengue', texto: 'Para tocar con ritmo: el I7 del blues, la mano izquierda del boogie-woogie, el turnaround, y los vaivenes y bajos del merengue. Úsalo solo o sumado a los demás.', reglas: ['bluesDominant', 'boogieShuffle', 'bluesTurnaround', 'bluesSlide', 'mixolydianVamp', 'tonicDominantVamp', 'rootFifthBass'] }
 ];
 export const nivelDe = (id: string): number => NIVELES.find(x => x.reglas.includes(id))?.n ?? 0;
 
@@ -241,6 +242,60 @@ export function motor(T: TonalLib): MotorRearm {
       if (!next || !isMajorish(c) || !isTriad(c)) return null;
       if ((chroma(next.tonic) - chroma(c.tonic) + 12) % 12 !== 5) return null;
       return { chords: [c.symbol, c.tonic + 'maj7', c.tonic + '7'], why: `Camino a ${next.symbol}: mientras el acorde se queda quieto, una voz baja ${c.tonic} → ${up(c.tonic, 11)} → ${up(c.tonic, 10)}, y al llegar a ${c.tonic}7 ya es el V de ${next.symbol}, así que la resolución cae sola.` };
+    } },
+    // --- jazz: más color y más sustitutos (niveles 3 y 4) ---
+    { id: 'dominantNine', name: 'Dominante con novena', apply: c => {
+      if (!isDominant(c) || !isSeventh(c)) return null;
+      return { chords: [c.tonic + '9'], why: `${c.tonic}9 suma la 9ª (${up(c.tonic, 2)}) a ${c.symbol}: el dominante más lleno y más de piano, el que suena en el jazz, el funk y el boogie cuando el 7 solo se queda corto.` };
+    } },
+    { id: 'tritoneIIV', name: 'ii–V de tritono', apply: c => {
+      if (!(isMajorish(c) || isMinorish(c) || isDominant(c))) return null;
+      const ii = up(c.tonic, 2) + (isMinorish(c) ? 'm7b5' : 'm7'), sub = up(c.tonic, 1) + '7';
+      return { chords: [ii, sub, c.symbol], why: `${ii} – ${sub} – ${c.symbol} es el ii–V de ${c.symbol} con el V cambiado por su sustituto de tritono: el bajo baja por semitonos (${up(c.tonic, 2)} → ${up(c.tonic, 1)} → ${c.tonic}), una de las líneas más jazz que hay.` };
+    } },
+    { id: 'lydianDominant', name: 'Dominante lidio', apply: c => {
+      if (!isDominant(c) || !isSeventh(c)) return null;
+      return { chords: [c.tonic + '7#11'], why: `${c.tonic}7#11 pone la 11ª aumentada (${up(c.tonic, 6)}) en ${c.symbol}: es el dominante que no pide resolver de quinta, el color de los sustitutos de tritono y del IV7 del blues. Brilla sin la tensión de un 7b9.` };
+    } },
+    // --- groove: blues, boogie-woogie y merengue (nivel 6) ---
+    { id: 'bluesDominant', name: 'Acorde de blues (I7 / IV7)', apply: (c, _next, key) => {
+      const deg = degreeIn(key, c.tonic);
+      if (!isTriad(c) || !isMajorish(c) || (deg !== 0 && deg !== 3)) return null;
+      const grado = deg === 0 ? 'I' : 'IV';
+      return { chords: [c.tonic + '7'], why: `${c.tonic}7 pone la 7ª menor (${up(c.tonic, 10)}) en el ${grado}: en el blues y el boogie todos los acordes son dominantes, y el ${grado}7 no cierra: deja el groove girando.` };
+    } },
+    { id: 'boogieShuffle', name: 'Mano izquierda de boogie', apply: (c, _next, key) => {
+      const deg = degreeIn(key, c.tonic);
+      if ((deg !== 0 && deg !== 3 && deg !== 4) || !((isTriad(c) && isMajorish(c)) || (isDominant(c) && isSeventh(c)))) return null;
+      const t = c.tonic;
+      return { chords: [t, t + '6', t + '7', t + '6'], why: `Es el motor del boogie-woogie: la mano izquierda se mueve sobre ${t} con la quinta (${up(t, 7)}), la 6ª (${up(t, 9)}), la 7ª menor (${up(t, 10)}) y otra vez la 6ª. Se oye ${t} → ${t}6 → ${t}7 → ${t}6; tócalo en corcheas con swing.` };
+    } },
+    { id: 'bluesTurnaround', name: 'Turnaround de blues', apply: (c, _next, key) => {
+      if (degreeIn(key, c.tonic) !== 0 || !((isTriad(c) && isMajorish(c)) || (isDominant(c) && isSeventh(c)))) return null;
+      const t = c.tonic, vi = up(t, 9) + '7', ii = up(t, 2) + '7', v = up(t, 7) + '7';
+      return { chords: [t + '7', vi, ii, v], why: `${t}7 → ${vi} → ${ii} → ${v} es el giro de los últimos compases del blues y del boogie: cada dominante cae una quinta sobre el siguiente (${vi} → ${ii} → ${v}) y ${v} te devuelve al ${t} del principio, así la vuelta nunca se acaba.` };
+    } },
+    { id: 'bluesSlide', name: 'Deslizamiento IV → #IV° → I/5', apply: (c, next, key) => {
+      if (!next || degreeIn(key, c.tonic) !== 3 || !(isMajorish(c) || isDominant(c)) || !isMajorish(next)) return null;
+      if ((chroma(next.tonic) - chroma(c.tonic) + 12) % 12 !== 7) return null;   // solo IV → I
+      const iv = c.tonic + '7', paso = up(c.tonic, 1) + 'dim7', quinta = up(next.tonic, 7), fin = next.tonic + '/' + quinta;
+      return { chords: [iv, paso, fin], why: `${iv} → ${paso} → ${fin}: el bajo sube por semitonos ${c.tonic} → ${up(c.tonic, 1)} → ${quinta} y cae en ${next.symbol} con su quinta abajo. Es el deslizamiento clásico del blues y el gospel para ir del IV al I.` };
+    } },
+    { id: 'mixolydianVamp', name: 'Vaivén mixolidio (I–bVII)', apply: (c, _next, key) => {
+      if (degreeIn(key, c.tonic) !== 0 || !((isTriad(c) && isMajorish(c)) || (isDominant(c) && isSeventh(c)))) return null;
+      const b7 = up(c.tonic, 10);
+      return { chords: [c.symbol, b7], why: `${c.symbol} y ${b7} (el bVII) se alternan sobre el mismo suelo y dan el sonido mixolidio, el del funk, el gospel y el rock de groove. No hay cadencia: el acorde da vueltas y manda el ritmo.` };
+    } },
+    { id: 'tonicDominantVamp', name: 'Vaivén tónica–dominante', apply: (c, _next, key) => {
+      if (degreeIn(key, c.tonic) !== 0 || !((isTriad(c) && isMajorish(c)) || (isDominant(c) && isSeventh(c)))) return null;
+      const v = up(c.tonic, 7) + '7';
+      return { chords: [c.symbol, v], why: `${c.symbol} → ${v}: la tónica y su dominante yendo y viniendo, un motor armónico muy típico del merengue. ${c.tonic} es la casa y ${v} la tensión; al cambiar de uno a otro en cada compás, el baile no se detiene.` };
+    } },
+    { id: 'rootFifthBass', name: 'Bajo de merengue (fundamental–quinta)', apply: c => {
+      const dom = isDominant(c) && isSeventh(c);
+      if (!dom && !(isTriad(c) && (isMajorish(c) || isMinorish(c)))) return null;
+      const quinta = up(c.tonic, 7), sub = c.tonic + (dom ? '7' : isMinorish(c) ? 'm' : '') + '/' + quinta;
+      return { chords: [c.symbol, sub], why: `${sub} es ${c.symbol} con la quinta (${quinta}) en el bajo: la mano izquierda alterna ${c.tonic} y ${quinta}, el paso de bajo del merengue, la bachata y mucha música de baile. El acorde casi no cambia; cambia el balanceo de abajo.` };
     } }
   ];
 

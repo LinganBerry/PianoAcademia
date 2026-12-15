@@ -35,7 +35,7 @@ function selectorNivel(alCambiar: () => void): HTMLElement {
     el('p', { className: 'a', id: 'rr-nivel-texto' }, actual ? `${actual.nombre}: ${actual.texto}` : ''),
     el('div', { className: 'rr-suma-fila' },
       el('button', { type: 'button', id: 'rr-suma', 'aria-pressed': String(suma), onclick: () => { suma = !suma; guardarSuma(suma); alCambiar(); enfocar('#rr-suma'); } }, 'Sumar anteriores'),
-      el('span', { className: 'a', id: 'rr-suma-texto' }, suma ? (nivel === 1 ? 'Activado, pero el nivel 1 no tiene anteriores.' : `Ideas de los niveles 1 a ${nivel} juntas (jazz: nivel 4).`) : 'Apagado: solo este nivel.')));
+      el('span', { className: 'a', id: 'rr-suma-texto' }, suma ? (nivel === 1 ? 'Activado, pero el nivel 1 no tiene anteriores.' : `Ideas de los niveles 1 a ${nivel} juntas (jazz: nivel 4; groove: nivel 6).`) : 'Apagado: solo este nivel.')));
 }
 
 function menu(conservar = false): void {
