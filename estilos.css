@@ -1812,3 +1812,6 @@ html[data-modo=editor] .fila-acciones button::before { content: "✎ "; }
 /* El tono de la derecha también se siente tocable */
 .fila .tono { cursor: pointer; }
 .mp .mp-doble .mp-chips, .mp .mp-mas .mp-chips { -webkit-mask-image: none; mask-image: none; }   /* caben enteras: sin el degradado que las cortaba */
+
+/* Teoría: las filas que se deslizan dejan aire a los lados y arriba/abajo, así la luz de la pastilla elegida no se corta ni la tapa el degradado del borde */
+#teoria .tg:not(.teo-doble .tg), #teoria .teo-doble { padding: 9px 28px 11px 1rem; margin: -9px -1rem -5px; scroll-padding-inline: 1rem 28px; }

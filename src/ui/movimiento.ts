@@ -33,7 +33,7 @@ export function vivirGrupos(raiz: ParentNode, prefijo: string): void {
     if (previa) sc.scrollLeft = previa.scroll;
     // Que la pastilla elegida quede a la vista (antes, al redibujar, la fila volvía al principio y se perdía).
     const fr = sc.getBoundingClientRect(), r = s.getBoundingClientRect();
-    if (fr.width > 0 && (r.left < fr.left + 8 || r.right > fr.right - 8)) sc.scrollLeft += (r.left + r.width / 2) - (fr.left + fr.width / 2);
+    if (fr.width > 0 && (r.left < fr.left + 14 || r.right > fr.right - 30)) sc.scrollLeft += (r.left + r.width / 2) - (fr.left + fr.width / 2);
 
     const luz = document.createElement('span');
     luz.className = 'luz';
