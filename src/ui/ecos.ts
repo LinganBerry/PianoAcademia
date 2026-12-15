@@ -36,8 +36,34 @@ function tono(freq: number, en: number, dur: number, vol: number, tipo: Oscillat
   o.connect(g); g.connect(m); o.start(t); o.stop(t + dur + 0.03);
 }
 
+/** Pellizco tipo kalimba: tono limpio + un armónico agudo que muere rápido. Algo de azar en la afinación fina y en la fuerza para que no suene a muestra pegada. */
+function pluck(freq: number, vol: number): void {
+  const c = audio(), m = sal;
+  if (!activo || !c || !m) return;
+  const t = c.currentTime, cents = (Math.random() - 0.5) * 12, f = freq * 2 ** (cents / 1200);
+  for (const [mult, v, dur] of [[1, 1, 0.34], [4, 0.28, 0.09]] as const) {
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = 'sine'; o.frequency.value = f * mult;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol * v, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(m); o.start(t); o.stop(t + dur + 0.03);
+  }
+}
+
+// Cada clic es la siguiente nota de un paseo al azar por la pentatónica de Do (sube o baja 1–2 pasos, nunca repite): son mini melodías, nunca el mismo "pip".
+const PENTA = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51, 1568];
+let ultima = 3;
+function siguienteNota(): number {
+  const paso = (Math.random() < 0.5 ? -1 : 1) * (Math.random() < 0.3 ? 2 : 1);
+  let n = ultima + paso;
+  if (n < 0 || n >= PENTA.length) n = ultima - paso;
+  n = Math.min(PENTA.length - 1, Math.max(0, n));
+  if (n === ultima) n = ultima > 0 ? ultima - 1 : 1;
+  ultima = n;
+  return PENTA[n] ?? 784;
+}
+
 export const eco = {
-  tap: (): void => tono(560, 0, 0.07, 0.05, 'sine', 820),
+  tap: (): void => pluck(siguienteNota(), 0.05 * (0.85 + Math.random() * 0.3)),
   pagina: (): void => { tono(659, 0, 0.1, 0.05); tono(880, 0.06, 0.14, 0.045); },
   ok: (): void => { tono(784, 0, 0.18, 0.07); tono(1047, 0.07, 0.26, 0.06); },
   mal: (): void => tono(210, 0, 0.2, 0.08, 'triangle', 160),
