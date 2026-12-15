@@ -85,7 +85,17 @@ function teclado(notas: readonly string[], raiz: string): SVGElement {
 // Ilumina un momento la tecla (si el sonido sale de las 2 octavas dibujadas, usa la misma nota en ellas).
 function pulsar(m: number, ms: number): void {
   const k = 60 + (((m - 60) % 24) + 24) % 24;
-  document.querySelectorAll(`#teoria .teclado [data-midi="${k}"]`).forEach(r => { r.classList.add('pulsa'); setTimeout(() => r.classList.remove('pulsa'), ms); });
+  document.querySelectorAll(`#teoria .teclado [data-midi="${k}"]`).forEach(r => { r.classList.add('pulsa'); onda(r); setTimeout(() => r.classList.remove('pulsa'), ms); });
+}
+// Un aro fino que se abre desde la parte baja de la tecla y se apaga (el golpe del martillo). Con "reducir movimiento" no sale.
+function onda(r: Element): void {
+  const svg = r.closest('svg');
+  if (!svg || matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('ligero')) return;
+  const x = Number(r.getAttribute('x')), w = Number(r.getAttribute('width')), h = Number(r.getAttribute('height'));
+  const marcada = r.classList.contains('on') || r.classList.contains('raiz');
+  const c = sv('circle', { cx: x + w / 2, cy: h - (r.classList.contains('tk-n') ? 10 : 15), r: 8, class: 'tk-onda' + (marcada ? ' clara' : '') });
+  svg.append(c);
+  setTimeout(() => c.remove(), 650);
 }
 const precargar = (): void => { void cargarTone().then(crearPiano).catch(() => { /* sin sonido */ }); };
 // Tocar una tecla del teclado dibujado: suena con el piano y se ilumina al instante.

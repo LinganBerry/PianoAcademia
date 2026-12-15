@@ -7,6 +7,7 @@ import { compases } from '../music/romanos.ts';
 import type { CancionPublica, ModuloPantalla } from '../types';
 import { datos } from './lista.ts';
 import { cargarTonal, tocarPasos } from './piano.ts';
+import { pastilla } from './tono.ts';
 
 const NIVEL = 'repertorio-rearm-nivel', SUMA = 'repertorio-rearm-suma';
 type Vista = 'menu' | 'cancion' | 'fuera';
@@ -28,9 +29,9 @@ function selectorNivel(alCambiar: () => void): HTMLElement {
   return el('div', { className: 'parte rr-nivel' },
     el('div', { className: 'rr-nivel-fila' }, el('h3', {}, 'Nivel'),
       el('div', { className: 'tg rr-seg', rol: 'group', 'aria-label': 'Nivel' }, ...NIVELES.map(x => el('button', {
-        type: 'button', 'data-nivel': String(x.n), 'aria-pressed': String(nivel === x.n),
+        type: 'button', 'data-nivel': String(x.n), 'aria-pressed': String(nivel === x.n), title: 'Nivel ' + x.n + ': ' + x.nombre,
         onclick: () => { nivel = x.n; guardar(NIVEL, nivel); alCambiar(); enfocar(`[data-nivel="${x.n}"]`); }
-      }, String(x.n))))),
+      }, el('span', { className: 'rr-punto rr-n' + x.n, 'aria-hidden': 'true' }), String(x.n))))),
     el('p', { className: 'a', id: 'rr-nivel-texto' }, actual ? `${actual.nombre}: ${actual.texto}` : ''),
     el('div', { className: 'rr-suma-fila' },
       el('button', { type: 'button', id: 'rr-suma', 'aria-pressed': String(suma), onclick: () => { suma = !suma; guardarSuma(suma); alCambiar(); enfocar('#rr-suma'); } }, 'Sumar anteriores'),
@@ -47,7 +48,7 @@ function menu(conservar = false): void {
       !listo ? el('p', { id: 'rr-cargando' }, cargando ? 'Cargando la teoría…' : 'No se pudo cargar la teoría. Abre Teoría una vez con internet y vuelve aquí.') : null,
       el('div', { className: 'parte' }, el('h3', {}, 'Tus canciones'),
         canciones.length ? el('div', { className: 'rr-lista', id: 'rr-canciones' }, ...canciones.map(c => el('button', { type: 'button', className: 'rr-cancion', disabled: !listo, onclick: () => abrirCancion(c) },
-          el('span', { className: 'rr-tit' }, el('b', {}, c.titulo || 'Sin título'), c.artista ? el('small', {}, c.artista) : null), c.tono ? el('span', { className: 'rr-tono' }, c.tono) : null)))
+          el('span', { className: 'rr-tit' }, el('b', {}, c.titulo || 'Sin título'), c.artista ? el('small', {}, c.artista) : null), c.tono ? pastilla(c.tono) : null)))
           : el('p', { id: 'rr-vacio' }, 'Aún no tienes canciones con acordes. Guarda una (con internet) y vuelve aquí.'))));
   caja.scrollTop = y;
 }
@@ -93,10 +94,10 @@ function vistaCancion(conservar = false): void {
 
 function tarjeta(o: Idea): HTMLElement {
   const puesto = cambios[sel]?.id === o.id;
-  return el('div', { className: 'rr-idea' + (puesto ? ' en-uso' : ''), 'data-regla': o.id },
+  return el('div', { className: 'rr-idea rr-n' + o.nivel + (puesto ? ' en-uso' : ''), 'data-regla': o.id },
     el('div', { className: 'rr-cab' },
       el('p', { className: 'rt-prog' }, o.acordes.join(' → ')),
-      el('span', { className: 'rr-regla' }, o.regla + (suma ? ' · nivel ' + o.nivel : ''))),
+      el('span', { className: 'rr-regla', title: 'Nivel ' + o.nivel + ': ' + (NIVELES[o.nivel - 1]?.nombre ?? '') }, el('span', { className: 'rr-punto rr-n' + o.nivel, 'aria-hidden': 'true' }), o.regla + (suma ? ' · nivel ' + o.nivel : ''))),
     el('p', { className: 'rr-porque' }, o.porque),
     o.motivos.length ? el('p', { className: 'rr-motivos' }, o.motivos.join(' · ')) : null,
     el('p', { className: 'rr-notas' }, o.acordes.map((s, k) => s + ' · ' + (o.notas[k] ?? []).join(' ')).join('   →   ')),

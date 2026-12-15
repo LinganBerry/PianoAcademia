@@ -1794,13 +1794,17 @@ html[data-modo=editor] .fila-acciones button::before { content: "✎ "; }
 .mp .mp-vol input { accent-color: var(--accent); }
 
 /* ===== Teoría: teclas que se notan, pastillas más bonitas ===== */
-/* Lo que suena se enciende dorado, se hunde y brilla; si suenan varias a la vez (acorde), el resto del teclado se apaga un poco */
-#teoria .tk-b.pulsa, #teoria .tk-n.pulsa { fill: #ffd166; stroke: #fff1c2; stroke-width: 1.4; transform: translateY(3px); filter: drop-shadow(0 0 7px rgba(255, 209, 102, .95)) brightness(1.06); }
-#teoria .tk-b.pulsa:not(.on):not(.raiz), #teoria .tk-n.pulsa:not(.on):not(.raiz) { fill: #cfdcff; stroke: #eaf0ff; filter: drop-shadow(0 0 5px rgba(160, 190, 255, .9)); }
-#teoria .teclado:has(.pulsa ~ .pulsa) :is(.tk-b, .tk-n):not(.pulsa) { opacity: .5; }
-.tk-b, .tk-n { transition: fill .4s ease-out, transform .4s ease-out, filter .5s ease-out, opacity .35s ease-out, stroke .4s ease-out; }
-.tk-b.pulsa, .tk-n.pulsa { transition-duration: .06s; }
-@keyframes tecla-on { from { filter: brightness(2) saturate(1.4); transform: translateY(2px); } }
+/* Lo que suena: la tecla se hunde un poco y se aviva en su propio color (sin neón ni transparencias) y deja un aro fino que se apaga */
+#teoria .tk-b.pulsa, #teoria .tk-n.pulsa { transform: translateY(1.5px); }
+#teoria .tk-b.pulsa:not(.on):not(.raiz) { filter: brightness(.9); }                                          /* blanca suelta: se oscurece un poco, como al pulsarla */
+#teoria .tk-n.pulsa:not(.on):not(.raiz) { filter: brightness(1.7) drop-shadow(0 1px 1px rgba(0, 0, 0, .5)); }  /* negra: se aclara y pierde sombra */
+#teoria .tk-b.pulsa:is(.on, .raiz), #teoria .tk-n.pulsa:is(.on, .raiz) { filter: brightness(1.17) saturate(1.08) drop-shadow(0 1px 1px rgba(0, 0, 0, .35)); stroke: rgba(255, 255, 255, .6); }
+.tk-b, .tk-n { transition: fill .4s ease-out, transform .35s ease-out, filter .5s ease-out, stroke .4s ease-out; }
+.tk-b.pulsa, .tk-n.pulsa { transition-duration: .05s; }
+.tk-onda { fill: none; stroke: rgba(70, 55, 40, .4); stroke-width: 1.3; pointer-events: none; transform-box: fill-box; transform-origin: center; animation: tk-onda .6s cubic-bezier(.2, .7, .3, 1) forwards; }
+.tk-onda.clara { stroke: rgba(255, 255, 255, .8); }
+@keyframes tk-onda { from { transform: scale(.25); opacity: .9; } to { transform: scale(1.35); opacity: 0; } }
+@keyframes tecla-on { from { filter: brightness(1.28); } }
 @media (prefers-reduced-motion: no-preference) { html:not(.ligero) #teoria .teclado :is(.tk-b, .tk-n).on { animation: tecla-on .6s var(--suave) backwards; animation-delay: calc(var(--k, 0) * 24ms); } }
 /* Pastillas de tónica, modo, acorde: la luz tiene cuerpo y brillo, el texto cambia suave y al tocar se hunden un poco */
 #teoria .tg button, #teoria .teo-doble button { transition: color .25s, border-color .25s, transform .25s var(--muelle); }
@@ -1815,3 +1819,12 @@ html[data-modo=editor] .fila-acciones button::before { content: "✎ "; }
 
 /* Teoría: las filas que se deslizan dejan aire a los lados y arriba/abajo, así la luz de la pastilla elegida no se corta ni la tapa el degradado del borde */
 #teoria .tg:not(.teo-doble .tg), #teoria .teo-doble { padding: 9px 28px 11px 1rem; margin: -9px -1rem -5px; scroll-padding-inline: 1rem 28px; }
+
+/* ===== Rearmonizar: tono de cada canción con su color y punto de nivel (verde suave → violeta atrevido) ===== */
+.rr-cancion .tono { flex: none; min-width: 3.1rem; min-height: 2.5rem; font-size: 1.05rem; border-radius: 12px; }
+.rr-n1 { --rp: #4cb782; } .rr-n2 { --rp: #3f9fd6; } .rr-n3 { --rp: #e2ad2e; } .rr-n4 { --rp: #e8683a; } .rr-n5 { --rp: #a255d6; }
+.rr-punto { display: inline-block; flex: none; width: .62rem; height: .62rem; margin-right: .4rem; border-radius: 50%; background: var(--rp, #999); box-shadow: 0 0 0 2px color-mix(in srgb, var(--rp, #999) 28%, transparent); }
+.rr-seg button { display: inline-flex; align-items: center; justify-content: center; }
+.rr-regla { display: inline-flex; align-items: center; }
+.rr-idea { border-left: 3px solid color-mix(in srgb, var(--rp, transparent) 75%, transparent); }
+
