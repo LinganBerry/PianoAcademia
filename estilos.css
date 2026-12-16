@@ -1795,10 +1795,11 @@ html[data-modo=editor] .fila-acciones button::before { content: "✎ "; }
 
 /* ===== Teoría: teclas que se notan, pastillas más bonitas ===== */
 /* Lo que suena: la tecla se hunde un poco y se aviva en su propio color (sin neón ni transparencias) y deja un aro fino que se apaga */
-#teoria .tk-b.pulsa, #teoria .tk-n.pulsa { transform: translateY(3px); }                                       /* la tecla baja de verdad */
-#teoria .tk-b.pulsa:not(.on):not(.raiz) { filter: brightness(.76) saturate(.9); stroke: #5f5742; }                /* blanca suelta: se oscurece como al pulsarla */
-#teoria .tk-n.pulsa:not(.on):not(.raiz) { filter: brightness(2.2) drop-shadow(0 1px 1px rgba(0, 0, 0, .5)); stroke: rgba(255, 255, 255, .6); }   /* negra suelta: se aclara */
-#teoria .tk-b.pulsa:is(.on, .raiz), #teoria .tk-n.pulsa:is(.on, .raiz) { filter: brightness(.58) saturate(1.35) drop-shadow(0 2px 2px rgba(0, 0, 0, .45)); stroke: #fff; stroke-width: 1.6px; }   /* nota del acorde o la escala: color profundo y borde claro, se distingue de un vistazo */
+/* Tecla que suena: verde esmeralda plano (distinto del azul y el rojo de las notas), baja 3 px y lleva borde; sin brillo ni transparencias */
+#teoria .tk-b.pulsa, #teoria .tk-n.pulsa { transform: translateY(3px); filter: none; stroke-width: 1.6px; }
+#teoria .tk-b.pulsa { fill: #4fd488; stroke: #148a48; }                                  /* tecla blanca */
+#teoria .tk-n.pulsa { fill: #1f9d57; stroke: #fff; }                                      /* tecla negra */
+#teoria .tk-b.pulsa:is(.on, .raiz), #teoria .tk-n.pulsa:is(.on, .raiz) { fill: #17a053; stroke: #fff; }   /* nota del acorde o la escala */
 .tk-b, .tk-n { transition: fill .4s ease-out, transform .35s ease-out, filter .5s ease-out, stroke .4s ease-out; }
 .tk-b.pulsa, .tk-n.pulsa { transition-duration: .05s; }
 .tk-onda { fill: none; stroke: rgba(70, 55, 40, .4); stroke-width: 1.3; pointer-events: none; transform-box: fill-box; transform-origin: center; animation: tk-onda .6s cubic-bezier(.2, .7, .3, 1) forwards; }
