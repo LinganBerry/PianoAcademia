@@ -512,7 +512,7 @@ function vistaSesion(): void {
   const anillo = el('button', { type: 'button', className: 'tm-anillo', onclick: alternar },
     svgEl('svg', { viewBox: '0 0 100 100', class: 'tm-svg', 'aria-hidden': 'true' }, svgEl('circle', { cx: 50, cy: 50, r: R_ANILLO, fill: 'none', stroke: 'var(--tm-line)', 'stroke-width': 3.5 }), fg, cabeza),
     el('div', { className: 'tm-hora' }, num, sub));
-  const pausa = el('button', { type: 'button', className: 'tm-cta tm-glow tm-pausa', onclick: alternar });
+  const pausa = el('button', { type: 'button', className: 'tm-cta tm-glow tm-pausa', style: `background:${a.color}`, onclick: alternar });
   const sigue = el('div', { className: 'tm-sigue tm-dim' }, prox ? ['Sigue: ', el('b', { style: `color:${tinta(color(prox.area))}` }, area(prox.area).label), ' · ' + mins(prox.seg) + ' min'] : 'Este es el último bloque');
   const bpm = el('button', {
     type: 'button', className: 'tm-bpm tm-num', 'aria-pressed': String(s.met), onclick: () => {
@@ -571,7 +571,8 @@ function ui(ahora = Date.now()): void {
   if (u.estado !== estado) {
     u.estado = estado;
     v.anillo.classList.toggle('quieto', !corre); v.anillo.classList.toggle('pulso', corre && secs <= 10); v.anillo.classList.toggle('respira', corre && s.pre === null && secs > 10);
-    v.pausa.textContent = corre ? 'Pausar' : 'Seguir'; v.anillo.setAttribute('aria-label', corre ? 'Pausar' : 'Seguir');
+    const accion = s.pre !== null ? 'Empezar ya' : corre ? 'Pausar' : 'Seguir';
+    v.pausa.textContent = accion; v.anillo.setAttribute('aria-label', accion);
   }
   const p = Math.max(0, Math.min(1, prog)).toFixed(3), relleno = v.fills[s.i];
   if (u.prog !== p && relleno) { relleno.style.transform = `scaleX(${p})`; u.prog = p; }
