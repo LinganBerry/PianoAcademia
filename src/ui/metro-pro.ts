@@ -154,7 +154,7 @@ export const metroPro: ModuloPantalla = {
   abrir(cajaPantalla, volver) {
     caja = cajaPantalla; volverFn = volver; cfg = limpiar(leer<unknown>(CLAVE, null));
     if (!escuchando) { escuchando = true; document.addEventListener('visibilitychange', () => { if (document.hidden) pararMetro(); else if (sonando) void pedirBloqueo(); }); }
-    pintar(); caja.focus({ preventScroll: true });
+    pintar(); caja.scrollTop = 0; caja.focus({ preventScroll: true });
   },
   atras() { pararMetro(); return false; }
 };
