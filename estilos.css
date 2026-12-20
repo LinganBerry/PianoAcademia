@@ -1874,3 +1874,7 @@ html[data-modo=editor] .fila-acciones button::before { content: "✎ "; }
 .dm-acc { display: flex; flex-wrap: wrap; gap: .5rem; margin: .4rem 0; }
 .dm-acc button { flex: 1 1 8rem; min-height: 46px; }
 .dm-acc button[aria-pressed=true] { border-color: var(--accent); }
+
+/* TimerPiano: el nombre de arriba también sale (misma acción que la flecha) */
+#timer .tm-marca-btn { all: unset; box-sizing: border-box; display: inline-block; padding: .55rem .4rem; cursor: pointer; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; }
+#timer .tm-marca-btn:focus-visible { outline: 2px solid var(--tm-gold); outline-offset: 2px; border-radius: .4rem; }

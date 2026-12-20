@@ -4,7 +4,7 @@ import { el } from '../core/dom.ts';
 import { guardar, leer } from '../core/almacenamiento.ts';
 import { aviso, camino, escala, esNegra, MODOS, nombre, NOMBRES, retoAzar } from '../music/digitacion.ts';
 import type { Direccion, Mano, ModoEscala, ModuloDigitacion, NotaDedo, PrefDigitacion } from '../types';
-import { parar as pararAudio, tocarPasos } from './piano.ts';
+import { cortar as pararAudio, tocarPasos } from './piano.ts';
 
 const PREF = 'repertorio-digitacion-pref';
 const PREF0: PrefDigitacion = { modo: 'mayor', pc: 0, mano: 'ambas', octavas: 1, dir: 'ida', bpm: 60 };
@@ -75,16 +75,17 @@ function sonarPaso(): void {
 }
 function reproducir(): void {
   if (reloj) { parar(); pintar(true); return; }
-  paso = 0; pintar(true); sonarPaso();
+  paso = 0;
   const siguiente = (): void => {
     reloj = setTimeout(() => {
       if (paso >= ruta().length - 1) { reloj = null; pintar(true); return; }
-      paso++; pintar(true); sonarPaso(); siguiente();
+      paso++; sonarPaso(); pintar(true); siguiente();
     }, 30000 / pref.bpm);
   };
-  siguiente();
+  siguiente();                 // el reloj antes de dibujar: así el botón ya dice «Parar» al instante (antes tardaba medio segundo)
+  sonarPaso(); pintar(true);   // y se pide el sonido antes que el dibujo
 }
-const ir = (d: number): void => { parar(); paso = Math.max(0, Math.min(ruta().length - 1, paso + d)); pintar(true); sonarPaso(); };
+const ir = (d: number): void => { parar(); paso = Math.max(0, Math.min(ruta().length - 1, paso + d)); sonarPaso(); pintar(true); };
 function cambiar(c: Partial<PrefDigitacion>): void {
   const sonaba = !!reloj; parar(); reto = null; Object.assign(pref, c);
   if (pref.octavas === 2 && pref.mano === 'ambas') pref.mano = 'd';
@@ -134,7 +135,7 @@ function pintar(parcial = false): void {
     el('div', { className: 'dg-dock' },
       el('div', { className: 'dg-mandos' },
         el('button', { type: 'button', id: 'dg-ant', 'aria-label': 'Nota anterior', disabled: paso === 0, onclick: () => ir(-1) }, '‹'),
-        el('button', { type: 'button', className: 'primario', id: 'dg-play', onclick: reproducir }, hay ? 'Parar' : 'Reproducir'),
+        el('button', { type: 'button', className: 'primario sin-eco', id: 'dg-play', onclick: reproducir }, hay ? 'Parar' : 'Reproducir'),
         el('button', { type: 'button', id: 'dg-sig', 'aria-label': 'Nota siguiente', disabled: paso >= r.length - 1, onclick: () => ir(1) }, '›')),
       el('div', { className: 'dg-tempo' }, seg<'dir'>('dir', [['sube', '↑'], ['baja', '↓'], ['ida', '↕']], 'Dirección'),
         el('div', { className: 'paso', rol: 'group', 'aria-label': 'Tempo: 2 notas por pulso' },

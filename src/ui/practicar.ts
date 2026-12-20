@@ -284,7 +284,7 @@ function mapaTonalidades(): HTMLElement | null {
     const r = tonos[t];
     detalle.replaceChildren(el('b', {}, largoTono(t)), r ? ` · ${r.a} de ${r.n} bien · ${haceTxt(r.f)} ` : ' · aún sin tocar ',
       el('button', { type: 'button', className: 'tn-ir', onclick: () => irAProgresion(t, pintarEstadisticas) }, 'Practicar'));
-  } }, t.replace(/m$/, ''));
+  } }, t);   // con la «m» de las menores: Cm, C#m…
   return el('div', { className: 'parte tn-mapa' }, el('h3', {}, 'Tus 24 tonalidades'),
     el('div', { className: 'tn-fila' }, el('span', { className: 'tn-et' }, 'Mayores'), el('div', { className: 'tn-rejilla' }, ...P.TONOS.M.map(celda))),
     el('div', { className: 'tn-fila' }, el('span', { className: 'tn-et' }, 'Menores'), el('div', { className: 'tn-rejilla' }, ...P.TONOS.m.map(celda))),

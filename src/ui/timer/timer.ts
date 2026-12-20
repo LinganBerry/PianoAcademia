@@ -129,7 +129,7 @@ function pintarInicio(): void {
 
   const cab = el('header', { className: 'tm-cab' },
     botonIcono(IC.atras, 'Volver', () => history.back()),
-    el('h1', { className: 'tm-marca' }, 'TimerPiano'),
+    el('h1', { className: 'tm-marca' }, el('button', { type: 'button', className: 'tm-marca-btn', title: 'Salir de TimerPiano', 'aria-label': 'Salir de TimerPiano', onclick: () => history.back() }, 'TimerPiano')),
     el('div', { className: 'tm-iconos' },
       botonIcono(P.tema === 'claro' ? IC.luna : IC.sol, P.tema === 'claro' ? 'Cambiar a modo noche' : 'Cambiar a modo claro', () => { P.tema = P.tema === 'claro' ? 'noche' : 'claro'; guardarP(); pintarInicio(); }),
       botonIcono(P.sonido ? IC.sonido : IC.mudo, P.sonido ? 'Sonido activado' : 'Sonido desactivado', () => { P.sonido = !P.sonido; guardarP(); if (P.sonido) { A.init(); A.tap(); } pintarInicio(); })));

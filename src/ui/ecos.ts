@@ -99,7 +99,7 @@ export function iniciarEcos(): void {
     if (!activo || !(e.target instanceof Element)) return;
     audio();                                                   // se crea en un gesto: así el navegador lo deja sonar
     const t = e.target.closest(OBJETIVO);
-    if (!t || t.closest('#timer, #teoria, #ecos, .rr-oir')) return;   // el timer y Teoría tienen su propio sonido; "▶ Oír" de Rearmonizar suena solo con el piano
+    if (!t || t.closest('#timer, #teoria, #ecos, .rr-oir, .sin-eco')) return;   // el timer y Teoría tienen su propio sonido; "▶ Oír", Reproducir y el dictado suenan solo con el piano (`sin-eco`)
     ES_NAV.has(t.id) ? eco.pagina() : eco.tap();
   });
 }

@@ -7,7 +7,7 @@ import {
 } from '../music/dictado.ts';
 import type { Calificacion, EstadDictado, MelodiaDictado, ModoElegido, ModuloPantalla } from '../types';
 import { eco } from './ecos.ts';
-import { parar, tocarPasos } from './piano.ts';
+import { cortar as parar, tocarPasos } from './piano.ts';
 import { chispas } from './recompensa.ts';
 
 const KEY = 'repertorio-dictado-v1';
@@ -117,16 +117,16 @@ function pintar(): void {
     ? (cal.perfecta ? (s.pista ? 'Perfecta (con la pista)' : '¡Perfecta!') : `${cal.aciertos} de ${n} bien`) + ' · estaba en ' + nombreTonica(s.mel)
     : '';
   const ultima = s.hechas.length >= s.total;
-  const pad = el('div', { className: 'dm-pad', rol: 'group', 'aria-label': 'Grados' }, ...[1, 2, 3, 4, 5, 6, 7].map(g =>
+  const pad = el('div', { className: 'dm-pad sin-eco', rol: 'group', 'aria-label': 'Grados' }, ...[1, 2, 3, 4, 5, 6, 7].map(g =>
     el('button', { type: 'button', 'data-grado': String(g), 'aria-label': 'Grado ' + g, disabled: s.visto || completa, onclick: () => ingresar(g) }, String(g))));
   const acciones = s.visto
     ? el('div', { className: 'dm-acc' },
-      el('button', { type: 'button', id: 'dm-oir-correcta', onclick: () => sonar(pasos(midis(s.mel))) }, '▶ La correcta'),
-      el('button', { type: 'button', id: 'dm-oir-mia', onclick: () => sonar(pasos(midis(s.mel, s.resp))) }, '▶ La mía'),
+      el('button', { type: 'button', className: 'sin-eco', id: 'dm-oir-correcta', onclick: () => sonar(pasos(midis(s.mel))) }, '▶ La correcta'),
+      el('button', { type: 'button', className: 'sin-eco', id: 'dm-oir-mia', onclick: () => sonar(pasos(midis(s.mel, s.resp))) }, '▶ La mía'),
       el('button', { type: 'button', id: 'dm-siguiente', className: 'primario', onclick: siguiente }, ultima ? 'Ver resultado' : 'Siguiente →'))
     : el('div', { className: 'dm-acc' },
-      el('button', { type: 'button', id: 'dm-escuchar', onclick: escuchar }, '▶ Escuchar otra vez'),
-      el('button', { type: 'button', id: 'dm-pista', 'aria-pressed': String(s.pista), title: 'Suena la tónica (la melodía ya no cuenta como limpia)', onclick: pista }, s.pista ? '♪ Tónica otra vez' : '♪ Pista: la tónica'),
+      el('button', { type: 'button', className: 'sin-eco', id: 'dm-escuchar', onclick: escuchar }, '▶ Escuchar otra vez'),
+      el('button', { type: 'button', className: 'sin-eco', id: 'dm-pista', 'aria-pressed': String(s.pista), title: 'Suena la tónica (la melodía ya no cuenta como limpia)', onclick: pista }, s.pista ? '♪ Tónica otra vez' : '♪ Pista: la tónica'),
       el('button', { type: 'button', id: 'dm-borrar', disabled: !s.resp.length, onclick: borrar }, '⌫ Borrar'),
       el('button', { type: 'button', id: 'dm-comprobar', className: 'primario', disabled: !completa, onclick: comprobar }, 'Comprobar'));
   poner(
