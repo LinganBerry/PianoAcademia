@@ -10,7 +10,7 @@ import {
 } from '../music/teoria.ts';
 import type { EstadoTeoria, ParOpcion, TonalCampo, TonalLib } from '../types';
 import { cascada, guardarGrupos, vivirGrupos } from './movimiento.ts';
-import { cargarTonal, cargarTone, crearPiano, despertarTone, encolar, estadoPiano, frecuencia, instrumento, parar, toneCargado } from './piano.ts';
+import { cargarTonal, cargarTone, cortar, crearPiano, despertarTone, encolar, estadoPiano, frecuencia, instrumento, parar, toneCargado } from './piano.ts';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const sv = (tag: string, attrs: Record<string, string | number> = {}, ...hijos: Array<Node | string>): SVGElement => {
@@ -362,7 +362,7 @@ async function dibujar(): Promise<void> {
     const r = est.tab === 'escalas' ? escalas() : est.tab === 'acordes' ? acordes() : circulo();
     // Arriba (fijo): título, botones de sonido y teclado. Abajo: lo que eliges y los detalles.
     if (r.notas && r.titulo !== undefined && r.botones && r.raiz !== undefined) panel = el('div', { className: 'tpanel' },
-      el('div', { className: 'tfila' }, el('h2', {}, r.titulo), el('div', { className: 'tbot' }, ...r.botones, el('button', { type: 'button', 'aria-label': 'Parar', onclick: parar }, '■'))),
+      el('div', { className: 'tfila' }, el('h2', {}, r.titulo), el('div', { className: 'tbot' }, ...r.botones, el('button', { type: 'button', 'aria-label': 'Parar', onclick: cortar }, '■'))),
       teclado(r.notas, r.raiz),
       el('p', { className: 'a estado-piano' }, estadoPiano()));
     cuerpo = [

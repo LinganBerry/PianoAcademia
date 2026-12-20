@@ -53,6 +53,8 @@ export interface ToneInstrumento {
   volume: { value: number };
   triggerAttackRelease(f: number | number[], dur: number, tiempo?: undefined, vel?: number): void;
   releaseAll(): void;
+  /** Solo el sintetizador de respaldo (PolySynth) lo tiene. */
+  set?(o: unknown): void;
   connect(destino: unknown): void;
   toDestination(): void;
 }

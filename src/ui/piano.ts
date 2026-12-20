@@ -89,6 +89,17 @@ export function parar(): void {
   if (piano && pianoListo) piano.releaseAll();
   respaldo?.releaseAll();
 }
+/** Corte seco (botón ■). `parar` suelta las notas, pero el piano las desvanece durante su `release` (1 s) y se oye como si no parara: aquí se acorta ese desvanecimiento antes de soltar. */
+const CORTE = 0.06;
+export function cortar(): void {
+  try {   // Tone no expone esto: si cambia por dentro, queda el `parar` normal
+    const fuentes = (piano as unknown as { _activeSources?: Map<number, Array<{ fadeOut: number }>> } | null)?._activeSources;
+    fuentes?.forEach(lista => lista.forEach(f => { f.fadeOut = CORTE; }));
+    respaldo?.set?.({ envelope: { release: CORTE } });
+  } catch { /* sigue con parar */ }
+  parar();
+  try { respaldo?.set?.({ envelope: { release: 0.9 } }); } catch { /* idem */ }   // el siguiente acorde vuelve a sonar con su cola natural
+}
 export const esPiano = (): boolean => pianoListo;
 /** Reanuda Tone; si su contexto murió (iPhone tras bloquear o interrumpir), le crea uno nuevo y rehace el piano. */
 export async function despertarTone(): Promise<void> {
