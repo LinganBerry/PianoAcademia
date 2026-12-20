@@ -4,7 +4,7 @@
  * muestras en vendor/piano/ (de https://github.com/Tonejs/audio). Si el piano no carga, suena un sintetizador simple.
  * Lo usan Teoría y (más adelante) Practicar: aquí no hay nada de pantalla salvo avisar el estado del piano.
  */
-import type { PasoAudio, ToneInstrumento, ToneLib, TonalLib } from '../types';
+import type { PasoAudio, ToneInstrumento, ToneLib, ToneSala, TonalLib } from '../types';
 
 interface Ventana { Tonal?: TonalLib; Tone?: ToneLib }
 const ventana = (): Ventana => window as unknown as Ventana;
@@ -52,6 +52,7 @@ export const toneCargado = (): ToneLib | null => ventana().Tone ?? null;
 // --- piano ---
 let piano: ToneInstrumento | null = null, pianoListo = false, pianoFallo = false, respaldo: ToneInstrumento | null = null;
 let enCola: ReturnType<typeof setTimeout>[] = [];
+let sala: ToneSala | null = null;
 
 export const estadoPiano = (): string => (pianoListo ? 'Toca las teclas para oírlas.' : pianoFallo ? 'No se pudo cargar el piano: suena un sintetizador simple.' : 'Cargando piano…');
 const avisar = (): void => document.querySelectorAll('.estado-piano').forEach(n => { n.textContent = estadoPiano(); });
@@ -62,8 +63,12 @@ export function crearPiano(): void {
   const p = new Tone.Sampler({ urls: PIANO, baseUrl: '/vendor/piano/', release: 1, onload: () => { pianoListo = true; avisar(); }, onerror: () => { pianoFallo = true; avisar(); } });
   piano = p;
   p.volume.value = VOLUMEN_PIANO;
-  // Un poco de sala para que no suene seco; si falla, el piano suena directo.
-  try { p.connect(new Tone.Reverb({ decay: 2.2, wet: 0.18 }).toDestination()); } catch { p.toDestination(); }
+  conectarSala(p);
+}
+/** Un poco de sala para que no suene seco; si falla, el piano suena directo. */
+function conectarSala(p: ToneInstrumento): void {
+  const Tone = ventana().Tone; if (!Tone) return;
+  try { const s = new Tone.Reverb({ decay: 2.2, wet: 0.18 }); s.toDestination(); sala = s; p.connect(s); } catch { sala = null; p.toDestination(); }
 }
 export function instrumento(): ToneInstrumento {
   if (pianoListo && piano) return piano;
@@ -99,6 +104,11 @@ export function cortar(): void {
   } catch { /* sigue con parar */ }
   parar();
   try { respaldo?.set?.({ envelope: { release: 0.9 } }); } catch { /* idem */ }   // el siguiente acorde vuelve a sonar con su cola natural
+  // La reverb sigue sonando sola unos 2 s aunque ya no haya notas (eso es lo que se oía "en el fondo"): se cambia por otra en blanco cuando el desvanecimiento corto ya terminó.
+  setTimeout(() => {
+    if (!piano || !pianoListo || !sala) return;
+    try { const vieja = sala; piano.disconnect?.(); conectarSala(piano); vieja.dispose(); } catch { /* queda la reverb anterior */ }
+  }, 90);
 }
 export const esPiano = (): boolean => pianoListo;
 /** Reanuda Tone; si su contexto murió (iPhone tras bloquear o interrumpir), le crea uno nuevo y rehace el piano. */

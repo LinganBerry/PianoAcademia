@@ -56,11 +56,14 @@ export interface ToneInstrumento {
   /** Solo el sintetizador de respaldo (PolySynth) lo tiene. */
   set?(o: unknown): void;
   connect(destino: unknown): void;
+  disconnect?(): void;
   toDestination(): void;
 }
+/** La reverb del piano. */
+export interface ToneSala { toDestination(): unknown; dispose(): void }
 export interface ToneLib {
   Sampler: new (o: { urls: Record<string, string>; baseUrl: string; release: number; onload: () => void; onerror: () => void }) => ToneInstrumento;
-  Reverb: new (o: { decay: number; wet: number }) => { toDestination(): unknown };
+  Reverb: new (o: { decay: number; wet: number }) => ToneSala;
   PolySynth: new (voz: unknown, o: unknown) => ToneInstrumento;
   Synth: unknown;
   Frequency(m: number, tipo: 'midi'): ToneFrecuencia;
