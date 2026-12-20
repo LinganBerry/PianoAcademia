@@ -5,6 +5,7 @@ export type * from './teoria';
 export type * from './practicar';
 export type * from './zoom';
 export type * from './digitacion';
+export type * from './dictado';
 export type * from './progresiones';
 export type * from './metro-pro';
 export type * from './sync';

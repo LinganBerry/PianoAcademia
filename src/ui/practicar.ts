@@ -28,9 +28,10 @@ export const ganchos: {
   digitacion: ModuloDigitacion | null;
   rearmonizar: ModuloPantalla | null;
   metronomo: ModuloPantalla | null;
+  dictado: ModuloPantalla | null;
   /** Tarjeta «Sincronizar mis dispositivos» (va dentro de Estadísticas › Copia y sincronización). */
   tarjetaSync: (() => HTMLElement) | null;
-} = { progresiones: null, digitacion: null, rearmonizar: null, metronomo: null, tarjetaSync: null };
+} = { progresiones: null, digitacion: null, rearmonizar: null, metronomo: null, dictado: null, tarjetaSync: null };
 
 const GUARDADO = 'repertorio-practica-v1', PREF = 'repertorio-practica-pref';
 const hoy = (): Fecha => new Date().toLocaleDateString('en-CA') as Fecha;   // AAAA-MM-DD en tu zona horaria
@@ -130,6 +131,7 @@ function pintarInicio(): void {
     el('button', { type: 'button', className: 'pr-ir', id: idBtn, 'aria-label': 'Abrir ' + titulo, onclick: fn }, '›'));
   const filasRetos = [
     fila('pr-oido', 'Oído', 'Intervalos, acordes y progresiones.', 'pr-oido-ir', pintarOido),
+    ganchos.dictado ? fila('pr-dict', 'Dictado melódico', 'Oyes una melodía y escribes sus grados.', 'pr-dict-ir', pintarDictado) : null,
     ganchos.progresiones ? fila('pr-progs', 'Progresiones', 'Tus canciones en cualquier tono.', 'pr-progs-ir', pintarProgresiones) : null
   ].filter((f): f is HTMLElement => f !== null);
   const filasHerr = [
@@ -156,6 +158,7 @@ function pintarInicio(): void {
 
 // --- pantallas enchufadas ---
 function pintarDigitacion(): void { const m = ganchos.digitacion; if (!m) return; alVolverDe(m); m.abrir(caja, pintarInicio); }
+function pintarDictado(): void { const m = ganchos.dictado; if (!m) return; alVolverDe(m); parar(); m.abrir(caja, pintarInicio); }
 function pintarMetronomo(): void { const m = ganchos.metronomo; if (!m) return; alVolverDe(m); m.abrir(caja, pintarInicio); }
 function pintarRearmonizar(): void { const m = ganchos.rearmonizar; if (!m) return; alVolverDe(m); m.abrir(caja, pintarInicio); }
 function pintarProgresiones(): void { const m = ganchos.progresiones; if (!m) return; alVolverDe(m); parar(); m.abrir(caja, pintarInicio); }

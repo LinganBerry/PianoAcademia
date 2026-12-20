@@ -1858,3 +1858,19 @@ html[data-modo=editor] .fila-acciones button::before { content: "✎ "; }
 #practica .est .est-barra::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(180deg, rgba(255, 255, 255, .3), rgba(255, 255, 255, 0) 65%); }
 #practica .est .est-col.hoy .est-pila { outline: 2px solid color-mix(in srgb, var(--accent) 60%, transparent); outline-offset: 1px; }
 #practica .est .est-col i { font-weight: 800; color: var(--ink); }
+
+/* --- Dictado melódico: casillas de respuesta, teclado de grados 1–7 y botones --- */
+.dm-prog { margin: 0 0 .4rem; color: var(--muted); }
+.dm-slots { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: center; margin: .9rem 0 .6rem; }
+.dm-celda { display: flex; flex-direction: column; align-items: center; gap: .15rem; width: 3rem; }
+.dm-slot { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 3.3rem; border: 2px solid var(--line); border-radius: .8rem; background: var(--fila2); font-size: 1.5rem; font-weight: 700; }
+.dm-slot.act { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent); }
+.dm-slot.ok { border-color: #2f9e5b; background: color-mix(in srgb, #2f9e5b 18%, var(--fila2)); }
+.dm-slot.mal { border-color: var(--peligro); background: color-mix(in srgb, var(--peligro) 14%, var(--fila2)); text-decoration: line-through; }
+.dm-corr { min-height: 1.2em; font-size: 1.05rem; font-weight: 700; color: var(--accent); }
+.dm-veredicto { margin: .2rem 0 .7rem; text-align: center; font-size: 1.1rem; font-weight: 700; }
+.dm-pad { display: grid; grid-template-columns: repeat(7, 1fr); gap: .4rem; margin: .5rem 0 .8rem; }
+.dm-pad button { min-height: 3.5rem; padding: 0; font-size: 1.35rem; font-weight: 700; }
+.dm-acc { display: flex; flex-wrap: wrap; gap: .5rem; margin: .4rem 0; }
+.dm-acc button { flex: 1 1 8rem; min-height: 46px; }
+.dm-acc button[aria-pressed=true] { border-color: var(--accent); }

@@ -61,7 +61,7 @@ export function contarHoy(): void {
 }
 
 /** Solo claves de progreso: nunca el pase de sesión ni las preferencias. */
-const PROGRESO = ['repertorio-practica-v1', 'repertorio-reconocer-v1', 'repertorio-retos-v1', 'repertorio-prog-v1', 'repertorio-esc-v1', 'repertorio-ritmo-v1', 'repertorio-dia-v1', 'repertorio-timer-v1', 'repertorio-timer-totales-v1', 'repertorio-tonos-v1'] as const;
+const PROGRESO = ['repertorio-practica-v1', 'repertorio-reconocer-v1', 'repertorio-retos-v1', 'repertorio-prog-v1', 'repertorio-esc-v1', 'repertorio-ritmo-v1', 'repertorio-dia-v1', 'repertorio-timer-v1', 'repertorio-timer-totales-v1', 'repertorio-tonos-v1', 'repertorio-dictado-v1'] as const;
 const esProgreso = (k: string): boolean => (PROGRESO as readonly string[]).includes(k);
 
 const crudo = (alm: Storage, k: string): unknown => { try { const v: unknown = JSON.parse(alm.getItem(k) ?? 'null'); return v === undefined ? null : v; } catch { return null; } };
@@ -141,6 +141,20 @@ export function restaurarProgreso(datos: Record<string, unknown>, alm: Storage =
       }
       const n = Math.max(typeof base['sesiones'] === 'number' ? base['sesiones'] : 0, typeof v['sesiones'] === 'number' ? v['sesiones'] : 0);
       if (cambio && escribir(k, { version: 1, sesiones: n, dias })) puso.push(k);
+    } else if (k === 'repertorio-dictado-v1') {
+      // Dictado melódico: de cada nivel y de cada grado se queda el registro con más intentos; tus ajustes de aquí no se tocan.
+      if (!esMapa(v)) continue;
+      const base: Record<string, unknown> = esMapa(local) ? { ...local } : { v: 1 }; let cambio = false;
+      for (const [campo, medida] of [['niv', 'n'], ['grados', 'v']] as const) {
+        const remoto = v[campo]; if (!esMapa(remoto)) continue;
+        const previoCampo = base[campo], mezcla: Record<string, unknown> = esMapa(previoCampo) ? { ...previoCampo } : {};
+        for (const [id, x] of Object.entries(remoto).slice(0, 20)) {
+          const medido = esMapa(x) ? x[medida] : undefined, prev = mezcla[id], pm = esMapa(prev) ? prev[medida] : undefined;
+          if (typeof medido === 'number' && medido > (typeof pm === 'number' ? pm : -1)) { mezcla[id] = x; cambio = true; }
+        }
+        base[campo] = mezcla;
+      }
+      if (cambio && escribir(k, base)) puso.push(k);
     } else if (k === 'repertorio-prog-v1') {
       // Estadísticas de progresiones: de cada progresión se queda el registro con más intentos.
       if (!esMapa(v) || !esMapa(v['items'])) continue;
