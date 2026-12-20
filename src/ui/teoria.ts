@@ -10,7 +10,7 @@ import {
 } from '../music/teoria.ts';
 import type { EstadoTeoria, ParOpcion, TonalCampo, TonalLib } from '../types';
 import { cascada, guardarGrupos, vivirGrupos } from './movimiento.ts';
-import { cargarTonal, cargarTone, cortar, crearPiano, despertarTone, encolar, estadoPiano, frecuencia, instrumento, parar, toneCargado } from './piano.ts';
+import { cargarTonal, cargarTone, cortar, crearPiano, despertarTone, encolar, estadoPiano, frecuencia, parar, tocarNotas, toneCargado } from './piano.ts';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const sv = (tag: string, attrs: Record<string, string | number> = {}, ...hijos: Array<Node | string>): SVGElement => {
@@ -103,17 +103,16 @@ function tocarTecla(m: number): void {
   pulsar(m, 280);
   const Tone = toneCargado();
   if (!Tone) { precargar(); return; }
-  void despertarTone().then(() => instrumento().triggerAttackRelease(frecuencia(m), 1.8, undefined, 0.8));
+  void despertarTone().then(() => tocarNotas(frecuencia(m), 1.8));
 }
 function escuchar(midis: number[], junto: boolean): void {
   const Tone = toneCargado();
   if (!Tone) { precargar(); return; }   // aún cargando: se precarga al abrir Teoría
   void despertarTone().then(() => {
     parar();
-    const inst = instrumento();
-    if (junto) { inst.triggerAttackRelease(midis.map(frecuencia), 2.2, undefined, 0.8); midis.forEach(m => pulsar(m, 700)); }
+    if (junto) { tocarNotas(midis.map(frecuencia), 2.2); midis.forEach(m => pulsar(m, 700)); }
     else {
-      midis.forEach((m, i) => encolar(i * 420, () => { inst.triggerAttackRelease(frecuencia(m), 0.6, undefined, 0.8); pulsar(m, 380); }));
+      midis.forEach((m, i) => encolar(i * 420, () => { tocarNotas(frecuencia(m), 0.6); pulsar(m, 380); }));
       encolar(midis.length * 420 + 60, () => midis.forEach(m => pulsar(m, 520)));   // al final se encienden todas juntas: cierre visual
     }
   });
@@ -123,8 +122,7 @@ function escucharAcordes(lista: number[][]): void {
   if (!Tone) { precargar(); return; }
   void despertarTone().then(() => {
     parar();
-    const inst = instrumento();
-    lista.forEach((midis, i) => encolar(i * 1000, () => { inst.triggerAttackRelease(midis.map(frecuencia), 1.5, undefined, 0.8); midis.forEach(m => pulsar(m, 850)); }));
+    lista.forEach((midis, i) => encolar(i * 1000, () => { tocarNotas(midis.map(frecuencia), 1.5); midis.forEach(m => pulsar(m, 850)); }));
   });
 }
 const sonarAcordes = (etiqueta: string, lista: number[][]): HTMLButtonElement => el('button', { type: 'button', onclick: () => escucharAcordes(lista) }, etiqueta);

@@ -51,7 +51,8 @@ export interface TonalLib {
 export interface ToneFrecuencia { toFrequency(): number }
 export interface ToneInstrumento {
   volume: { value: number };
-  triggerAttackRelease(f: number | number[], dur: number, tiempo?: undefined, vel?: number): void;
+  triggerAttack(f: number | number[], tiempo?: undefined, vel?: number): void;
+  triggerRelease(f: number | number[], tiempo?: undefined): void;
   releaseAll(): void;
   /** Solo el sintetizador de respaldo (PolySynth) lo tiene. */
   set?(o: unknown): void;

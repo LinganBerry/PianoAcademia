@@ -52,7 +52,7 @@ export const toneCargado = (): ToneLib | null => ventana().Tone ?? null;
 // --- piano ---
 let piano: ToneInstrumento | null = null, pianoListo = false, pianoFallo = false, respaldo: ToneInstrumento | null = null;
 let enCola: ReturnType<typeof setTimeout>[] = [];
-let sala: ToneSala | null = null, ultimoSonido = 0;   // `ultimoSonido`: cuándo se pidió el instrumento por última vez (para no rehacer la reverb si no sonó nada)
+let sala: ToneSala | null = null, ultimoSonido = 0, sonidos = 0;   // `ultimoSonido`: cuándo se pidió el instrumento por última vez (para no rehacer la reverb si no sonó nada)
 
 export const estadoPiano = (): string => (pianoListo ? 'Toca las teclas para oírlas.' : pianoFallo ? 'No se pudo cargar el piano: suena un sintetizador simple.' : 'Cargando piano…');
 const avisar = (): void => document.querySelectorAll('.estado-piano').forEach(n => { n.textContent = estadoPiano(); });
@@ -71,7 +71,7 @@ function conectarSala(p: ToneInstrumento): void {
   try { const s = new Tone.Reverb({ decay: 2.2, wet: 0.18 }); s.toDestination(); sala = s; p.connect(s); } catch { sala = null; p.toDestination(); }
 }
 export function instrumento(): ToneInstrumento {
-  ultimoSonido = Date.now();
+  ultimoSonido = Date.now(); sonidos++;
   if (pianoListo && piano) return piano;
   if (!respaldo) {
     const Tone = ventana().Tone;
@@ -88,7 +88,20 @@ export const frecuencia = (m: number): number => {
   return Tone.Frequency(m, 'midi').toFrequency();
 };
 /** Programa algo para dentro de `ms`; `parar` lo cancela. */
-export function encolar(ms: number, hacer: () => void): void { enCola.push(setTimeout(hacer, ms)); }
+export function encolar(ms: number, hacer: () => void): void {
+  const t = setTimeout(() => { enCola = enCola.filter(x => x !== t); hacer(); }, ms);
+  enCola.push(t);
+}
+/**
+ * Toca notas y las suelta pasados `dur` segundos. NO usa `triggerAttackRelease` de Tone a propósito: ese método saca las notas de la lista
+ * de sonando al instante (con su parada ya programada para dentro de `dur`), y entonces `releaseAll`, `parar` y `cortar` no encuentran
+ * nada que cortar y el acorde suena hasta el final. Con la suelta propia (en `enCola`) las notas quedan en la lista hasta soltarse.
+ */
+export function tocarNotas(f: number | number[], dur: number, vel = 0.8): void {
+  const inst = instrumento();
+  inst.triggerAttack(f, undefined, vel);
+  encolar(dur * 1000, () => { try { inst.triggerRelease(f); } catch { /* el instrumento ya no existe */ } });
+}
 export function parar(): void {
   enCola.forEach(clearTimeout);
   enCola = [];
@@ -105,10 +118,11 @@ export function cortar(): void {
     respaldo?.set?.({ envelope: { release: CORTE } });
   } catch { /* sigue con parar */ }
   parar();
+  const sonidosAlCortar = sonidos;
   try { respaldo?.set?.({ envelope: { release: 0.9 } }); } catch { /* idem */ }   // el siguiente acorde vuelve a sonar con su cola natural
   // La reverb sigue sonando sola unos 2 s aunque ya no haya notas (eso es lo que se oía "en el fondo"): se cambia por otra en blanco cuando el desvanecimiento corto ya terminó.
   setTimeout(() => {
-    if (!piano || !pianoListo || !sala) return;
+    if (!piano || !pianoListo || !sala || sonidos !== sonidosAlCortar) return;   // si ya volvió a sonar algo, esa reverb es la que se oye
     try { const vieja = sala; piano.disconnect?.(); conectarSala(piano); vieja.dispose(); } catch { /* queda la reverb anterior */ }
   }, 90);
 }
@@ -136,6 +150,5 @@ export async function tocarPasos(pasos: readonly PasoAudio[]): Promise<void> {
   await despertarTone();
   for (let i = 0; i < 50 && !pianoListo && !pianoFallo; i++) await new Promise<void>(ok => setTimeout(ok, 100));   // espera hasta 5 s al piano real
   parar();
-  const inst = instrumento();
-  for (const p of pasos) encolar(p.en ?? 0, () => inst.triggerAttackRelease(p.midis.map(frecuencia), p.dur ?? 1.2, undefined, 0.8));
+  for (const p of pasos) encolar(p.en ?? 0, () => tocarNotas(p.midis.map(frecuencia), p.dur ?? 1.2));
 }
