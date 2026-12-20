@@ -52,7 +52,7 @@ export const toneCargado = (): ToneLib | null => ventana().Tone ?? null;
 // --- piano ---
 let piano: ToneInstrumento | null = null, pianoListo = false, pianoFallo = false, respaldo: ToneInstrumento | null = null;
 let enCola: ReturnType<typeof setTimeout>[] = [];
-let sala: ToneSala | null = null;
+let sala: ToneSala | null = null, ultimoSonido = 0;   // `ultimoSonido`: cuándo se pidió el instrumento por última vez (para no rehacer la reverb si no sonó nada)
 
 export const estadoPiano = (): string => (pianoListo ? 'Toca las teclas para oírlas.' : pianoFallo ? 'No se pudo cargar el piano: suena un sintetizador simple.' : 'Cargando piano…');
 const avisar = (): void => document.querySelectorAll('.estado-piano').forEach(n => { n.textContent = estadoPiano(); });
@@ -71,6 +71,7 @@ function conectarSala(p: ToneInstrumento): void {
   try { const s = new Tone.Reverb({ decay: 2.2, wet: 0.18 }); s.toDestination(); sala = s; p.connect(s); } catch { sala = null; p.toDestination(); }
 }
 export function instrumento(): ToneInstrumento {
+  ultimoSonido = Date.now();
   if (pianoListo && piano) return piano;
   if (!respaldo) {
     const Tone = ventana().Tone;
@@ -97,6 +98,7 @@ export function parar(): void {
 /** Corte seco (botón ■). `parar` suelta las notas, pero el piano las desvanece durante su `release` (1 s) y se oye como si no parara: aquí se acorta ese desvanecimiento antes de soltar. */
 const CORTE = 0.06;
 export function cortar(): void {
+  if (Date.now() - ultimoSonido > 5000) { parar(); return; }   // no sonó nada hace rato: no hay nada que cortar ni cola de reverb
   try {   // Tone no expone esto: si cambia por dentro, queda el `parar` normal
     const fuentes = (piano as unknown as { _activeSources?: Map<number, Array<{ fadeOut: number }>> } | null)?._activeSources;
     fuentes?.forEach(lista => lista.forEach(f => { f.fadeOut = CORTE; }));

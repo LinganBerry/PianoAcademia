@@ -347,7 +347,7 @@ function circulo(): Resultado {
 
 // --- pantalla ---
 async function dibujar(): Promise<void> {
-  parar();
+  cortar();
   const mi = ++gen, cu0 = caja.querySelector<HTMLElement>('.ccuerpo'), y = caja.scrollTop, yCuerpo = cu0 ? cu0.scrollTop : 0;   // el que se desliza es .ccuerpo
   guardarGrupos(caja, tabDibujada);
   const enfocables = (): HTMLElement[] => [...caja.querySelectorAll<HTMLElement>('button, select, a, [tabindex="0"]')];
@@ -396,7 +396,7 @@ function abrir(): void {
   void dibujar();
 }
 function cerrar(): void {
-  parar();
+  cortar();
   caja.hidden = true;
   document.body.classList.remove('fija');
   const o = origenFoco?.isConnected ? origenFoco : $('teoria-btn');
