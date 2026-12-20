@@ -8,8 +8,8 @@ import { guardar, idNuevo, leer } from '../core/almacenamiento.ts';
 import { norm } from '../core/busqueda.ts';
 import { $, el, requerir, type Hijo, type Props } from '../core/dom.ts';
 import { corregirCancion, revisarGrafias, sugerirTono, sugerirTonosPartes } from '../music/analisis.ts';
-import { aplicar, esTono, LIM, publico } from '../state/canciones/almacen.ts';
-import type { AccionAlmacen, CancionPublica, Parte, RepertorioPublico, ResultadoAlmacen, Tono, TonoOpcional } from '../types';
+import { aplicar, BPM_MAX, BPM_MIN, COMPASES_CANCION, esTono, LIM, publico } from '../state/canciones/almacen.ts';
+import type { AccionAlmacen, CancionPublica, CompasId, Parte, RepertorioPublico, ResultadoAlmacen, Tono, TonoOpcional } from '../types';
 import { confirmar } from './dialogo.ts';
 import { datos, fijarDatos, ganchos, modoEditor, renderLista } from './lista.ts';
 
@@ -154,6 +154,8 @@ function abrirForm(existente: CancionPublica | null): void {
   const campo = (etiqueta: string, ctl: HTMLElement): HTMLLabelElement => el('label', { className: 'campo' }, el('span', {}, etiqueta), ctl);
   const f = (k: 'titulo' | 'artista' | 'nota' | 'enlace', props: Props<'input'> = {}): HTMLInputElement =>
     el('input', { id: 'f-' + k, value: c[k] || '', maxLength: LIM[k], ...props });
+  const selCompas = el('select', { id: 'f-compas' }, el('option', { value: '' }, 'Sin compás'), ...COMPASES_CANCION.map(t => el('option', { value: t }, t)));
+  selCompas.value = c.compas || '';
   const selTono = el('select', { id: 'f-tono', onchange: () => { mostrarRevision(); } }, el('option', { value: '' }, 'Elige el tono'), ...TONOS.map(t => el('option', { value: t }, t)));
   selTono.value = c.tono || '';
   const partes = el('textarea', {
@@ -178,8 +180,11 @@ function abrirForm(existente: CancionPublica | null): void {
     if (!esTono(tonoElegido)) return fallar('f-tono', 'Elige el tono.');
     if (enlace && !/^https?:\/\/\S+$/i.test(enlace)) return fallar('f-enlace', 'El link debe empezar con http:// o https://');
     if (mostrarRevision().length) return fallar('f-partes', 'Corrige los errores marcados en las partes.');
-    const n: { titulo: string; artista: string; tono: Tono; nota: string; enlace: string; letra: string; partes: Parte[] } = {
-      titulo, artista: v('artista'), tono: tonoElegido, nota: v('nota'), enlace, letra: valor('f-letra').trim(), partes: textoAPartes(valor('f-partes'))
+    const bpmTxt = v('bpm'), bpm = Number(bpmTxt), compas = v('compas');
+    if (bpmTxt && !(Number.isInteger(bpm) && bpm >= BPM_MIN && bpm <= BPM_MAX)) return fallar('f-bpm', `El tempo (bpm) es un número entero entre ${BPM_MIN} y ${BPM_MAX}.`);
+    const n: { titulo: string; artista: string; tono: Tono; nota: string; enlace: string; letra: string; partes: Parte[]; bpm?: number; compas?: CompasId } = {
+      titulo, artista: v('artista'), tono: tonoElegido, nota: v('nota'), enlace, letra: valor('f-letra').trim(), partes: textoAPartes(valor('f-partes')),
+      ...(bpmTxt ? { bpm } : {}), ...(compas ? { compas: compas as CompasId } : {})
     };
     const sug = sugerirTono(n);
     let tonoRechazado = false;   // si no aceptas el tono sugerido, la grafía no se revisa (dependería de un tono que tú dices que es otro)
@@ -244,7 +249,8 @@ function abrirForm(existente: CancionPublica | null): void {
       el('details', { className: 'ed-ayuda' }, el('summary', {}, '¿Cómo escribo las partes?'), el('p', { className: 'pista-ayuda' }, 'Una parte por línea: el nombre, dos puntos y los acordes. Separa los compases con |.  Ejemplo: Verso: C | G | Am | F.  Si la parte cambia de tono, pónselo entre paréntesis: Puente (D): D | A | Bm | G.  Si quieres, al final añade // y una pista corta: Coro: F | C // entra con fuerza.'))),
     el('details', { className: 'ed-sec ed-op', open: !!c.letra }, el('summary', {}, '3 · Letra con acordes (opcional)'),
       campo('Letra', letra), el('p', { className: 'pista-ayuda' }, 'Escribe cada acorde entre corchetes justo antes de la sílaba donde cambia: [Am]Cuando salga el [F]sol. Una línea que solo tiene [Coro] o [Verso 1] es un título de sección. Deja una línea en blanco entre bloques. ', el('span', { id: 'f-letra-n' }))),
-    el('details', { className: 'ed-sec ed-op', open: !!(c.nota || c.enlace) }, el('summary', {}, '4 · Nota y link (opcional)'),
+    el('details', { className: 'ed-sec ed-op', open: !!(c.nota || c.enlace || c.bpm || c.compas) }, el('summary', {}, '4 · Nota, tempo y link (opcional)'),
+      campo('Tempo (bpm)', el('input', { id: 'f-bpm', type: 'number', inputMode: 'numeric', min: String(BPM_MIN), max: String(BPM_MAX), step: '1', value: c.bpm ? String(c.bpm) : '', placeholder: 'Ej: 90' })), campo('Compás', selCompas),
       campo('Nota', f('nota', { placeholder: 'Ej: empieza suave, mano izquierda en octavas' })), campo('Link de referencia', f('enlace', { type: 'url', placeholder: 'https://…' }))),
     el('p', { id: 'f-msg', className: 'aviso-e' })
   ], [existente && c.id && el('button', { type: 'button', className: 'peligro', onclick: () => { void borrar(); } }, 'Papelera'), separador(), botonGuardar]);
@@ -268,7 +274,7 @@ function descargarCopia(aviso: Msg): void {
   const d = datos();
   const copia = {
     version: 2, nombre: d.nombre || '', intro: d.intro || '',
-    canciones: d.canciones.map(c => ({ id: c.id, titulo: c.titulo || '', artista: c.artista || '', tono: c.tono || '', nota: c.nota || '', enlace: c.enlace || '', letra: c.letra || '', partes: c.partes || [] }))
+    canciones: d.canciones.map(c => ({ id: c.id, titulo: c.titulo || '', artista: c.artista || '', tono: c.tono || '', nota: c.nota || '', enlace: c.enlace || '', letra: c.letra || '', partes: c.partes || [], ...(c.bpm ? { bpm: c.bpm } : {}), ...(c.compas ? { compas: c.compas } : {}) }))
   };
   const url = URL.createObjectURL(new Blob([JSON.stringify(copia, null, 2)], { type: 'application/json' }));
   const enlace = el('a', { href: url, download: 'repertorio-copia-' + fechaHoy() + '.json' });

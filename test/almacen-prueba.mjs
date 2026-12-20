@@ -103,3 +103,20 @@ test('importar que falla a medias (o simulada) no cambia nada', async () => {
   const mal = A.aplicar({ accion: 'importar', canciones: lote(2) });
   assert.equal(mal.ok, false); assert.equal(A.publico().canciones.length, 999, 'el error no deja 1000 en memoria');
 });
+
+test('tempo y compás: se guardan, se validan, se editan y se pueden quitar', async () => {
+  memoria.clear();
+  const B = await import('../src/state/canciones/almacen.ts?tempo');
+  const r = B.aplicar({ accion: 'guardar', cancion: { ...nueva('Con tempo'), bpm: '90', compas: '6/8' } });
+  assert.equal(r.ok, true);
+  assert.equal(r.j.cancion.bpm, 90);
+  assert.equal(r.j.cancion.compas, '6/8');
+  const id = r.j.cancion.id;
+  const malo = B.aplicar({ accion: 'guardar', cancion: { id, ...nueva('Con tempo'), bpm: 5000, compas: '13/16' } });
+  assert.equal(malo.ok, true);
+  assert.equal('bpm' in malo.j.cancion, false, 'bpm fuera de rango (o vacío) borra el anterior');
+  assert.equal('compas' in malo.j.cancion, false, 'compás desconocido borra el anterior');
+  const otra = B.aplicar({ accion: 'guardar', cancion: nueva('Sin tempo') });
+  assert.equal('bpm' in otra.j.cancion, false);
+  assert.equal('compas' in otra.j.cancion, false);
+});

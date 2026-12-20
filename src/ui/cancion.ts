@@ -188,7 +188,7 @@ function mostrar(animar = true): void {
     el('div', { className: 'ccuerpo ' + (verLetra ? 'v-letra' : 'v-acordes') + ' n-' + vistaAcordes },
       previa && el('button', { type: 'button', className: 'volver-rel noimp', onclick: volverARelacionada }, '← Volver a «' + previa.titulo + '»'),
       el('h2', {}, c.titulo),
-      el('div', { className: 'artista-fila' }, el('span', { className: 'a' }, [c.artista, c.nota].filter(Boolean).join(' · ')),
+      el('div', { className: 'artista-fila' }, el('span', { className: 'a' }, [c.artista, c.compas ? c.compas + (c.bpm ? ' · ' + c.bpm + ' bpm' : '') : (c.bpm ? c.bpm + ' bpm' : ''), c.nota].filter(Boolean).join(' · ')),
         enlace && el('a', { className: 'ref-enlace noimp', href: enlace, target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'Escuchar referencia (se abre aparte)' }, '▶ Referencia')),
       c.tono ? null : el('p', { className: 'tonos' }, pastilla(c.tono)),
       c.tono ? el('div', { className: 'panel panel-linea noimp', id: 'panel-tono', rol: 'group', 'aria-label': 'Tono' },

@@ -2,7 +2,7 @@
  * Almacén de canciones en este dispositivo (sin servidor). Parte de la copia incluida y guarda los cambios en localStorage.
  * "Borrar" solo manda a la papelera; vaciarla es lo único que quita canciones de verdad.
  */
-import type { AccionAlmacen, Cancion, Parte, Repertorio, RepertorioPublico, ResultadoAlmacen, Tono, TonoOpcional } from '../../types';
+import type { AccionAlmacen, Cancion, CompasId, Parte, Repertorio, RepertorioPublico, ResultadoAlmacen, Tono, TonoOpcional } from '../../types';
 import { avisarCambio } from '../../core/almacenamiento.ts';
 import { REPERTORIO } from '../../data/repertorio.ts';
 
@@ -10,6 +10,10 @@ const CLAVE = 'repertorio-canciones-v1';
 const MAX_CANCIONES = 1000, MAX_IMPORTAR = 300;
 export const LIM = { titulo: 200, artista: 200, nota: 300, enlace: 300, partes: 30, nombre: 60, prog: 500, pista: 200, letra: 1500, letraCancion: 12_000 } as const;
 const TONO = /^[A-G][#b]?m?$/, ID = /^[A-Za-z0-9_-]{1,40}$/;
+export const BPM_MIN = 30, BPM_MAX = 300;
+export const COMPASES_CANCION: readonly CompasId[] = ['2/4', '3/4', '4/4', '5/4', '6/8', '7/8', '9/8', '12/8'];
+const bpmOpc = (v: unknown): number | undefined => { const n = typeof v === 'string' && v.trim() ? Number(v) : v; return typeof n === 'number' && Number.isInteger(n) && n >= BPM_MIN && n <= BPM_MAX ? n : undefined; };
+const compasOpc = (v: unknown): CompasId | undefined => (COMPASES_CANCION as readonly unknown[]).includes(v) ? (v as CompasId) : undefined;
 
 type CancionLimpia = Omit<Cancion, 'id' | 'creada' | 'actualizada' | 'borrada'>;
 type Entrada = Record<string, unknown>;
@@ -30,14 +34,15 @@ export const idValido = (v: unknown): v is string => typeof v === 'string' && ID
 
 /** Deja una canción con la forma y los límites válidos. `tono` queda '' si no es válido (no entra en `guardable`). */
 export function limpiarCancion(c: unknown): Omit<CancionLimpia, 'tono'> & { tono: TonoOpcional } {
-  const partes = campo(c, 'partes');
+  const partes = campo(c, 'partes'), bpm = bpmOpc(campo(c, 'bpm')), compas = compasOpc(campo(c, 'compas'));
   return {
     titulo: texto(campo(c, 'titulo'), LIM.titulo), artista: texto(campo(c, 'artista'), LIM.artista), tono: tonoOpc(texto(campo(c, 'tono'), 10)),
     nota: texto(campo(c, 'nota'), LIM.nota), enlace: urlHttp(campo(c, 'enlace')), letra: textoLargo(campo(c, 'letra'), LIM.letraCancion),
     partes: (Array.isArray(partes) ? partes : []).slice(0, LIM.partes).map((p: unknown): Parte => ({
       nombre: texto(campo(p, 'nombre'), LIM.nombre), tono: tonoOpc(texto(campo(p, 'tono'), 10)), prog: texto(campo(p, 'prog'), LIM.prog),
       pista: texto(campo(p, 'pista'), LIM.pista), letra: texto(campo(p, 'letra'), LIM.letra)
-    })).filter(p => p.prog)
+    })).filter(p => p.prog),
+    ...(bpm !== undefined ? { bpm } : {}), ...(compas !== undefined ? { compas } : {})
   };
 }
 type Limpia = ReturnType<typeof limpiarCancion>;
@@ -92,6 +97,8 @@ function ejecutar(b: AccionAlmacen): Salida {
       const i = buscar(id), ahora = new Date().toISOString(), previa = d.canciones[i];
       if (i < 0 && d.canciones.length >= MAX_CANCIONES) return { error: 'Se llegó al máximo de canciones.' };
       const g: Cancion = previa ? { ...previa, ...c, id, actualizada: ahora } : { id, ...c, creada: ahora, actualizada: ahora };
+      if (c.bpm === undefined) delete g.bpm;   // al guardar, lo que falta se borra (si no, el valor anterior de `previa` se quedaría)
+      if (c.compas === undefined) delete g.compas;
       if (previa) d.canciones[i] = g; else d.canciones.push(g);
       return { cancion: publica(g), enlaces: g.enlace ? 1 : 0 };
     }

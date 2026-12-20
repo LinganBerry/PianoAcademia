@@ -1,4 +1,5 @@
 import type { FechaIso, Tono, TonoOpcional } from './comun';
+import type { CompasId } from './metro-pro';
 
 export interface Parte {
   nombre: string;
@@ -20,6 +21,10 @@ export interface Cancion {
   enlace: string;
   letra: string;
   partes: Parte[];
+  /** Tempo de la canción (30–300), para tocarla con metrónomo. Sin dato = no existe la clave. */
+  bpm?: number;
+  /** Compás de la canción (4/4, 3/4, 6/8…). Sin dato = no existe la clave. */
+  compas?: CompasId;
   creada?: FechaIso;
   actualizada?: FechaIso;
   /** Papelera: solo vaciarla quita canciones de verdad. */
