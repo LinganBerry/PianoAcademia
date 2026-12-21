@@ -28,6 +28,8 @@ let transp = 0, transpDe: CancionPublica | null = null;   // transposición: sol
 let foco = -1;                                            // parte enfocada (-1 = ninguna)
 let desde: CancionPublica[] = [];                         // canciones por las que vienes al saltar a una con la misma progresión
 let vistaLetra = false;
+let tapado = false;                                       // «Sácala de oído»: acordes ocultos hasta que los tocas
+const destapados = new Set<string>();                     // parte-compás-acorde: sobrevive a transponer y cambiar la vista
 let origenFoco: HTMLElement | null = null;
 let ultimoY = 0, cerroEn = -1e9;
 let obsTitulo: IntersectionObserver | null = null;
@@ -79,7 +81,26 @@ function parte(p: Parte, k: number, tonoCancion: string): HTMLElement {
   const gs = compases(p.prog);
   // Cada compás va junto (no se parte entre dos líneas) y la barra | lo cierra.
   const hijos = gs.map((g, i) => el('span', { className: 'compas' },
-    ...g.map(a => el('span', { className: 'chip' }, el('b', {}, a), el('i', { className: 'rom' }, romano(a, tono)), el('i', { className: 'nas' }, nashville(a, tono)))),
+    ...g.map((a, j) => {
+      const chip = el('span', { className: 'chip' }, el('b', {}, a), el('i', { className: 'rom' }, romano(a, tono)), el('i', { className: 'nas' }, nashville(a, tono)));
+      const id = k + '-' + i + '-' + j;
+      if (destapados.has(id)) chip.classList.add('destapado');
+      else if (tapado) {
+        chip.tabIndex = 0;
+        chip.setAttribute('role', 'button');
+        chip.setAttribute('aria-label', 'Destapar acorde');
+        const destapar = (e: Event): void => {
+          if (chip.classList.contains('destapado')) return;
+          e.stopPropagation();   // destapar no enfoca la parte
+          destapados.add(id);
+          chip.classList.add('destapado');
+          chip.removeAttribute('aria-label');
+        };
+        chip.addEventListener('click', destapar);
+        chip.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); destapar(e); } });
+      }
+      return chip;
+    }),
     i < gs.length - 1 && el('span', { className: 'barra' }, '|')));
   const alternar = (): void => { marcarVisto(); foco = foco === k ? -1 : k; aplicarFoco(); };
   return el('section', {
@@ -149,7 +170,7 @@ function bloqueRelacionadas(c: CancionPublica): HTMLElement | null {
 
 function mostrar(animar = true): void {
   if (!actual) return;
-  if (transpDe !== actual) { transpDe = actual; transp = 0; }   // otra canción: vuelve al tono original
+  if (transpDe !== actual) { transpDe = actual; transp = 0; tapado = false; destapados.clear(); }   // otra canción: tono original y acordes a la vista
   const orig = actual, c = transponerCancion(orig, transp), caja = requerir('cancion');
 
   const fijarTr = (n: number): void => {   // transponer redibuja la canción, pero te deja donde estabas
@@ -158,7 +179,7 @@ function mostrar(animar = true): void {
   };
 
   const hoja: LineaHoja[] = c.letra ? interpretar(c.letra) : [];
-  const conHoja = hoja.length > 0, verLetra = conHoja && vistaLetra;
+  const conHoja = hoja.length > 0, verLetra = conHoja && vistaLetra && !tapado;   // la letra trae los acordes: no vale al sacarla de oído
   const cambiarVista = (letra: boolean): void => {
     vistaLetra = letra;
     const cu = caja.querySelector('.ccuerpo'); if (!cu) return;
@@ -185,7 +206,7 @@ function mostrar(animar = true): void {
       el('span', { className: 'ctitulo' }, c.titulo),
       el('button', { type: 'button', id: 'zmenos', 'aria-label': 'Letra más chica', onclick: () => zoomCancion(-PASO_ZOOM) }, 'A−'),
       el('button', { type: 'button', id: 'zmas', 'aria-label': 'Letra más grande', onclick: () => zoomCancion(PASO_ZOOM) }, 'A+')),
-    el('div', { className: 'ccuerpo ' + (verLetra ? 'v-letra' : 'v-acordes') + ' n-' + vistaAcordes },
+    el('div', { className: 'ccuerpo ' + (verLetra ? 'v-letra' : 'v-acordes') + ' n-' + vistaAcordes + (tapado ? ' tapado' : '') },
       previa && el('button', { type: 'button', className: 'volver-rel noimp', onclick: volverARelacionada }, '← Volver a «' + previa.titulo + '»'),
       el('h2', {}, c.titulo),
       el('div', { className: 'artista-fila' }, el('span', { className: 'a' }, [c.artista, c.compas ? c.compas + (c.bpm ? ' · ' + c.bpm + ' bpm' : '') : (c.bpm ? c.bpm + ' bpm' : ''), c.nota].filter(Boolean).join(' · ')),
@@ -198,16 +219,21 @@ function mostrar(animar = true): void {
           el('button', { type: 'button', id: 'tr-mas', 'aria-label': 'Subir medio tono', onclick: () => fijarTr(transp + 1) }, '+')),
         el('span', { className: 'panel-info' }, transp ? (transp > 0 ? '+' : '') + transp : 'Tono original'),
         transp !== 0 && el('button', { type: 'button', className: 'mini', id: 'tr-original', 'aria-label': 'Volver al tono original, ' + orig.tono, onclick: () => fijarTr(0) }, 'Original ' + orig.tono)) : null,
-      conHoja && el('div', { className: 'pastillas vistas noimp', rol: 'group', 'aria-label': 'Vista de la canción' },
+      conHoja && !tapado && el('div', { className: 'pastillas vistas noimp', rol: 'group', 'aria-label': 'Vista de la canción' },
         el('button', { type: 'button', 'data-v': 'acordes', 'aria-pressed': String(!verLetra), onclick: () => cambiarVista(false) }, 'Acordes'),
         el('button', { type: 'button', 'data-v': 'letra', 'aria-pressed': String(verLetra), onclick: () => cambiarVista(true) }, 'Letra')),
       conHoja && el('div', { className: 'hoja-caja' },
         dibujarHoja(hoja)),
+      partes.length > 0 && el('button', { type: 'button', className: 'oido-btn noimp', 'aria-pressed': String(tapado), onclick: () => {
+        const y = caja.scrollTop; tapado = !tapado; destapados.clear(); mostrar(false);
+        caja.scrollTop = y; ultimoY = y;
+        caja.querySelector<HTMLElement>('.oido-btn')?.focus({ preventScroll: true });
+      } }, tapado ? 'Ver todos los acordes' : 'Sácala de oído'),
       partes.length > 0 && el('div', { className: 'pastillas n-sel noimp', rol: 'group', 'aria-label': 'Cómo ver los acordes' },
         ...VISTAS_ACORDES.map(([id, texto]) => el('button', { type: 'button', 'data-n': id, 'aria-pressed': String(id === vistaAcordes), onclick: () => cambiarAcordes(id) }, texto))),
       partes.length > 0 && !yaVisto() && el('p', { className: 'a noimp pista-enfoque' }, 'Toca una parte para enfocarla.'),
       ...(partes.length ? partes.map((p, k) => parte(p, k, c.tono)) : [el('p', { className: 'vacio' }, 'Aún no hay partes ni acordes para esta canción.')]),
-      bloqueRelacionadas(orig)),
+      tapado ? null : bloqueRelacionadas(orig)),   // delataría la progresión
     el('div', { className: 'cpie noimp' },
       el('button', { type: 'button', title: 'Anterior (←)', disabled: pos <= 0, onclick: () => irA(-1) }, '‹ Anterior'),
       el('span', { className: 'pos' }, orden.length > 1 && pos >= 0 ? (pos + 1) + ' / ' + orden.length : ''),
@@ -244,6 +270,7 @@ export function abrirCancion(c: CancionPublica, origen?: HTMLElement | null, lis
   actual = ultima = c;
   orden = lista?.length ? lista.slice() : ordenPorDefecto();
   foco = -1; desde = [];
+  tapado = false; destapados.clear();
   history.pushState({ cancion: true }, '', '#cancion/' + encodeURIComponent(c.id));
   mostrar();
   requerir('cancion').focus({ preventScroll: true });

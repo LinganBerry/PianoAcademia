@@ -1894,3 +1894,9 @@ html[data-modo=editor] .fila-acciones button::before { content: "✎ "; }
 /* TimerPiano: el nombre de arriba también sale (misma acción que la flecha) */
 #timer .tm-marca-btn { all: unset; box-sizing: border-box; display: inline-block; padding: .55rem .4rem; cursor: pointer; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; }
 #timer .tm-marca-btn:focus-visible { outline: 2px solid var(--tm-gold); outline-offset: 2px; border-radius: .4rem; }
+
+/* «Sácala de oído»: el acorde se tapa con un «?» sin cambiar de tamaño */
+#cancion .oido-btn { display: block; width: 100%; margin: .6rem 0; }
+#cancion .tapado .chip:not(.destapado) { position: relative; cursor: pointer; border-style: dashed; }
+#cancion .tapado .chip:not(.destapado) > * { visibility: hidden; }
+#cancion .tapado .chip:not(.destapado)::after { content: "?"; position: absolute; inset: 0; display: grid; place-items: center; }
