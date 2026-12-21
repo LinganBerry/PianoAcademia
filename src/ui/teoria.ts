@@ -10,6 +10,7 @@ import {
 } from '../music/teoria.ts';
 import type { EstadoTeoria, ParOpcion, TonalCampo, TonalLib } from '../types';
 import { cascada, guardarGrupos, vivirGrupos } from './movimiento.ts';
+import { cancionUltima } from './cancion.ts';
 import { cargarTonal, cargarTone, cortar, crearPiano, despertarTone, encolar, estadoPiano, frecuencia, parar, tocarNotas, toneCargado } from './piano.ts';
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -36,6 +37,8 @@ let caja: HTMLElement;
 let origenFoco: HTMLElement | null = null;
 let cqMasAbierto = false;
 let gen = 0;
+let aplicadaId = '';                                         // última canción cuyo tono ya se aplicó (no se pisa lo que elijas después)
+let deCancion: { titulo: string; tono: string; raiz: string } | null = null;
 let tabDibujada = '';   // pestaña que está en pantalla ahora (para animar solo dentro de la misma)
 
 const tonal = (): TonalLib => { if (!T) throw new Error('Tonal no está cargado'); return T; };
@@ -245,14 +248,14 @@ function acordes(): Resultado {
   // Inversiones: las mismas notas con otra nota en el bajo (C/E, C/G...). Cada tarjeta se toca para oírla.
   if (ch.notes.length >= 3) {
     const ORDEN = ['Fundamental', '1.ª inversión', '2.ª inversión', '3.ª inversión'];
-    detalles.push(el('h3', {}, 'Inversiones ', el('small', {}, '· toca para escuchar')), el('div', { className: 'teo-invs' }, ...ch.notes.map((_, i) => {
+    detalles.push(el('div', { className: 'parte' }, el('h3', {}, 'Inversiones ', el('small', {}, '· toca para escuchar')), el('div', { className: 'teo-invs' }, ...ch.notes.map((_, i) => {
       const rot = [...ch.notes.slice(i), ...ch.notes.slice(0, i)], gr = [...grados.slice(i), ...grados.slice(0, i)], nom = i ? sim + '/' + rot[0] : sim;
       const orden = ORDEN[i] ?? (i + '.ª inversión');
       return el('button', { type: 'button', className: 'teo-inv', 'data-inv': String(i), 'aria-label': orden + ', ' + nom + '. Escuchar', onclick: () => escuchar(alt(rot, false), true) },
         el('span', { className: 'teo-inv-n' }, orden),
         el('b', { className: 'teo-inv-s' }, nom),
         el('span', { className: 'teo-inv-notas' }, ...rot.map((n, k) => el('span', { className: 'teo-inv-nota' + (k === 0 ? ' bajo' : '') }, n, el('i', {}, gr[k])))));
-    })));
+    }))));
   }
   detalles.push(nota(curado ? curado[1] : (ch.name || ch.aliases.join(' · '))));
   const uso = usoDeAcorde(est.tipo);
@@ -363,7 +366,10 @@ async function dibujar(): Promise<void> {
       el('div', { className: 'tfila' }, el('h2', {}, r.titulo), el('div', { className: 'tbot' }, ...r.botones, el('button', { type: 'button', 'aria-label': 'Parar', onclick: cortar }, '■'))),
       teclado(r.notas, r.raiz),
       el('p', { className: 'a estado-piano' }, estadoPiano()));
+    const N = tonal().Note, nota0 = deCancion && N.chroma(deCancion.raiz) === N.chroma(est.tonica)
+      ? el('p', { className: 'a' }, 'En el tono de «' + deCancion.titulo + '» (' + deCancion.tono + ').') : null;   // desaparece si cambias de tónica
     cuerpo = [
+      ...(nota0 ? [nota0] : []),
       grupo([['escalas', 'Escalas'], ['acordes', 'Acordes'], ['circulo', 'Círculo']], est.tab, v => { est.tab = v === 'acordes' || v === 'circulo' ? v : 'escalas'; void dibujar(); }, 'Sección', 'teo-tabs'),
       ...(est.tab === 'circulo' ? r.controles : [el('div', { className: 'teo-sel' }, ...r.controles)]),   // tónica y tipo juntos en una tarjeta
       ...r.detalles,
@@ -392,7 +398,19 @@ async function dibujar(): Promise<void> {
   if (idxFoco >= 0) enfocables()[idxFoco]?.focus({ preventScroll: true });   // el foco no se pierde al redibujar
 }
 
+/** Si viste una canción nueva desde la última vez, Teoría abre en su tono. */
+function tonoDeCancion(): void {
+  const u = cancionUltima(), m = u ? /^([A-G][#b]?)(m?)$/.exec(u.tono) : null;
+  if (!u || !m || !u.id || u.id === aplicadaId) return;
+  aplicadaId = u.id;
+  const raiz = m[1] ?? 'C', menor = m[2] === 'm';
+  est.tonica = raiz; est.cual = menor ? 'menor' : 'mayor'; est.tipo = menor ? 'm' : '';
+  est.modo = menor ? 'aeolian' : 'ionian'; est.otra = '';
+  deCancion = { titulo: u.titulo, tono: u.tono, raiz };
+}
+
 function abrir(): void {
+  tonoDeCancion();
   origenFoco = $('teoria-btn');
   history.pushState({ teoria: true }, '', '#teoria');
   caja.hidden = false;
