@@ -130,8 +130,8 @@ const sonar = (etiqueta: string, midis: number[], junto: boolean): HTMLButtonEle
 const alt = (notas: readonly string[], cerrar: boolean): number[] => alturas(tonal().Note, notas, cerrar);
 
 // --- piezas de interfaz ---
-function grupo(opciones: readonly ParOpcion[], activo: string, alElegir: (v: string) => void, etiqueta?: string): HTMLDivElement {
-  const p: Props<'div'> = { className: 'tg' };
+function grupo(opciones: readonly ParOpcion[], activo: string, alElegir: (v: string) => void, etiqueta?: string, clase = ''): HTMLDivElement {
+  const p: Props<'div'> = { className: clase ? 'tg ' + clase : 'tg' };
   if (etiqueta) { p.rol = 'group'; p['aria-label'] = etiqueta; }
   return el('div', p, ...opciones.map(([v, texto]) => el('button', { type: 'button', 'aria-pressed': String(v === activo), onclick: () => alElegir(v) }, texto)));
 }
@@ -161,7 +161,7 @@ function escalas(): Resultado {
   const modoES = MODOS.find(m => m[0] === est.modo);
   const titulo = otraES && est.otra ? `${tonica} ${otraES[1].toLowerCase()}` : `${tonica} ${(modoES?.[1] ?? '').toLowerCase()}`;
   const controles: Node[] = [
-    grupo(TONICAS.map((t): ParOpcion => [t, t]), tonicaMarcada(), v => { est.tonica = v; void dibujar(); }, 'Tónica'),
+    grupo(TONICAS.map((t): ParOpcion => [t, t]), tonicaMarcada(), v => { est.tonica = v; void dibujar(); }, 'Tónica', 'teo-tonicas'),
     el('div', { className: 'teo-doble' },   // modos y otras escalas en una sola fila deslizable
       grupo(MODOS.map((m): ParOpcion => [m[0], m[1]]), est.otra ? '' : est.modo, v => { est.modo = v; est.otra = ''; void dibujar(); }, 'Modo'),
       grupo(OTRAS, est.otra, v => { est.otra = v; void dibujar(); }, 'Otras escalas'))
@@ -236,7 +236,7 @@ function acordes(): Resultado {
   const curado = TIPOS.find(t => t[0] === est.tipo);
   // Todo lo que eliges va junto y arriba (tónica, tipo y "más acordes"): las inversiones quedan a la vista sin bajar.
   const controles: Node[] = [
-    grupo(TONICAS.map((t): ParOpcion => [t, t]), tonicaMarcada(), v => { est.tonica = v; void dibujar(); }, 'Tónica'),
+    grupo(TONICAS.map((t): ParOpcion => [t, t]), tonicaMarcada(), v => { est.tonica = v; void dibujar(); }, 'Tónica', 'teo-tonicas'),
     grupo(TIPOS.map((t): ParOpcion => [t[0], t[1]]), est.tipo, v => { est.tipo = v; void dibujar(); }, 'Tipo'),
     selector('Más acordes', todos.map(({ alias, c }): ParOpcion => [alias, est.tonica + alias + (c.name ? ' — ' + c.name : '')]), est.tipo, v => { est.tipo = v; void dibujar(); }, 'teo-mas')
   ];
@@ -364,8 +364,9 @@ async function dibujar(): Promise<void> {
       teclado(r.notas, r.raiz),
       el('p', { className: 'a estado-piano' }, estadoPiano()));
     cuerpo = [
-      grupo([['escalas', 'Escalas y modos'], ['acordes', 'Acordes'], ['circulo', 'Círculo']], est.tab, v => { est.tab = v === 'acordes' || v === 'circulo' ? v : 'escalas'; void dibujar(); }),
-      ...r.controles, ...r.detalles,
+      grupo([['escalas', 'Escalas'], ['acordes', 'Acordes'], ['circulo', 'Círculo']], est.tab, v => { est.tab = v === 'acordes' || v === 'circulo' ? v : 'escalas'; void dibujar(); }, 'Sección', 'teo-tabs'),
+      ...(est.tab === 'circulo' ? r.controles : [el('div', { className: 'teo-sel' }, ...r.controles)]),   // tónica y tipo juntos en una tarjeta
+      ...r.detalles,
       el('p', { className: 'a' }, 'Piano: Salamander Grand Piano de Alexander Holm, ', el('a', { href: 'https://creativecommons.org/licenses/by/3.0/', target: '_blank', rel: 'noopener noreferrer' }, 'CC BY 3.0'), '.')
     ];
   } catch {
@@ -373,12 +374,20 @@ async function dibujar(): Promise<void> {
   }
   caja.replaceChildren(...[barra, panel, el('div', { className: 'ccuerpo' }, ...cuerpo)].filter((n): n is HTMLElement => n !== null));
   if (panel) panel.style.top = barra.offsetHeight + 'px';
+  // Al bajar por la lista se esconde el teclado (cuesta ~120 px fijos); al volver arriba reaparece. Dos umbrales para que no parpadee.
+  const ajustarPanel = (): void => {
+    const cu = caja.querySelector<HTMLElement>('.ccuerpo');
+    if (!panel || !cu) return;
+    if (cu.scrollTop > 80) panel.classList.add('compacto'); else if (cu.scrollTop < 12) panel.classList.remove('compacto');
+  };
   const otraPestana = tabDibujada !== est.tab;
   tabDibujada = est.tab;
   vivirGrupos(caja, tabDibujada);
   caja.scrollTop = y;
   const cu1 = caja.querySelector<HTMLElement>('.ccuerpo');
   if (cu1 && !otraPestana) cu1.scrollTop = yCuerpo;      // elegir tónica o modo no te devuelve arriba
+  cu1?.addEventListener('scroll', ajustarPanel, { passive: true });
+  ajustarPanel();
   if (otraPestana) cascada(cu1);
   if (idxFoco >= 0) enfocables()[idxFoco]?.focus({ preventScroll: true });   // el foco no se pierde al redibujar
 }
