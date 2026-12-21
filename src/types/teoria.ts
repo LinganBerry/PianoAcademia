@@ -75,7 +75,8 @@ export interface ToneLib {
 }
 
 /** Un paso de lo que toca el piano compartido con Practicar. */
-export interface PasoAudio { midis: number[]; en?: number; dur?: number }
+/** Notas que suenan a la vez: `en` ms desde el inicio, `dur` segundos, `vel` fuerza (0–1, por defecto .8). */
+export interface PasoAudio { midis: number[]; en?: number; dur?: number; vel?: number }
 
 export interface Leccion {
   id: string;

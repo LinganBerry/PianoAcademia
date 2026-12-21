@@ -142,10 +142,10 @@ export function restaurarProgreso(datos: Record<string, unknown>, alm: Storage =
       const n = Math.max(typeof base['sesiones'] === 'number' ? base['sesiones'] : 0, typeof v['sesiones'] === 'number' ? v['sesiones'] : 0);
       if (cambio && escribir(k, { version: 1, sesiones: n, dias })) puso.push(k);
     } else if (k === 'repertorio-dictado-v1') {
-      // Dictado melódico: de cada nivel y de cada grado se queda el registro con más intentos; tus ajustes de aquí no se tocan.
+      // Dictado melódico: de cada nivel y de cada tipo de nota se queda el registro con más intentos; tus ajustes de aquí no se tocan.
       if (!esMapa(v)) continue;
       const base: Record<string, unknown> = esMapa(local) ? { ...local } : { v: 1 }; let cambio = false;
-      for (const [campo, medida] of [['niv', 'n'], ['grados', 'v']] as const) {
+      for (const [campo, medida] of [['niv', 'n'], ['tipos', 'v']] as const) {
         const remoto = v[campo]; if (!esMapa(remoto)) continue;
         const previoCampo = base[campo], mezcla: Record<string, unknown> = esMapa(previoCampo) ? { ...previoCampo } : {};
         for (const [id, x] of Object.entries(remoto).slice(0, 20)) {

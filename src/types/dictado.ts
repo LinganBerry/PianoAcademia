@@ -4,15 +4,39 @@ export type ModoDictado = 'M' | 'm';
 export type ModoElegido = ModoDictado | 'ambos';
 /** `min`–`max` notas por melodía. */
 export interface NivelDictado { id: number; nombre: string; min: number; max: number }
-/** Grados 1–7 de la escala del `modo`, con la tónica en `tonica` (número MIDI). */
-export interface MelodiaDictado { modo: ModoDictado; grados: number[]; tonica: number }
-export interface Calificacion { ok: boolean[]; aciertos: number; perfecta: boolean }
-/** n melodías hechas, a limpias (perfectas y sin pista), p con pista, ult: las últimas (1 = limpia). */
-export interface RegistroNivel { n: number; a: number; p: number; ult: Array<0 | 1> }
-/** v veces que sonó ese grado, a veces que lo pusiste bien en su lugar. */
-export interface RegistroGrado { v: number; a: number }
-export interface PrefDictado { nivel: number; modo: ModoElegido; sonar: boolean }
-export interface EstadDictado { v: 1; pref: PrefDictado; niv: Record<string, RegistroNivel>; grados: Record<string, RegistroGrado> }
-export interface GradoDebil { grado: number; acierto: number; intentos: number }
-export interface IntentoDictado { nivel: number; correcta: readonly number[]; dada: readonly number[]; pista: boolean }
+/** Una nota de la melodía: número MIDI, cuándo empieza (`en`) y cuánto dura (`dur`), ambos en pulsos. */
+export interface NotaDictado { midi: number; en: number; dur: number }
+/** Un acorde del acompañamiento (solo suena al oírla «con acordes»). */
+export interface AcordeDictado { midis: number[]; en: number; dur: number }
+export interface MelodiaDictado {
+  modo: ModoDictado;
+  /** Nota de la tónica (número MIDI, en la octava de la melodía). */
+  tonica: number;
+  /** «Mi♭ mayor», «La menor»… */
+  tono: string;
+  /** Pulsos por minuto. */
+  bpm: number;
+  notas: NotaDictado[];
+  acordes: AcordeDictado[];
+  /** Nombre de cada nota según la tonalidad (Do, Re♭, Fa♯…). */
+  nombres: string[];
+}
+export interface Calificacion {
+  ok: boolean[];
+  /** La nota era esa, pero en otra octava. */
+  octava: boolean[];
+  aciertos: number;
+  perfecta: boolean;
+}
+/** Cómo se llega a una nota: la primera, repetida, paso (de 1 o 2 semitonos), tercera (3–4) o salto (5 o más). */
+export type TipoNota = 'ini' | 'rep' | 'paso' | 'ter' | 'sal';
+/** n melodías hechas, a perfectas, ult: las últimas (1 = perfecta). */
+export interface RegistroNivel { n: number; a: number; ult: Array<0 | 1> }
+/** v veces que apareció ese tipo de nota, a veces que la pusiste bien. */
+export interface RegistroTipo { v: number; a: number }
+export interface PrefDictado { nivel: number; modo: ModoElegido }
+export interface EstadDictado { v: 1; pref: PrefDictado; niv: Record<string, RegistroNivel>; tipos: Record<string, RegistroTipo> }
+export interface TipoDebil { tipo: TipoNota; texto: string; acierto: number; intentos: number }
+export interface IntentoDictado { nivel: number; correcta: readonly number[]; dada: readonly number[] }
+export interface VentanaTeclado { inicio: number; fin: number }
 export type PasosDictado = PasoAudio[];

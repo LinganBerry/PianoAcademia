@@ -131,7 +131,7 @@ function pintarInicio(): void {
     el('button', { type: 'button', className: 'pr-ir', id: idBtn, 'aria-label': 'Abrir ' + titulo, onclick: fn }, '›'));
   const filasRetos = [
     fila('pr-oido', 'Oído', 'Intervalos, acordes y progresiones.', 'pr-oido-ir', pintarOido),
-    ganchos.dictado ? fila('pr-dict', 'Dictado melódico', 'Oyes una melodía y escribes sus grados.', 'pr-dict-ir', pintarDictado) : null,
+    ganchos.dictado ? fila('pr-dict', 'Dictado melódico', 'Oyes una melodía y la tocas en el piano.', 'pr-dict-ir', pintarDictado) : null,
     ganchos.progresiones ? fila('pr-progs', 'Progresiones', 'Tus canciones en cualquier tono.', 'pr-progs-ir', pintarProgresiones) : null
   ].filter((f): f is HTMLElement => f !== null);
   const filasHerr = [

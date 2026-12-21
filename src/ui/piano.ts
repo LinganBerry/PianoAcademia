@@ -150,5 +150,5 @@ export async function tocarPasos(pasos: readonly PasoAudio[]): Promise<void> {
   await despertarTone();
   for (let i = 0; i < 50 && !pianoListo && !pianoFallo; i++) await new Promise<void>(ok => setTimeout(ok, 100));   // espera hasta 5 s al piano real
   parar();
-  for (const p of pasos) encolar(p.en ?? 0, () => tocarNotas(p.midis.map(frecuencia), p.dur ?? 1.2));
+  for (const p of pasos) encolar(p.en ?? 0, () => tocarNotas(p.midis.map(frecuencia), p.dur ?? 1.2, p.vel));
 }
