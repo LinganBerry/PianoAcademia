@@ -40,6 +40,11 @@ export async function salir(token: string, pedir: PedirSync, todas = false): Pro
   try { const r = await pedir(RUTA, { method: 'POST', headers: cabeza(token), cache: 'no-store', body: JSON.stringify({ accion: todas ? 'salir-todas' : 'salir' }) }); return r.ok || r.status === 401; } catch { return false; }
 }
 
+/** Texto con las claves ordenadas y sin la fecha del envío: para saber si de verdad hay algo distinto que subir. */
+const huella = (v: unknown): string => JSON.stringify(v, (_k, x: unknown) => esMapa(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => a < b ? -1 : 1)) : x);
+/** El navegador rechaza `keepalive` con cuerpos de más de 64 KB: solo se pide cuando cabe. */
+const TOPE_KEEPALIVE = 60000;
+
 /** Una ronda: baja lo remoto, lo mezcla y sube el resultado (si otro dispositivo guardó mientras tanto, vuelve a mezclar y reintenta). */
 export async function sincronizar(token: string, pedir: PedirSync, local: LocalSync): Promise<ResultadoSync> {
   const cab = cabeza(token), vencida = { ok: false, motivo: 'Tu sesión venció. Vuelve a poner tu clave.', vencida: true } as const;
@@ -51,7 +56,10 @@ export async function sincronizar(token: string, pedir: PedirSync, local: LocalS
   for (let intento = 0; intento < 3; intento++) {
     const u = esMapa(ultimo) ? ultimo : {};
     local.mezclar(u['estado']);
-    r = await pedir(RUTA, { method: 'PUT', headers: cab, cache: 'no-store', keepalive: true, body: JSON.stringify({ rev: u['rev'], estado: local.estadoLocal() }) });
+    const estado = local.estadoLocal(), remoto = u['estado'];
+    if (esMapa(remoto) && typeof u['rev'] === 'number' && huella({ ...remoto, fecha: undefined }) === huella({ ...(estado as object), fecha: undefined })) return { ok: true, rev: u['rev'] };   // nada nuevo: no se sube
+    const cuerpo = JSON.stringify({ rev: u['rev'], estado });
+    r = await pedir(RUTA, { method: 'PUT', headers: cab, cache: 'no-store', keepalive: new TextEncoder().encode(cuerpo).length < TOPE_KEEPALIVE, body: cuerpo });
     if (r.status === 401) return vencida;
     if (r.status === 409) { ultimo = await r.json(); continue; }
     if (r.status === 413) return { ok: false, motivo: 'Hay demasiados datos para sincronizar.' };

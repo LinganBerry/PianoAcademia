@@ -91,3 +91,16 @@ test('traer con dominios se los pasa a la mezcla (cada sección baja solo lo suy
   await S.traer(TOKEN, sv.f, l, ['timer']); assert.deepEqual(recibido, ['timer']);
   await S.traer(TOKEN, sv.f, l); assert.equal(recibido, undefined);
 });
+
+test('sincronizar no sube si no hay nada nuevo (ignora la fecha y el orden de las claves)', async () => {
+  const sv = servidor({ rev: 7, estado: { fecha: 'ayer', b: 2, a: 1 } });
+  const r = await S.sincronizar(TOKEN, sv.f, { estadoLocal: () => ({ a: 1, b: 2, fecha: 'hoy' }), mezclar: () => {} });
+  assert.deepEqual(r, { ok: true, rev: 7 }); assert.equal(sv.vistas.filter(v => v.metodo === 'PUT').length, 0);
+});
+test('sincronizar usa keepalive solo si el cuerpo cabe (límite de 64 KB del navegador)', async () => {
+  for (const [largo, esperado] of [[10, true], [70000, false]]) {
+    let visto; const f = async (ruta, o = {}) => { if (!o.method) return resp(200, { rev: 0, estado: null }); visto = o.keepalive; return resp(200, { rev: 1 }); };
+    await S.sincronizar(TOKEN, f, { estadoLocal: () => ({ x: 'a'.repeat(largo) }), mezclar: () => {} });
+    assert.equal(visto, esperado);
+  }
+});

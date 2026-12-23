@@ -47,7 +47,8 @@ const local: LocalSync = {
 // Canciones (lista) y el inicio del Timer se mantienen al día en vivo (pregunta cada 6 s); Practicar solo al entrar a su inicio; Teoría, una canción
 // abierta, un ejercicio o una sesión de Timer en marcha no preguntan nada. Lo que cambias en Canciones y Timer sube a los ~1,2 s; lo de Practicar,
 // al salir de la sección (o tras 1 min sin tocar nada), para no subir todo tras cada respuesta.
-const ESPERA_CAMBIO = 1200, ESPERA_PRACTICA = 60000, SONDEO = 6000, SONDEO_LENTO = 30000, REPOSO = 10 * 60 * 1000;
+const ESPERA_CAMBIO = 1200, ESPERA_PRACTICA = 60000, SONDEO = 6000, SONDEO_LENTO = 30000, REPOSO = 10 * 60 * 1000, ESPERA_MAX = 5 * 60 * 1000;
+let fallos = 0, ultimoAdelanto = 0;   // tras cada subida o bajada fallida se espera el doble, para no insistir cada 6 s
 type Seccion = { id: string; dominio: Dominio | null; vivo: boolean };
 const visible = (id: string): HTMLElement | null => { const n = document.getElementById(id); return n && !n.hidden ? n : null; };
 function seccion(): Seccion {
@@ -74,6 +75,7 @@ async function hacer(forzar: boolean, modo: 'completo' | 'bajar' = 'completo', d
     let res;
     huboCambio = false;
     try { res = modo === 'bajar' ? await traer(c.token, pedir, local, dominios) : await sincronizar(c.token, pedir, local); } catch { res = { ok: false, motivo: 'Sin conexión: se sincroniza cuando vuelva.' } as const; }
+    fallos = res.ok ? 0 : Math.min(fallos + 1, 6);
     if (res.ok) {
       if (res.rev !== undefined) for (const d of (modo === 'bajar' && dominios ? dominios : (['canciones', 'practica', 'timer'] as const))) revDe[d] = res.rev;
       if (modo === 'completo' && cambios === antes) { pendiente = false; pendientePractica = false; }
@@ -112,11 +114,14 @@ async function sondear(): Promise<void> {
 }
 function programarSondeo(): void {
   if (sondeo !== null) return;
-  sondeo = window.setTimeout(() => { void sondear(); }, Date.now() - ultimaActividad > REPOSO ? SONDEO_LENTO : SONDEO);
+  const base = Date.now() - ultimaActividad > REPOSO ? SONDEO_LENTO : SONDEO;
+  sondeo = window.setTimeout(() => { void sondear(); }, Math.min(base * 2 ** fallos, ESPERA_MAX));
 }
 /** Pregunta ya (al volver a la app, recuperar internet o cambiar de sección), sin esperar el turno. */
 function adelantar(): void {
   ultimaActividad = Date.now();
+  if (Date.now() - ultimoAdelanto < 2000) return;   // volver a la app dispara «visible» y «focus» a la vez: se pregunta una sola vez
+  ultimoAdelanto = Date.now(); fallos = 0;
   if (sondeo !== null) { clearTimeout(sondeo); sondeo = null; }
   void sondear();
 }
