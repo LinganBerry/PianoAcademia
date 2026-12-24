@@ -4,7 +4,7 @@
 import { guardar, leer } from '../core/almacenamiento.ts';
 import { el } from '../core/dom.ts';
 import { utilizable } from './audio-vivo.ts';
-import { acentosPor, COMPASES, limpiar, MAX, MIN, nombreTempo, plan, SUBS, tap } from '../music/metro-pro.ts';
+import { acentosPor, admiteSwing, COMPASES, limpiar, MAX, MIN, nombreTempo, plan, SUBS, SWINGS, tap } from '../music/metro-pro.ts';
 import type { Acento, CompasId, ConfigMetro, ModuloPantalla, PulsoMetro, SonidoMetro, SubId } from '../types';
 
 const CLAVE = 'repertorio-metro-pro-v1';
@@ -99,6 +99,23 @@ function num(id: string, etq: string, v: number, min: number, max: number, unida
     el('span', { className: 'a' }, unidad));
 }
 
+/** Swing: cuatro referencias, ajuste fino y una barra que muestra cuánto dura cada nota del par. */
+function bloqueSwing(): HTMLElement | null {
+  if (!admiteSwing(cfg.sub)) return null;
+  const larga = el('span', { className: 'larga' }), etq = el('p', { className: 'mp-etq' });
+  const ver = (v: number): void => { etq.textContent = 'Swing ' + v + '% · ' + v + ' / ' + (100 - v); larga.style.width = v + '%'; };
+  ver(cfg.swing);
+  return el('div', { className: 'mp-grupo mp-swing' }, etq,
+    chips<number>('mp-swing-ref', SWINGS, cfg.swing, v => cambiar({ swing: v }), 'Tipo de swing'),
+    el('div', { className: 'mp-par', 'aria-hidden': 'true' }, larga, el('span', {})),
+    el('input', {
+      type: 'range', id: 'mp-swing', min: '50', max: '75', value: String(cfg.swing), 'aria-label': 'Ajuste fino del swing',
+      // mientras se arrastra ya se oye el cambio; se guarda al soltar
+      oninput: e => { cfg = limpiar({ ...cfg, swing: valorDe(e) }); ver(cfg.swing); },
+      onchange: () => cambiar({})
+    }));
+}
+
 function pintar(): void {
   const raiz = caja; if (!raiz) return;
   const t = COMPASES[cfg.compas], y = raiz.scrollTop;
@@ -127,9 +144,8 @@ function pintar(): void {
       chips<CompasId>('mp-compas', (Object.keys(COMPASES) as CompasId[]).map(c => [c, c] as const), cfg.compas, v => cambiar({ compas: v }), 'Compás')),
     el('div', { className: 'mp-doble' },
       el('div', { className: 'mp-grupo' }, el('p', { className: 'mp-etq' }, 'Subdivisión'),
-        chips<SubId>('mp-sub', ([1, 2, 3, 4] as const).map(s => [s, SUBS[s]] as const), cfg.sub, v => cambiar({ sub: v }), 'Subdivisión')),
-      el('label', { className: 'mp-swing' + (cfg.sub === 2 ? '' : ' off') }, el('span', {}, 'Swing ' + cfg.swing + '%'),
-        el('input', { type: 'range', id: 'mp-swing', min: '50', max: '75', value: String(cfg.swing), disabled: cfg.sub !== 2, 'aria-label': 'Swing', onchange: e => cambiar({ swing: Number(valorDe(e)) }) }))),
+        chips<SubId>('mp-sub', ([1, 2, 3, 4] as const).map(s => [s, SUBS[s]] as const), cfg.sub, v => cambiar({ sub: v }), 'Subdivisión'))),
+    bloqueSwing(),
     el('details', { className: 'mp-mas' + (cfg.entrena ? ' activo' : ''), id: 'mp-mas', open: masAbierto, ontoggle: e => { if (e.target instanceof HTMLDetailsElement) masAbierto = e.target.open; } },
       el('summary', {}, el('span', { className: 'mp-mas-t' }, 'Entrenador y sonido'),
         el('span', { className: 'mp-estado' + (cfg.entrena ? ' on' : '') }, cfg.entrena ? 'Entrenador activo · +' + cfg.suma + ' cada ' + cfg.cada : 'Entrenador apagado'),

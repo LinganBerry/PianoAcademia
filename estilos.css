@@ -1343,7 +1343,6 @@ html.ligero #cancion:not([hidden]), html.ligero #teoria:not([hidden]), html.lige
 .mp .mp-chips button { flex: none; min-width: 48px; min-height: 40px; padding: 0 .7rem; }
 .mp .mp-doble { display: grid; grid-template-columns: auto 1fr; gap: .6rem; align-items: center; }
 .mp .mp-doble .mp-chips { margin: 0; padding: 0; }
-.mp .mp-swing { display: flex; flex-direction: column; font-size: .8rem; gap: 0; } .mp .off { opacity: .45; }
 .mp .mp-mas { border-radius: 14px; } .mp .mp-mas summary { min-height: 40px; display: flex; align-items: center; cursor: pointer; font-weight: 700; }
 .mp .mp-check { display: flex; align-items: center; gap: .5rem; min-height: 40px; }
 .mp .mp-ent { display: flex; gap: .5rem; flex-wrap: wrap; } .mp .mp-num { display: flex; align-items: center; gap: .3rem; }
@@ -1762,8 +1761,6 @@ html[data-modo=editor] .fila-acciones button::before { content: "✎ "; }
 /* Metrónomo: el tempo en una tarjeta y el swing en su propia fila (antes se apretaba junto a las subdivisiones) */
 .mp .mp-cab { padding: .9rem .9rem 1rem; border: 1px solid var(--borde, var(--line)); border-radius: 22px; background: var(--vidrio, var(--fila)); box-shadow: var(--sombra, none), var(--brillo, none); }
 .mp .mp-doble { grid-template-columns: 1fr; gap: .8rem; }
-.mp .mp-swing { flex-direction: row; align-items: center; gap: .8rem; font-size: .85rem; }
-.mp .mp-swing input { flex: 1; min-width: 0; }
 
 /* Digitación: el teclado en su propia tarjeta */
 .dg .dg-tec { padding: .6rem; border: 1px solid var(--borde, var(--line)); border-radius: 22px; background: var(--vidrio, var(--fila)); box-shadow: var(--sombra, none), var(--brillo, none); }
@@ -1926,3 +1923,8 @@ html[data-modo=editor] .fila-acciones button::before { content: "✎ "; }
 #teoria .ccuerpo .teo-sel .teo-doble .tg { flex: 0 1 auto; max-width: 100%; }
 #teoria .teo-sel .tg button { min-height: 38px; padding: .1rem .65rem; font-size: .86rem; }
 #teoria .teo-sel .tg.teo-tonicas button { min-height: 42px; padding: .2rem 0; font-size: .95rem; }
+/* Swing: referencias, barra del par y ajuste fino */
+.mp .mp-swing input { width: 100%; }
+.mp .mp-par { display: flex; gap: 3px; height: 10px; margin: .6rem 0; }
+.mp .mp-par span { flex: 1; border-radius: 5px; background: currentColor; opacity: .3; }
+.mp .mp-par .larga { flex: none; opacity: .8; }

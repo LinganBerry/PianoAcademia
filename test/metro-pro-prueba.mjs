@@ -22,6 +22,10 @@ test('swing: la primera corchea dura más; al 50 % son iguales', () => {
   assert.ok(s[0].dur > s[1].dur); assert.ok(Math.abs(s[0].dur + s[1].dur - 1) < 1e-9);
   const b = base({ sub: 2, swing: 50, bpm: 60 }); assert.equal(M.plan(b, 0).dur, M.plan(b, 1).dur);
 });
+test('swing en semicorcheas: actúa por pares y el pulso no cambia', () => {
+  const c = base({ sub: 4, swing: 75, bpm: 60 }), d = [0, 1, 2, 3].map(i => M.plan(c, i).dur);
+  assert.deepEqual(d, [0.375, 0.125, 0.375, 0.125]);
+});
 test('tiempo en mudo no suena, ni su subdivisión', () => {
   const c = base({ sub: 2, acentos: [3, 0, 1, 1] });
   assert.equal(M.plan(c, 2).fuerza, 0); assert.equal(M.plan(c, 3).fuerza, 0); assert.equal(M.plan(c, 0).fuerza, 3);

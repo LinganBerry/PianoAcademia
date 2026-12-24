@@ -19,6 +19,11 @@ const esAcento = (a: unknown): a is Acento => a === 0 || a === 1 || a === 2 || a
 
 export const CFG0: ConfigMetro = { bpm: 100, compas: '4/4', sub: 1, swing: 50, acentos: acentosPor(4), entrena: false, cada: 4, suma: 5, tope: 160, sonido: 'clic', vol: 0.8 };
 
+/** Valores de referencia del swing: porcentaje del par que dura la primera nota. */
+export const SWINGS: ReadonlyArray<readonly [number, string]> = [[50, 'Recto'], [58, 'Ligero'], [67, 'Tresillo'], [75, 'Marcado']];
+/** El swing actúa por pares de notas: corcheas y semicorcheas. */
+export const admiteSwing = (s: SubId): boolean => s === 2 || s === 4;
+
 /** Limpia cualquier configuración (guardada o a medias) hasta dejarla válida. */
 export function limpiar(c?: unknown): ConfigMetro {
   const o: Record<string, unknown> = { ...CFG0, ...(typeof c === 'object' && c !== null ? c : {}) };
@@ -41,7 +46,7 @@ export function limpiar(c?: unknown): ConfigMetro {
 export function plan(cfg: ConfigMetro, i: number): PulsoMetro {
   const t = COMPASES[cfg.compas], s = cfg.sub, compas = Math.floor(i / (t * s)), dentro = i % (t * s), tiempo = Math.floor(dentro / s), sub = dentro % s;
   const bpm = cfg.entrena ? Math.min(Math.max(cfg.tope, cfg.bpm), cfg.bpm + cfg.suma * Math.floor(compas / cfg.cada)) : cfg.bpm;
-  const parte = s === 2 ? (sub === 0 ? cfg.swing / 100 : 1 - cfg.swing / 100) : 1 / s;
+  const parte = admiteSwing(s) ? (2 / s) * (sub % 2 === 0 ? cfg.swing / 100 : 1 - cfg.swing / 100) : 1 / s;
   const ac = cfg.acentos[tiempo] ?? 1;
   return { tiempo, sub, compas, bpm, fuerza: sub === 0 ? ac : (ac === 0 ? 0 : 0.5), dur: (60 / bpm) * parte };
 }
