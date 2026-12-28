@@ -96,21 +96,34 @@ const nodoSvg = (texto: string): Node => document.importNode(new DOMParser().par
 const enfocar = (selector: string): void => { caja.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true }); };
 const alVolverDe = (m: ModuloPantalla<never> | null): void => { dejarInicio(); clearTimeout(temporizador); ses = null; mod = 0; fijarPantalla('retos'); modRetos = m; };
 
+let temasAbiertos = false;
 function pintarInicio(): void {
   const nueva = pantalla !== 'inicio';
   const yVuelta = pantalla === 'inicio' ? caja.scrollTop : yInicio;
   clearTimeout(temporizador); ses = null; mod = 0; fijarPantalla('inicio'); volverOido = false; volverHoy = false; parar();
-  const lista = todas();
+  const lista = todas(), est = N.estadisticas(lista);
   const hoyN = lista.filter(s => s.f === hoy()).reduce((x, s) => x + s.n, 0) + (diasHechos()[hoy()] ?? 0), racha = rachaTotal(lista);
   const hoyMinTimer = (() => { try { return minutos(resumenActual().hoy); } catch { return 0; } })();
   const sinPracticarHoy = hoyN === 0 && hoyMinTimer === 0 && new Date().getHours() >= 12;
   // Repetición espaciada: lo que toca repasar hoy (fallado antes y ya cerca de olvidarse), lo más atrasado primero.
-  const debiles = pendientes(calcular(lista, hoy()), { max: 3, filtro: k => /^(ia|id|ih|ac):/.test(k) });
+  const debiles = pendientes(calcular(lista, hoy()), { max: 3, filtro: k => /^(sol|fa|ia|id|ih|ac|as|af|an|eg):/.test(k) });
   const estado = el('div', { className: 'parte', id: 'pr-diaria' },
     el('p', { className: 'pr-datos' }, el('b', {}, 'Hoy: '), hoyN + ' preguntas · ', hoyMinTimer + ' min · ', el('b', {}, 'Racha: '), racha + (racha === 1 ? ' día' : ' días'), sinPracticarHoy ? el('span', { className: 'aviso-a' }, ' · aún no practicas hoy') : null),
     puntosSemana(lista));
   const repaso = debiles.length ? el('div', { className: 'pr-repaso' }, el('b', {}, 'Repasar'),
     el('div', { className: 'chips' }, ...debiles.map(([item, i]) => el('span', { className: 'chip' }, el('b', {}, N.rotulo(item)), el('i', { className: 'rom' }, i.atraso > 0 ? 'hace ' + i.atraso + ' d' : 'hoy'))))) : null;
+  const grupos = new Map<string, TemaId[]>();
+  for (const id of N.TEMA_IDS) { const g = N.TEMAS[id].grupo; if (g === 'Oído') continue; grupos.set(g, [...(grupos.get(g) ?? []), id]); }   // el oído tiene su propia pantalla (Retos → Oído)
+  const tarjetas = [...grupos].map(([g, temas]) => el('section', {}, el('h2', { className: 'pr-grupo' }, g),
+    ...temas.map(id => {
+      const T = N.TEMAS[id], nv = nivelDe(id);
+      return el('div', { className: 'parte pr-tema', 'data-tema': id },
+        el('h3', {}, T.nombre),
+        el('div', { className: 'tg', rol: 'group', 'aria-label': 'Nivel de ' + T.nombre },
+          ...T.niveles.map(n => el('button', { type: 'button', 'aria-pressed': String(n.id === nv), title: n.nombre, onclick: () => { pref.nivel[id] = n.id; guardar(PREF, pref); pintarInicio(); enfocar(`[data-tema="${id}"] [aria-pressed="true"]`); } },
+            n.id + ' · ' + n.nombre, el('small', { className: 'pr-pct' }, ' ' + pct(N.precision(est, id, n.id)))))),
+        el('p', { className: 'pr-acc' }, el('button', { type: 'button', className: 'primario', onclick: () => empezar(id, nv, 10) }, 'Empezar · 10'), ' ', el('button', { type: 'button', onclick: () => empezar(id, nv, 20) }, 'Empezar · 20')));
+    })));
   // Una fila compacta: título, una línea y un botón. Los retos y las herramientas viven en una sola tarjeta cada grupo.
   const fila = (id: string, titulo: string, linea: string, idBtn: string, fn: () => void): HTMLElement => el('div', { className: 'pr-fila', id, onclick: e => { if (!(e.target instanceof Element && e.target.closest('button'))) fn(); } },
     el('div', { className: 'pr-fila-txt' }, el('b', {}, titulo), el('span', { className: 'a' }, linea)),
@@ -124,6 +137,9 @@ function pintarInicio(): void {
     ganchos.digitacion ? fila('pr-dig', 'Cómo armar escalas', 'Fórmulas y reglas de dedos.', 'pr-dig-ir', pintarDigitacion) : null,
     ganchos.rearmonizar ? fila('pr-rearm', 'Rearmonizar', 'Ideas para adornar tus canciones.', 'pr-rearm-ir', pintarRearmonizar) : null
   ].filter((f): f is HTMLElement => f !== null);
+  // Los temas sueltos (lectura, oído, armaduras) van plegados: la sesión diaria ya los mezcla. Se recuerda si los dejaste abiertos.
+  const temas = el('details', { className: 'pr-temas', id: 'pr-g-temas', open: temasAbiertos }, el('summary', {}, 'Ejercicios por tema'), ...tarjetas);
+  temas.addEventListener('toggle', () => { temasAbiertos = temas.open; });
   const grupo = (titulo: string, id: string, filas: HTMLElement[]): HTMLElement | null => filas.length ? el('section', { id }, el('h2', { className: 'pr-grupo' }, titulo), el('div', { className: 'parte pr-filas' }, ...filas)) : null;
   const diaria = el('div', { className: 'pr-diaria-acc' },
     el('p', { className: 'pr-botones' }, el('button', { type: 'button', className: 'primario', id: 'pr-hoy-ir', title: 'Oído, una progresión y una escala en la tonalidad que toca trabajar.', onclick: () => pintarHoy() }, 'Hoy en el piano'), ' ',
@@ -132,7 +148,8 @@ function pintarInicio(): void {
   if (repaso) estado.append(repaso);
   caja.replaceChildren(barra(el('button', { type: 'button', title: 'Volver (Esc)', onclick: () => history.back() }, '← Volver'), 'Practicar'),
     el('div', { className: 'ccuerpo' }, el('section', { id: 'pr-hoy' }, estado),
-      grupo('Retos', 'pr-g-retos', filasRetos), grupo('Herramientas', 'pr-g-herr', filasHerr)));
+      grupo('Retos', 'pr-g-retos', filasRetos), grupo('Herramientas', 'pr-g-herr', filasHerr),
+      temas));
   caja.scrollTop = yVuelta;
   if (nueva) cascada(caja.querySelector('.ccuerpo'));
 }
