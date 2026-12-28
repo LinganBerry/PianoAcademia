@@ -1932,3 +1932,11 @@ html[data-modo=editor] .fila-acciones button::before { content: "✎ "; }
 .rt-cancion { text-align: center; font-weight: 700; margin: .2rem 0 .6rem; }
 button.chip[aria-pressed=true] { outline: 2px solid var(--accent); }
 :root[data-tema=papel] .tono, :root[data-tema=papel] #franja span { background: hsl(var(--h, 0) calc(var(--s, 0%) * 2.3) 73%); }
+.piano-grande { position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; gap: .4rem; background: #10151f; color: #fff; touch-action: none; user-select: none; -webkit-user-select: none;
+  padding: max(.5rem, env(safe-area-inset-top)) max(.5rem, env(safe-area-inset-right)) max(.5rem, env(safe-area-inset-bottom)) max(.5rem, env(safe-area-inset-left)); }
+.piano-grande .pg-barra { display: flex; gap: .5rem; align-items: center; }
+.piano-grande svg.teclado { flex: 1; min-height: 0; width: 100%; max-width: none; max-height: none; height: 100%; margin: 0; }
+@media (orientation: portrait) {
+  .piano-grande { inset: auto; top: 0; left: 100vw; width: 100dvh; height: 100vw; transform-origin: top left; transform: rotate(90deg);
+    padding: .5rem max(.5rem, env(safe-area-inset-bottom)) .5rem max(.5rem, env(safe-area-inset-top)); }
+}

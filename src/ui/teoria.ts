@@ -47,7 +47,7 @@ const tonal = (): TonalLib => { if (!T) throw new Error('Tonal no está cargado'
 const tonicaMarcada = (): string => { const N = tonal().Note; return TONICAS.find(t => N.chroma(t) === N.chroma(est.tonica)) ?? est.tonica; };
 
 // --- teclado de 2 octavas: se marcan las notas (con su nombre bien escrito, F# o Gb) ---
-function teclado(notas: readonly string[], raiz: string): SVGElement {
+function teclado(notas: readonly string[], raiz: string, desfase: () => number = () => 0): SVGElement {
   const N = tonal().Note;
   const W = 24, H = 104, NEG = 64, BW = 16;
   const por = new Map<number, string>();
@@ -80,9 +80,25 @@ function teclado(notas: readonly string[], raiz: string): SVGElement {
   svg.append(...etiquetas);
   svg.addEventListener('pointerdown', e => {
     const m = Number(e.target instanceof Element ? e.target.getAttribute('data-midi') : null);
-    if (m) { e.preventDefault(); tocarTecla(m); }
+    if (m) { e.preventDefault(); tocarTecla(m + desfase()); }
   });
   return svg;
+}
+
+// --- piano grande: ocupa la pantalla y, con el móvil en vertical, se gira para usarlo en horizontal ---
+function pianoGrande(notas: readonly string[], raiz: string): void {
+  let oct = 0;
+  const svg = teclado(notas, raiz, () => oct * 12);
+  svg.setAttribute('preserveAspectRatio', 'none');
+  const nivel = el('span', {}, 'Octava 4');
+  const mover = (d: number): void => { oct = Math.max(-2, Math.min(2, oct + d)); nivel.textContent = 'Octava ' + (4 + oct); };
+  const capa: HTMLElement = el('div', { className: 'piano-grande' },
+    el('div', { className: 'pg-barra' },
+      el('button', { type: 'button', onclick: () => capa.remove() }, '✕ Cerrar'),
+      el('button', { type: 'button', 'aria-label': 'Bajar octava', onclick: () => mover(-1) }, '−'), nivel,
+      el('button', { type: 'button', 'aria-label': 'Subir octava', onclick: () => mover(1) }, '+')),
+    svg);
+  caja.append(capa);
 }
 
 // --- sonido de la pantalla ---
@@ -251,7 +267,7 @@ async function dibujar(): Promise<void> {
     const r = circulo();
     // Arriba (fijo): título, botones de sonido y teclado. Abajo: lo que eliges y los detalles.
     if (r.notas && r.titulo !== undefined && r.botones && r.raiz !== undefined) panel = el('div', { className: 'tpanel' },
-      el('div', { className: 'tfila' }, el('h2', {}, r.titulo), el('div', { className: 'tbot' }, ...r.botones, el('button', { type: 'button', 'aria-label': 'Parar', onclick: cortar }, '■'))),
+      el('div', { className: 'tfila' }, el('h2', {}, r.titulo), el('div', { className: 'tbot' }, ...r.botones, el('button', { type: 'button', 'aria-label': 'Parar', onclick: cortar }, '■'), el('button', { type: 'button', 'aria-label': 'Piano en pantalla completa', onclick: () => pianoGrande(r.notas ?? [], r.raiz ?? 'C') }, '⛶'))),
       teclado(r.notas, r.raiz),
       el('p', { className: 'a estado-piano' }, estadoPiano()));
     const N = tonal().Note, nota0 = deCancion && N.chroma(deCancion.raiz) === N.chroma(est.tonica)

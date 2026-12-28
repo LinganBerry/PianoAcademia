@@ -99,7 +99,8 @@ export function iniciarEcos(): void {
     if (!activo || !(e.target instanceof Element)) return;
     audio();                                                   // se crea en un gesto: así el navegador lo deja sonar
     const t = e.target.closest(OBJETIVO);
-    if (!t || t.closest('#timer, #teoria, #ecos, .rr-oir, .sin-eco')) return;   // el timer y Teoría tienen su propio sonido; "▶ Oír", Reproducir y el dictado suenan solo con el piano (`sin-eco`)
+    // composedPath y no closest: Teoría redibuja al tocar un acorde y el botón ya no está en el documento al llegar aquí.
+    if (!t || e.composedPath().some(n => n instanceof Element && n.matches('#timer, #teoria, #ecos, .rr-oir, .sin-eco'))) return;   // el timer y Teoría tienen su propio sonido; "▶ Oír", Reproducir y el dictado suenan solo con el piano (`sin-eco`)
     ES_NAV.has(t.id) ? eco.pagina() : eco.tap();
   });
 }
