@@ -86,7 +86,7 @@ function responder(bien: boolean): void {
   const s = ses; if (!s || !s.reto || s.fase === 'pregunta' || performance.now() - s.tRevela < GUARDIA) return;   // la guardia evita que un doble toque conteste por error
   const r = s.reto, cuenta = bien && s.fase === 'toque';
   registrar(est, r.item, cuenta, s.ms); guardar(EST, est);
-  guardar(TONOS_K, registrarTono(limpiarTonos(leer<unknown>(TONOS_K, null)), r.destino, cuenta, hoyLocal())); contarHoy();
+  guardar(TONOS_K, registrarTono(limpiarTonos(leer<unknown>(TONOS_K, null)), r.destino, cuenta, hoyLocal(), r.item, s.ms)); contarHoy();
   s.hechas.push({ item: r.item, rotulo: rotulo(r), bien: cuenta, ms: s.ms });
   if (cuenta) eco.ok(); else eco.mal();
   siguiente(s);
@@ -102,7 +102,6 @@ function pintarReto(s: Sesion, r: RetoProgresion): void {
   const boton = (texto: string, id: string, fn: () => void, primario = false): HTMLElement => el('button', { type: 'button', id, className: primario ? 'primario' : '', onclick: fn }, texto);
   const revelado = f === 'pregunta' ? null : el('div', { className: 'parte', id: 'pg-revela', 'aria-live': 'polite' },
     el('h3', {}, 'En ' + r.destino.replace(/m$/, ' menor').replace(/^([A-G][#b]?)$/, '$1 mayor')), el('p', { className: 'rt-prog', id: 'pg-acordes' }, r.acordes),
-    el('p', { className: 'a' }, `Es «${r.titulo}»${r.artista ? ' — ' + r.artista : ''} · ${r.parte}`),
     el('button', { type: 'button', id: 'pg-abrir', className: 'abrir-cancion', onclick: () => abrirDelReto(r) }, 'Abrir «' + r.titulo + '»'),
     r.destino !== r.tono ? el('p', { className: 'a' }, `En el tono de la canción (${r.tono}): ${r.original}`) : null);
   const botones = f === 'pregunta' ? [boton('Ya la toqué', 'pg-toque', () => revelar('toque'), true), boton('No me sale (ver)', 'pg-ver', () => revelar('visto'))]
@@ -112,6 +111,7 @@ function pintarReto(s: Sesion, r: RetoProgresion): void {
     barra(atrasBtn('← Salir', 'Salir (Esc)'), `${s.i} / ${s.total}`),
     el('div', { className: 'ccuerpo pr-sesion', 'data-prog': '1' },
       el('p', { className: 'rt-acorde', id: 'pg-tono' }, r.destino), el('p', { className: 'rt-pos' }, r.destino.endsWith('m') ? 'tono menor' : 'tono mayor'),
+      el('p', { className: 'rt-cancion', id: 'pg-cancion' }, `«${r.titulo}»${r.artista ? ' — ' + r.artista : ''} · ${r.parte}`),
       el('p', { className: 'rt-prog', id: 'pg-formula' }, r.formula),
       el('div', { className: 'rt-botones' }, ...botones), revelado));
   caja.querySelector<HTMLElement>('.rt-botones .primario')?.focus({ preventScroll: true });

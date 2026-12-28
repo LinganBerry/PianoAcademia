@@ -28,10 +28,9 @@ export const ganchos: {
   digitacion: ModuloDigitacion | null;
   rearmonizar: ModuloPantalla | null;
   metronomo: ModuloPantalla | null;
-  dictado: ModuloPantalla | null;
   /** Tarjeta «Sincronizar mis dispositivos» (va dentro de Estadísticas › Copia y sincronización). */
   tarjetaSync: (() => HTMLElement) | null;
-} = { progresiones: null, digitacion: null, rearmonizar: null, metronomo: null, dictado: null, tarjetaSync: null };
+} = { progresiones: null, digitacion: null, rearmonizar: null, metronomo: null, tarjetaSync: null };
 
 const GUARDADO = 'repertorio-practica-v1', PREF = 'repertorio-practica-pref';
 const hoy = (): Fecha => new Date().toLocaleDateString('en-CA') as Fecha;   // AAAA-MM-DD en tu zona horaria
@@ -97,51 +96,34 @@ const nodoSvg = (texto: string): Node => document.importNode(new DOMParser().par
 const enfocar = (selector: string): void => { caja.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true }); };
 const alVolverDe = (m: ModuloPantalla<never> | null): void => { dejarInicio(); clearTimeout(temporizador); ses = null; mod = 0; fijarPantalla('retos'); modRetos = m; };
 
-let temasAbiertos = false;
 function pintarInicio(): void {
   const nueva = pantalla !== 'inicio';
   const yVuelta = pantalla === 'inicio' ? caja.scrollTop : yInicio;
   clearTimeout(temporizador); ses = null; mod = 0; fijarPantalla('inicio'); volverOido = false; volverHoy = false; parar();
-  const lista = todas(), est = N.estadisticas(lista);
+  const lista = todas();
   const hoyN = lista.filter(s => s.f === hoy()).reduce((x, s) => x + s.n, 0) + (diasHechos()[hoy()] ?? 0), racha = rachaTotal(lista);
   const hoyMinTimer = (() => { try { return minutos(resumenActual().hoy); } catch { return 0; } })();
   const sinPracticarHoy = hoyN === 0 && hoyMinTimer === 0 && new Date().getHours() >= 12;
   // Repetición espaciada: lo que toca repasar hoy (fallado antes y ya cerca de olvidarse), lo más atrasado primero.
-  const debiles = pendientes(calcular(lista, hoy()), { max: 3, filtro: k => /^(sol|fa|ia|id|ih|ac|as|af|an|eg):/.test(k) });
+  const debiles = pendientes(calcular(lista, hoy()), { max: 3, filtro: k => /^(ia|id|ih|ac):/.test(k) });
   const estado = el('div', { className: 'parte', id: 'pr-diaria' },
     el('p', { className: 'pr-datos' }, el('b', {}, 'Hoy: '), hoyN + ' preguntas · ', hoyMinTimer + ' min · ', el('b', {}, 'Racha: '), racha + (racha === 1 ? ' día' : ' días'), sinPracticarHoy ? el('span', { className: 'aviso-a' }, ' · aún no practicas hoy') : null),
     puntosSemana(lista));
   const repaso = debiles.length ? el('div', { className: 'pr-repaso' }, el('b', {}, 'Repasar'),
     el('div', { className: 'chips' }, ...debiles.map(([item, i]) => el('span', { className: 'chip' }, el('b', {}, N.rotulo(item)), el('i', { className: 'rom' }, i.atraso > 0 ? 'hace ' + i.atraso + ' d' : 'hoy'))))) : null;
-  const grupos = new Map<string, TemaId[]>();
-  for (const id of N.TEMA_IDS) { const g = N.TEMAS[id].grupo; if (g === 'Oído') continue; grupos.set(g, [...(grupos.get(g) ?? []), id]); }   // el oído tiene su propia pantalla (Retos → Oído)
-  const tarjetas = [...grupos].map(([g, temas]) => el('section', {}, el('h2', { className: 'pr-grupo' }, g),
-    ...temas.map(id => {
-      const T = N.TEMAS[id], nv = nivelDe(id);
-      return el('div', { className: 'parte pr-tema', 'data-tema': id },
-        el('h3', {}, T.nombre),
-        el('div', { className: 'tg', rol: 'group', 'aria-label': 'Nivel de ' + T.nombre },
-          ...T.niveles.map(n => el('button', { type: 'button', 'aria-pressed': String(n.id === nv), title: n.nombre, onclick: () => { pref.nivel[id] = n.id; guardar(PREF, pref); pintarInicio(); enfocar(`[data-tema="${id}"] [aria-pressed="true"]`); } },
-            n.id + ' · ' + n.nombre, el('small', { className: 'pr-pct' }, ' ' + pct(N.precision(est, id, n.id)))))),
-        el('p', { className: 'pr-acc' }, el('button', { type: 'button', className: 'primario', onclick: () => empezar(id, nv, 10) }, 'Empezar · 10'), ' ', el('button', { type: 'button', onclick: () => empezar(id, nv, 20) }, 'Empezar · 20')));
-    })));
   // Una fila compacta: título, una línea y un botón. Los retos y las herramientas viven en una sola tarjeta cada grupo.
   const fila = (id: string, titulo: string, linea: string, idBtn: string, fn: () => void): HTMLElement => el('div', { className: 'pr-fila', id, onclick: e => { if (!(e.target instanceof Element && e.target.closest('button'))) fn(); } },
     el('div', { className: 'pr-fila-txt' }, el('b', {}, titulo), el('span', { className: 'a' }, linea)),
     el('button', { type: 'button', className: 'pr-ir', id: idBtn, 'aria-label': 'Abrir ' + titulo, onclick: fn }, '›'));
   const filasRetos = [
     fila('pr-oido', 'Oído', 'Intervalos, acordes y progresiones.', 'pr-oido-ir', pintarOido),
-    ganchos.dictado ? fila('pr-dict', 'Dictado melódico', 'Oyes una melodía y la tocas en el piano.', 'pr-dict-ir', pintarDictado) : null,
     ganchos.progresiones ? fila('pr-progs', 'Progresiones', 'Tus canciones en cualquier tono.', 'pr-progs-ir', pintarProgresiones) : null
   ].filter((f): f is HTMLElement => f !== null);
   const filasHerr = [
     ganchos.metronomo ? fila('pr-metro', 'Metrónomo', 'Compás, subdivisión, acentos, swing y tempo que sube solo.', 'pr-metro-ir', pintarMetronomo) : null,
-    ganchos.digitacion ? fila('pr-dig', 'Digitación de escalas', 'Los dedos de cada mano, nota por nota.', 'pr-dig-ir', pintarDigitacion) : null,
+    ganchos.digitacion ? fila('pr-dig', 'Cómo armar escalas', 'Fórmulas y reglas de dedos.', 'pr-dig-ir', pintarDigitacion) : null,
     ganchos.rearmonizar ? fila('pr-rearm', 'Rearmonizar', 'Ideas para adornar tus canciones.', 'pr-rearm-ir', pintarRearmonizar) : null
   ].filter((f): f is HTMLElement => f !== null);
-  // Los temas sueltos (lectura, oído, armaduras) van plegados: la sesión diaria ya los mezcla. Se recuerda si los dejaste abiertos.
-  const temas = el('details', { className: 'pr-temas', id: 'pr-g-temas', open: temasAbiertos }, el('summary', {}, 'Ejercicios por tema'), ...tarjetas);
-  temas.addEventListener('toggle', () => { temasAbiertos = temas.open; });
   const grupo = (titulo: string, id: string, filas: HTMLElement[]): HTMLElement | null => filas.length ? el('section', { id }, el('h2', { className: 'pr-grupo' }, titulo), el('div', { className: 'parte pr-filas' }, ...filas)) : null;
   const diaria = el('div', { className: 'pr-diaria-acc' },
     el('p', { className: 'pr-botones' }, el('button', { type: 'button', className: 'primario', id: 'pr-hoy-ir', title: 'Oído, una progresión y una escala en la tonalidad que toca trabajar.', onclick: () => pintarHoy() }, 'Hoy en el piano'), ' ',
@@ -150,15 +132,13 @@ function pintarInicio(): void {
   if (repaso) estado.append(repaso);
   caja.replaceChildren(barra(el('button', { type: 'button', title: 'Volver (Esc)', onclick: () => history.back() }, '← Volver'), 'Practicar'),
     el('div', { className: 'ccuerpo' }, el('section', { id: 'pr-hoy' }, estado),
-      grupo('Retos', 'pr-g-retos', filasRetos), grupo('Herramientas', 'pr-g-herr', filasHerr),
-      temas));
+      grupo('Retos', 'pr-g-retos', filasRetos), grupo('Herramientas', 'pr-g-herr', filasHerr)));
   caja.scrollTop = yVuelta;
   if (nueva) cascada(caja.querySelector('.ccuerpo'));
 }
 
 // --- pantallas enchufadas ---
 function pintarDigitacion(): void { const m = ganchos.digitacion; if (!m) return; alVolverDe(m); m.abrir(caja, pintarInicio); }
-function pintarDictado(): void { const m = ganchos.dictado; if (!m) return; alVolverDe(m); parar(); m.abrir(caja, pintarInicio); }
 function pintarMetronomo(): void { const m = ganchos.metronomo; if (!m) return; alVolverDe(m); m.abrir(caja, pintarInicio); }
 function pintarRearmonizar(): void { const m = ganchos.rearmonizar; if (!m) return; alVolverDe(m); m.abrir(caja, pintarInicio); }
 function pintarProgresiones(): void { const m = ganchos.progresiones; if (!m) return; alVolverDe(m); parar(); m.abrir(caja, pintarInicio); }
@@ -288,7 +268,7 @@ function mapaTonalidades(): HTMLElement | null {
   return el('div', { className: 'parte tn-mapa' }, el('h3', {}, 'Tus 24 tonalidades'),
     el('div', { className: 'tn-fila' }, el('span', { className: 'tn-et' }, 'Mayores'), el('div', { className: 'tn-rejilla' }, ...P.TONOS.M.map(celda))),
     el('div', { className: 'tn-fila' }, el('span', { className: 'tn-et' }, 'Menores'), el('div', { className: 'tn-rejilla' }, ...P.TONOS.m.map(celda))),
-    el('p', { className: 'tn-leyenda a' }, el('i', { className: 'tn-p tn-nuevo' }), ' sin tocar  ', el('i', { className: 'tn-p tn-proceso' }), ' en proceso  ', el('i', { className: 'tn-p tn-dominada' }), ' dominada (4 bien y 80 %)'),
+    el('p', { className: 'tn-leyenda a' }, el('i', { className: 'tn-p tn-nuevo' }), ' sin tocar  ', el('i', { className: 'tn-p tn-proceso' }), ' en proceso  ', el('i', { className: 'tn-p tn-dominada' }), ' dominada (3 canciones, 3 días, menos de 45 s)'),
     detalle);
 }
 const rachaDias = (dias: readonly string[]): number => { let k = 0; const d = new Date(hoy() + 'T00:00'); if (!dias.includes(hoy())) d.setDate(d.getDate() - 1); while (dias.includes(d.toLocaleDateString('en-CA'))) { k++; d.setDate(d.getDate() - 1); } return k; };
@@ -333,7 +313,7 @@ function pintarHoy(): void {
         } }, 'Cambiar tonalidad')),
       paso(0, 'Oído · 10 preguntas', oidoHoy >= 10 ? 'Hecho hoy.' : (oidoHoy ? oidoHoy + ' de 10 hoy.' : 'Intervalos, acordes o progresiones.'), 'Ir', () => { volverHoy = true; pintarOido(); }),
       paso(1, 'Progresión en ' + t, progOk ? 'Una progresión de tus canciones, tocada en ' + t + '.' : 'No hay canciones de esa calidad en tu repertorio.', 'Ir', () => { if (progOk) irAProgresion(t, pintarHoy); }),
-      paso(2, 'Escala de ' + largoTono(t), 'Los dedos de cada mano, en el piano.', 'Ir', () => { const D = ganchos.digitacion; if (!D) return; alVolverDe(D); D.abrir(caja, pintarHoy, { pc: pcDe(t), modo: t.endsWith('m') ? 'menor' : 'mayor' }); }, true),
+      paso(2, 'Escala de ' + largoTono(t), 'Ármala tú con la fórmula y tócala.', 'Ir', () => { const D = ganchos.digitacion; if (!D) return; alVolverDe(D); D.abrir(caja, pintarHoy, { pc: pcDe(t), modo: t.endsWith('m') ? 'menor' : 'mayor' }); }, true),
       completa ? el('p', { className: 'hoy-listo', id: 'hoy-listo' }, 'Ruta completa. Ve a tocar.' + (racha > 1 ? ' ' + racha + ' días seguidos.' : '')) : (racha ? el('p', { className: 'a hoy-racha' }, racha + (racha === 1 ? ' día' : ' días') + ' completando la ruta') : null)));
   caja.scrollTop = 0;
   if (nueva) cascada(caja.querySelector('.ccuerpo'));

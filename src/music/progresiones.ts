@@ -1,7 +1,7 @@
 // Retos de progresiones: sale una progresión de TUS canciones escrita en números romanos y un tono. La tocas en tu piano y compruebas.
 // Lógica pura (transposición, estadísticas, elección del reto): sin DOM. La pantalla está en ui/progresiones.
 import type {
-  Calidad, CancionFuente, EstadProg, Fecha, NotaLeida, OpcionesReto, ProgresionDisponible, RegistroTono, ResumenProg, RetoProgresion, TonoLeido
+  Calidad, CancionFuente, EstadProg, Fecha, NotaLeida, OpcionesReto, ProgresionDisponible, Intento, RegistroTono, ResumenProg, RetoProgresion, TonoLeido
 } from '../types';
 
 const LETRAS = 'CDEFGAB', PC_LETRA = [0, 2, 4, 5, 7, 9, 11];
@@ -126,17 +126,29 @@ export function limpiarTonos(raw: unknown): Record<string, RegistroTono> {
     const n = Math.min(100000, Math.max(0, Math.floor(Number(x['n'])) || 0)), a = Math.min(n, Math.max(0, Math.floor(Number(x['a'])) || 0));
     const f = x['f'];
     if (n > 0) o[t] = { n, a, f: typeof f === 'string' && FECHA_T.test(f) ? (f as Fecha) : ('' as Fecha) };
+    const h = (Array.isArray(x['h']) ? x['h'] : []).filter((e): e is Intento => Array.isArray(e) && FECHA_T.test(String(e[0])) && typeof e[1] === 'string' && (e[2] === 0 || e[2] === 1) && typeof e[3] === 'number').slice(-HISTORIAL);
+    const r = o[t]; if (r && h.length) r.h = h;
   }
   return o;
 }
-export function registrarTono(tonos: Record<string, RegistroTono>, t: string, bien: boolean, f: Fecha): Record<string, RegistroTono> {
+export function registrarTono(tonos: Record<string, RegistroTono>, t: string, bien: boolean, f: Fecha, item = '', ms = 0): Record<string, RegistroTono> {
   if (!TODAS.includes(t)) return tonos;
   const x = tonos[t] ?? (tonos[t] = { n: 0, a: 0, f: '' as Fecha });
   x.n++; if (bien) x.a++; x.f = f;
+  if (item) x.h = [...(x.h ?? []), [f, item.split('|')[0] ?? item, bien ? 1 : 0, ms] as Intento].slice(-HISTORIAL);
   return tonos;
 }
-/** nuevo (sin tocar) · proceso · dominada (4 aciertos o más y 80 % o más). */
-export const estadoTono = (x: RegistroTono | undefined): 'nuevo' | 'proceso' | 'dominada' => (!x || !x.n ? 'nuevo' : x.a >= 4 && x.a / x.n >= 0.8 ? 'dominada' : 'proceso');
+/** Dominada = entre tus últimos intentos: aciertos a tiempo en 3 canciones y 3 días distintos, 4 de los últimos 5 bien y tocada hace 21 días o menos. */
+export const LIMITE_MS = 45000, VIGENCIA_DIAS = 21;
+const HISTORIAL = 10;
+export function estadoTono(x: RegistroTono | undefined, hoy: string = new Date().toLocaleDateString('en-CA')): 'nuevo' | 'proceso' | 'dominada' {
+  if (!x || !x.n) return 'nuevo';
+  const h = x.h ?? [], rapidos = h.filter(e => e[2] === 1 && e[3] <= LIMITE_MS);
+  const dias = (Date.parse(hoy) - Date.parse(x.f ?? '')) / 864e5;
+  const ok = new Set(rapidos.map(e => e[1])).size >= 3 && new Set(rapidos.map(e => e[0])).size >= 3
+    && h.slice(-5).filter(e => e[2] === 1).length >= 4 && dias <= VIGENCIA_DIAS;
+  return ok ? 'dominada' : 'proceso';
+}
 /** La tonalidad que toca trabajar: primero las que nunca has tocado (al azar); luego la que peor te sale, y a igualdad la más antigua. */
 export function siguienteTono(tonos: Record<string, RegistroTono>, azar: () => number = Math.random, cals: readonly Calidad[] = ['M', 'm']): string {
   const lista = TODAS.filter(t => cals.includes(calidadDeTono(t)));

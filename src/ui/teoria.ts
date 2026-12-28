@@ -1,12 +1,12 @@
 /**
- * Pantalla "Teoría": escalas, modos, diccionario de acordes, tonalidades (armadura, relativos y funciones) y círculo de quintas.
+ * Pantalla "Teoría": círculo de quintas con la armadura, los acordes de cada tonalidad y sus inversiones.
  * La teoría la calcula la librería Tonal (https://github.com/tonaljs/tonal, licencia MIT), incluida tal cual en vendor/tonal.min.js.
  * Aquí solo se dibuja. El sonido vive en ./piano; los nombres, grados y alturas en music/teoria. Nada de esto toca el servidor.
  */
 import { $, el, type Hijo, type Props } from '../core/dom.ts';
 import {
-  alteracion, alturas, armadura, bonitoNombre, CQ_C, CQ_MAYOR, CQ_MENOR, CQ_R, CQ_ROM, cqArmadura, cqPosicion, cqPunto, cqSector,
-  grado, gradoBonito, limpiarSimbolo, MAS_ACORDES, MODOS, nombreIntervalo, OTRAS, partir, pesoAlt, romano, ROM, signo, TIPOS, TONICAS
+  alturas, armadura, CQ_C, CQ_MAYOR, CQ_MENOR, CQ_R, CQ_ROM, cqArmadura, cqPosicion, cqPunto, cqSector,
+  grado, gradoBonito, romano, TONICAS
 } from '../music/teoria.ts';
 import type { EstadoTeoria, ParOpcion, TonalCampo, TonalLib } from '../types';
 import { cascada, guardarGrupos, vivirGrupos } from './movimiento.ts';
@@ -31,6 +31,7 @@ interface Resultado {
   detalles: Node[];
 }
 
+let elegido = '';   // acorde de la tonalidad que se tocó
 const est: EstadoTeoria = { tab: 'escalas', tonica: 'C', modo: 'ionian', otra: '', tipo: 'maj7', cual: 'mayor' };
 let T: TonalLib | null = null;
 let caja: HTMLElement;
@@ -138,134 +139,19 @@ function grupo(opciones: readonly ParOpcion[], activo: string, alElegir: (v: str
   if (etiqueta) { p.rol = 'group'; p['aria-label'] = etiqueta; }
   return el('div', p, ...opciones.map(([v, texto]) => el('button', { type: 'button', 'aria-pressed': String(v === activo), onclick: () => alElegir(v) }, texto)));
 }
-function selector(etiqueta: string, opciones: readonly ParOpcion[], valor: string, alElegir: (v: string) => void, clase = ''): HTMLSelectElement {
-  const hay = opciones.some(([v]) => v === valor);   // si el valor actual no está en la lista, que no quede en blanco
-  const s = el('select', { className: clase, 'aria-label': etiqueta, onchange: () => alElegir(s.value) },
-    ...(hay ? [] : [el('option', { value: '', disabled: true }, etiqueta + '…')]),
-    ...opciones.map(([v, t]) => el('option', { value: v }, t)));
-  s.value = hay ? valor : '';
-  return s;
-}
 const fichas = (notas: readonly string[], grados: readonly string[]): HTMLDivElement =>
   el('div', { className: 'chips' }, ...notas.map((n, i) => el('span', { className: 'chip' }, el('b', {}, n), el('i', { className: 'rom' }, grados[i]))));
 const nota = (txt: string): HTMLParagraphElement => el('p', { className: 'a' }, txt);
 
-// --- Escalas y modos ---
-function escalas(): Resultado {
-  const { Scale, Mode, Chord, Note } = tonal();
-  const otraES = OTRAS.find(o => o[0] === est.otra);
-  if (!otraES) est.otra = '';
-  const nombre = est.otra || est.modo;
-  // Si el otro nombre del mismo tono deja la escala con menos alteraciones (G♯ eólico en vez de A♭ eólico), se usa ese.
-  let tonica = est.tonica, sc = Scale.get(`${tonica} ${nombre}`);
-  const otro = Note.enharmonic(est.tonica), sc2 = otro && otro !== est.tonica ? Scale.get(`${otro} ${nombre}`) : null;
-  const cambio = !!sc2 && !sc2.empty && !sc.empty && pesoAlt(sc2.notes) < pesoAlt(sc.notes);
-  if (cambio && sc2) { tonica = otro; sc = sc2; }
-  const modoES = MODOS.find(m => m[0] === est.modo);
-  const titulo = otraES && est.otra ? `${tonica} ${otraES[1].toLowerCase()}` : `${tonica} ${(modoES?.[1] ?? '').toLowerCase()}`;
-  const controles: Node[] = [
-    grupo(TONICAS.map((t): ParOpcion => [t, t]), tonicaMarcada(), v => { est.tonica = v; void dibujar(); }, 'Tónica', 'teo-tonicas'),
-    el('div', { className: 'teo-doble' },   // modos y otras escalas en una sola fila deslizable
-      grupo(MODOS.map((m): ParOpcion => [m[0], m[1]]), est.otra ? '' : est.modo, v => { est.modo = v; est.otra = ''; void dibujar(); }, 'Modo'),
-      grupo(OTRAS, est.otra, v => { est.otra = v; void dibujar(); }, 'Otras escalas'))
-  ];
-  if (sc.empty) return { controles, detalles: [el('p', { className: 'vacio' }, 'No se pudo calcular esa escala.')] };
-  const grados = sc.intervals.map(grado), detalles: Node[] = [];
-  if (cambio) detalles.push(nota('Se escribe ' + bonitoNombre(tonica) + ' y no ' + bonitoNombre(est.tonica) + ' porque así la escala lleva menos alteraciones.'));
-  if (!est.otra && modoES?.[2]) detalles.push(nota('Es la escala ' + modoES[2] + '.'));
-  detalles.push(fichas(sc.notes, grados));   // los grados ya salen bajo cada nota: no se repiten en una línea de "Fórmula"
-  if (sc.intervals.length === 7) {
-    const dif = grados.filter(g => /^[♭♯]/.test(g));
-    if (dif.length || est.otra || !(modoES && modoES[2] === 'mayor')) detalles.push(nota(dif.length ? 'Diferencia con la mayor: ' + dif.join(' · ') : 'Es igual a la escala mayor.'));   // en Jónico ya se dijo arriba
-  }
-  if (!est.otra) {
-    const tri = Mode.triads(est.modo, tonica).map(limpiarSimbolo);
-    const sep = Mode.seventhChords(est.modo, tonica).map(limpiarSimbolo);
-    const rom = tri.map((s, i) => {
-      const q = Chord.get(s).quality, base = ROM[i] ?? '', p = partir(sc.intervals[i] ?? '');
-      const menor = q === 'Minor' || q === 'Diminished';
-      return (p ? signo(alteracion(p)) : '') + (menor ? base.toLowerCase() : base) + (q === 'Diminished' ? '°' : q === 'Augmented' ? '+' : '');
-    });
-    detalles.push(el('div', { className: 'parte' }, el('h3', { title: 'Números romanos respecto a la escala mayor de la misma tónica (♭ y ♯ = grados alterados)' }, 'Tríadas del modo'), fichas(tri, rom), el('h3', {}, 'Séptimas del modo'), fichas(sep, rom)));
-  }
-  return { titulo, notas: sc.notes, raiz: sc.notes[0] ?? tonica, botones: [sonar('▶ Escala', alt(sc.notes, true), false)], controles, detalles };
-}
-
-// --- Cómo se usa: los acordes que más cuesta entender (disminuido, aumentado, séptima disminuida, semidisminuido) ---
-interface Uso { texto: string[]; ejemplo: string[]; nombre: string }
-function usoDeAcorde(tipo: string): Uso | null {
-  const { Note } = tonal(), X = est.tonica;
-  const base = Note.chroma(X) ?? 0;
-  const tono = (semitonos: number): string => { const c = (((base + semitonos) % 12) + 12) % 12; return TONICAS.find(t => Note.chroma(t) === c) ?? X; };
-  const mas1 = tono(1);
-  switch (tipo) {
-    case 'dim': return {
-      nombre: X + 'dim → ' + mas1,
-      texto: ['Dos terceras menores seguidas: suena tenso e inestable y pide resolver.',
-        'Aparece como vii° en mayor (B° en Do mayor) y como ii° en menor.',
-        'Lo típico: sube medio tono. ' + X + 'dim → ' + mas1 + '.'],
-      ejemplo: [X + 'dim', mas1]
-    };
-    case 'aug': return {
-      nombre: X + ' → ' + X + 'aug → ' + X + '6',
-      texto: ['Dos terceras mayores seguidas: suena suspendido, sin una dirección clara.',
-        'Se usa como puente: la 5ª sube medio tono y resuelve. ' + X + ' → ' + X + 'aug → ' + X + '6 (o → ' + tono(5) + ').',
-        'En menor armónica aparece como III+.'],
-      ejemplo: [X, X + 'aug', X + '6']
-    };
-    case 'dim7': return {
-      nombre: X + 'dim7 → ' + mas1,
-      texto: ['Tres terceras menores: es simétrico. ' + [0, 3, 6, 9].map(n => tono(n) + '°7').join(' = ') + ' tienen las mismas notas (solo cambia el bajo).',
-        'Suena como un dominante sin su fundamental: ' + X + 'dim7 ≈ ' + tono(8) + '7b9 sin la nota ' + tono(8) + '.',
-        'Como acorde de paso, sube medio tono: ' + X + 'dim7 → ' + mas1 + '.'],
-      ejemplo: [X + 'dim7', mas1]
-    };
-    case 'm7b5': return {
-      nombre: X + 'm7b5 → ' + tono(5) + '7 → ' + tono(10) + 'm',
-      texto: ['Tríada disminuida con 7ª menor. Es el ii de una tonalidad menor.',
-        'Ii–V–i menor: ' + X + 'm7b5 → ' + tono(5) + '7 → ' + tono(10) + 'm.',
-        'En mayor aparece como vii (Bm7b5 en Do mayor).'],
-      ejemplo: [X + 'm7b5', tono(5) + '7', tono(10) + 'm']
-    };
-    default: return null;
-  }
-}
-
-// --- Diccionario de acordes ---
-function acordes(): Resultado {
-  const { Chord, ChordType } = tonal();
-  const todos = MAS_ACORDES.map(alias => ({ alias, c: ChordType.get(alias) }));
-  const ch = Chord.getChord(est.tipo, est.tonica);
-  const curado = TIPOS.find(t => t[0] === est.tipo);
-  // Todo lo que eliges va junto y arriba (tónica, tipo y "más acordes"): las inversiones quedan a la vista sin bajar.
-  const controles: Node[] = [
-    grupo(TONICAS.map((t): ParOpcion => [t, t]), tonicaMarcada(), v => { est.tonica = v; void dibujar(); }, 'Tónica', 'teo-tonicas'),
-    grupo(TIPOS.map((t): ParOpcion => [t[0], t[1]]), est.tipo, v => { est.tipo = v; void dibujar(); }, 'Tipo'),
-    selector('Más acordes', todos.map(({ alias, c }): ParOpcion => [alias, est.tonica + alias + (c.name ? ' — ' + c.name : '')]), est.tipo, v => { est.tipo = v; void dibujar(); }, 'teo-mas')
-  ];
-  if (ch.empty) return { controles, detalles: [el('p', { className: 'vacio' }, 'No se pudo calcular ese acorde.')] };
-  const sim = est.tonica + est.tipo, grados = ch.intervals.map(grado), detalles: Node[] = [];
-  // Inversiones: las mismas notas con otra nota en el bajo (C/E, C/G...). Cada tarjeta se toca para oírla.
-  if (ch.notes.length >= 3) {
-    const ORDEN = ['Fundamental', '1.ª inversión', '2.ª inversión', '3.ª inversión'];
-    detalles.push(el('div', { className: 'parte' }, el('h3', {}, 'Inversiones ', el('small', {}, '· toca para escuchar')), el('div', { className: 'teo-invs' }, ...ch.notes.map((_, i) => {
-      const rot = [...ch.notes.slice(i), ...ch.notes.slice(0, i)], gr = [...grados.slice(i), ...grados.slice(0, i)], nom = i ? sim + '/' + rot[0] : sim;
-      const orden = ORDEN[i] ?? (i + '.ª inversión');
-      return el('button', { type: 'button', className: 'teo-inv', 'data-inv': String(i), 'aria-label': orden + ', ' + nom + '. Escuchar', onclick: () => escuchar(alt(rot, false), true) },
-        el('span', { className: 'teo-inv-n' }, orden),
-        el('b', { className: 'teo-inv-s' }, nom),
-        el('span', { className: 'teo-inv-notas' }, ...rot.map((n, k) => el('span', { className: 'teo-inv-nota' + (k === 0 ? ' bajo' : '') }, n, el('i', {}, gr[k])))));
-    }))));
-  }
-  detalles.push(nota(curado ? curado[1] : (ch.name || ch.aliases.join(' · '))));
-  const uso = usoDeAcorde(est.tipo);
-  if (uso) detalles.push(el('div', { className: 'parte teo-uso' }, el('h3', {}, 'Cómo se usa'), ...uso.texto.map(t => nota(t)),
-    el('div', { className: 'tbot' }, sonarAcordes('▶ ' + uso.nombre, uso.ejemplo.map(a => alt(tonal().Chord.get(a).notes, false))))));
-  const otros = ch.aliases.filter(a => a !== est.tipo).map(a => est.tonica + a);
-  if (otros.length) detalles.push(nota('También se escribe: ' + otros.slice(0, 6).join(', ')));
-  detalles.push(fichas(ch.notes, grados), nota('Intervalos: ' + ch.intervals.map(nombreIntervalo).join(', ')));
-  const a = alt(ch.notes, false);
-  return { titulo: sim, notas: ch.notes, raiz: ch.notes[0] ?? est.tonica, botones: [sonar('▶ Acorde', a, true), sonar('▶ Arpegio', a, false)], controles, detalles };
+// --- Inversiones del acorde elegido: cada tarjeta se toca para oírla. ---
+function inversiones(sim: string, notas: readonly string[], grados: readonly string[]): HTMLElement {
+  const ORDEN = ['Fundamental', '1.ª inversión', '2.ª inversión'];
+  return el('div', { className: 'parte' }, el('h3', { style: 'text-transform:none' }, sim + ' ', el('small', {}, '· inversiones, toca para escuchar')), el('div', { className: 'teo-invs' }, ...notas.map((_, i) => {
+    const rot = [...notas.slice(i), ...notas.slice(0, i)], gr = [...grados.slice(i), ...grados.slice(0, i)], nom = i ? sim + '/' + rot[0] : sim;
+    return el('button', { type: 'button', className: 'teo-inv', 'data-inv': String(i), 'aria-label': ORDEN[i] + ', ' + nom + '. Escuchar', onclick: () => escuchar(alt(rot, false), true) },
+      el('span', { className: 'teo-inv-n' }, ORDEN[i] ?? ''), el('b', { className: 'teo-inv-s' }, nom),
+      el('span', { className: 'teo-inv-notas' }, ...rot.map((n, k) => el('span', { className: 'teo-inv-nota' + (k === 0 ? ' bajo' : '') }, n, el('i', {}, gr[k])))));
+  })));
 }
 
 // --- Tonalidades: armadura, relativos, acordes del campo armónico y sus funciones ---
@@ -289,7 +175,9 @@ function tonalidades(): Resultado {
   ];
   const tri = c.triads;
   detalles.push(el('div', { className: 'parte' }, el('h3', {}, 'Acordes'),
-    el('div', { className: 'chips' }, ...tri.map((a, i) => el('span', { className: 'chip' }, el('b', {}, a), el('i', { className: 'rom' }, romano(c.grades[i] ?? '', Chord.get(a).quality)), el('span', { className: 'fn' }, c.chordsHarmonicFunction[i]))))));
+    el('div', { className: 'chips' }, ...tri.map((a, i) => el('button', { type: 'button', className: 'chip', 'aria-pressed': String(a === elegido), onclick: () => { elegido = a; escuchar(alt(Chord.get(a).notes, false), true); void dibujar(); } }, el('b', {}, a), el('i', { className: 'rom' }, romano(c.grades[i] ?? '', Chord.get(a).quality)), el('span', { className: 'fn' }, c.chordsHarmonicFunction[i]))))));
+  const ac = tri.includes(elegido) ? Chord.get(elegido) : null;
+  if (ac) detalles.push(inversiones(elegido, ac.notes, ac.intervals.map(grado)));
   // Lo menos usado va plegado en "Más" (y recuerda si lo dejaste abierto).
   const sec = (c.secondaryDominants ?? []).map((d, i) => d && i !== 0 ? d + ' → ' + tri[i] : '').filter(Boolean);
   const mas: Node[] = [el('div', { className: 'parte' }, el('h3', {}, 'Notas de la escala'), fichas(c.scale, c.grades.map(gradoBonito))), nota('T = reposo · SD = se aleja · D = pide resolver. El acorde disminuido (' + (menor ? 'ii°' : 'vii°') + ') no entra en el círculo.')];
@@ -360,7 +248,7 @@ async function dibujar(): Promise<void> {
   try {
     T = await cargarTonal();
     if (mi !== gen) return;                      // se pidió otro dibujo mientras cargaba: gana el último
-    const r = est.tab === 'escalas' ? escalas() : est.tab === 'acordes' ? acordes() : circulo();
+    const r = circulo();
     // Arriba (fijo): título, botones de sonido y teclado. Abajo: lo que eliges y los detalles.
     if (r.notas && r.titulo !== undefined && r.botones && r.raiz !== undefined) panel = el('div', { className: 'tpanel' },
       el('div', { className: 'tfila' }, el('h2', {}, r.titulo), el('div', { className: 'tbot' }, ...r.botones, el('button', { type: 'button', 'aria-label': 'Parar', onclick: cortar }, '■'))),
@@ -370,8 +258,7 @@ async function dibujar(): Promise<void> {
       ? el('p', { className: 'a' }, 'En el tono de «' + deCancion.titulo + '» (' + deCancion.tono + ').') : null;   // desaparece si cambias de tónica
     cuerpo = [
       ...(nota0 ? [nota0] : []),
-      grupo([['escalas', 'Escalas'], ['acordes', 'Acordes'], ['circulo', 'Círculo']], est.tab, v => { est.tab = v === 'acordes' || v === 'circulo' ? v : 'escalas'; void dibujar(); }, 'Sección', 'teo-tabs'),
-      ...(est.tab === 'circulo' ? r.controles : [el('div', { className: 'teo-sel' }, ...r.controles)]),   // tónica y tipo juntos en una tarjeta
+      ...r.controles,
       ...r.detalles,
       el('p', { className: 'a' }, 'Piano: Salamander Grand Piano de Alexander Holm, ', el('a', { href: 'https://creativecommons.org/licenses/by/3.0/', target: '_blank', rel: 'noopener noreferrer' }, 'CC BY 3.0'), '.')
     ];

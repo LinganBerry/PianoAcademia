@@ -14,9 +14,12 @@ test('registrar por tonalidad cuenta intentos, aciertos y fecha; ignora tonos in
   const t = {}; P.registrarTono(t, 'Eb', true, '2026-12-01'); P.registrarTono(t, 'Eb', false, '2026-12-02'); P.registrarTono(t, 'H#', true, '2026-12-02');
   assert.deepEqual(t, { Eb: { n: 2, a: 1, f: '2026-12-02' } });
 });
-test('estado: sin tocar, en proceso y dominada (4 aciertos y 80 %)', () => {
-  assert.equal(P.estadoTono(undefined), 'nuevo'); assert.equal(P.estadoTono({ n: 3, a: 3, f: '' }), 'proceso');
-  assert.equal(P.estadoTono({ n: 5, a: 4, f: '' }), 'dominada'); assert.equal(P.estadoTono({ n: 10, a: 7, f: '' }), 'proceso');
+test('dominada exige 3 canciones, 3 días, a tiempo y reciente', () => {
+  const t = {}; ['01', '02', '03', '04'].forEach((d, i) => P.registrarTono(t, 'C', true, '2026-12-' + d, 'cancion' + (i % 3) + '|0', 10000));
+  assert.equal(P.estadoTono(t.C, '2026-12-05'), 'dominada'); assert.equal(P.estadoTono(t.C, '2027-01-10'), 'proceso');
+  const u = {}; for (let i = 0; i < 6; i++) P.registrarTono(u, 'C', true, '2026-12-01', 'misma|0', 10000);
+  assert.equal(P.estadoTono(u.C, '2026-12-02'), 'proceso');
+  assert.equal(P.estadoTono(undefined), 'nuevo');
 });
 test('siguiente: primero lo que nunca tocaste; luego lo que peor sale; respeta las calidades disponibles', () => {
   const tonos = Object.fromEntries(P.TODAS.map(t => [t, { n: 10, a: 10, f: '2026-12-01' }]));

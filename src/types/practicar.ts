@@ -96,7 +96,9 @@ export interface ModuloPantalla<O = undefined> {
   /** El atrás del teléfono: true si lo usó la pantalla (un paso interno), false si debe salir. */
   atras(): boolean;
 }
-export interface RegistroTono { n: number; a: number; f?: Fecha }
+/** [fecha, canción, acierto, milisegundos] */
+export type Intento = [Fecha, string, 0 | 1, number];
+export interface RegistroTono { n: number; a: number; f?: Fecha; h?: Intento[] }
 export type EstadoTono = 'nuevo' | 'proceso' | 'dominada';
 /** Lo que Practicar necesita de Progresiones: las 24 tonalidades y qué canciones hay para practicar. */
 export interface ModuloProgresiones extends ModuloPantalla<{ fijo: string }> {

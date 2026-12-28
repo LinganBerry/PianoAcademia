@@ -1928,3 +1928,7 @@ html[data-modo=editor] .fila-acciones button::before { content: "✎ "; }
 .mp .mp-par { display: flex; gap: 3px; height: 10px; margin: .6rem 0; }
 .mp .mp-par span { flex: 1; border-radius: 5px; background: currentColor; opacity: .3; }
 .mp .mp-par .larga { flex: none; opacity: .8; }
+
+.rt-cancion { text-align: center; font-weight: 700; margin: .2rem 0 .6rem; }
+button.chip[aria-pressed=true] { outline: 2px solid var(--accent); }
+:root[data-tema=papel] .tono, :root[data-tema=papel] #franja span { background: hsl(var(--h, 0) calc(var(--s, 0%) * 2.3) 73%); }
