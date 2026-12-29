@@ -1940,3 +1940,12 @@ button.chip[aria-pressed=true] { outline: 2px solid var(--accent); }
   .piano-grande { inset: auto; top: 0; left: 100vw; width: 100dvh; height: 100vw; transform-origin: top left; transform: rotate(90deg);
     padding: .5rem max(.5rem, env(safe-area-inset-bottom)) .5rem max(.5rem, env(safe-area-inset-top)); }
 }
+/* Piano grande: aspecto de piano real (sin nombres ni colores de la escala). */
+.piano-grande { background: #0b0b0d; }
+.piano-grande svg.teclado { background: #000; border-top: 6px solid #7a1420; border-radius: 0 0 6px 6px; box-shadow: none; filter: none; }
+.piano-grande svg.teclado rect { animation: none !important; transition: none !important; filter: none !important; rx: 2.5px; ry: 2.5px; transform: none !important; }
+.piano-grande svg.teclado rect.tk-b { fill: url(#pg-blanca) !important; stroke: #222 !important; stroke-width: .7px !important; }
+.piano-grande svg.teclado rect.tk-n { fill: url(#pg-negra) !important; stroke: #000 !important; stroke-width: 1px !important; }
+.piano-grande svg.teclado rect.tk-b.pulsa { fill: #bfc3ca !important; }
+.piano-grande svg.teclado rect.tk-n.pulsa { fill: #4a4d55 !important; }
+.piano-grande .tk-t, .piano-grande .tk-onda { display: none; }

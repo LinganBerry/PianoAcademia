@@ -90,6 +90,16 @@ function pianoGrande(notas: readonly string[], raiz: string): void {
   let oct = 0;
   const svg = teclado(notas, raiz, () => oct * 12);
   svg.setAttribute('preserveAspectRatio', 'none');
+  // Brillo de las teclas: marfil que se sombrea abajo y negras con reflejo.
+  const degradado = (id: string, paradas: ReadonlyArray<readonly [number, string]>): SVGElement => {
+    const g = sv('linearGradient', { id, x1: 0, y1: 0, x2: 0, y2: 1 });
+    paradas.forEach(([o, c]) => g.append(sv('stop', { offset: o, 'stop-color': c })));
+    return g;
+  };
+  const defs = sv('defs', {});
+  defs.append(degradado('pg-blanca', [[0, '#d9d6cf'], [0.08, '#fdfcf9'], [0.93, '#f4f2ec'], [1, '#c9c5bb']]),
+    degradado('pg-negra', [[0, '#050506'], [0.85, '#24252a'], [0.93, '#55575f'], [1, '#111114']]));
+  svg.prepend(defs);
   const nivel = el('span', {}, 'Octava 4');
   const mover = (d: number): void => { oct = Math.max(-2, Math.min(2, oct + d)); nivel.textContent = 'Octava ' + (4 + oct); };
   const capa: HTMLElement = el('div', { className: 'piano-grande' },
