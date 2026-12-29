@@ -1949,3 +1949,5 @@ button.chip[aria-pressed=true] { outline: 2px solid var(--accent); }
 .piano-grande svg.teclado rect.tk-b.pulsa { fill: #bfc3ca !important; }
 .piano-grande svg.teclado rect.tk-n.pulsa { fill: #4a4d55 !important; }
 .piano-grande .tk-t, .piano-grande .tk-onda { display: none; }
+.piano-grande { -webkit-touch-callout: none; }
+.piano-grande .pg-barra button[aria-pressed=true] { background: var(--accent); color: #fff; }

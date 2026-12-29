@@ -11,7 +11,7 @@ import {
 import type { EstadoTeoria, ParOpcion, TonalCampo, TonalLib } from '../types';
 import { cascada, guardarGrupos, vivirGrupos } from './movimiento.ts';
 import { cancionUltima } from './cancion.ts';
-import { cargarTonal, cargarTone, cortar, crearPiano, despertarTone, encolar, estadoPiano, frecuencia, parar, tocarNotas, toneCargado } from './piano.ts';
+import { cargarTonal, cargarTone, cortar, crearPiano, despertarTone, encolar, estadoPiano, frecuencia, instrumento, parar, tocarNotas, toneCargado } from './piano.ts';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const sv = (tag: string, attrs: Record<string, string | number> = {}, ...hijos: Array<Node | string>): SVGElement => {
@@ -47,7 +47,7 @@ const tonal = (): TonalLib => { if (!T) throw new Error('Tonal no está cargado'
 const tonicaMarcada = (): string => { const N = tonal().Note; return TONICAS.find(t => N.chroma(t) === N.chroma(est.tonica)) ?? est.tonica; };
 
 // --- teclado de 2 octavas: se marcan las notas (con su nombre bien escrito, F# o Gb) ---
-function teclado(notas: readonly string[], raiz: string, desfase: () => number = () => 0): SVGElement {
+function teclado(notas: readonly string[], raiz: string, alTocar: (m: number, e: PointerEvent) => void = m => tocarTecla(m)): SVGElement {
   const N = tonal().Note;
   const W = 24, H = 104, NEG = 64, BW = 16;
   const por = new Map<number, string>();
@@ -80,15 +80,41 @@ function teclado(notas: readonly string[], raiz: string, desfase: () => number =
   svg.append(...etiquetas);
   svg.addEventListener('pointerdown', e => {
     const m = Number(e.target instanceof Element ? e.target.getAttribute('data-midi') : null);
-    if (m) { e.preventDefault(); tocarTecla(m + desfase()); }
+    if (m) { e.preventDefault(); alTocar(m, e); }
   });
   return svg;
 }
 
 // --- piano grande: ocupa la pantalla y, con el móvil en vertical, se gira para usarlo en horizontal ---
 function pianoGrande(notas: readonly string[], raiz: string): void {
-  let oct = 0;
-  const svg = teclado(notas, raiz, () => oct * 12);
+  let oct = 0, pedal = false;
+  // La nota suena mientras el dedo siga puesto; con pedal sigue sonando al levantarlo, hasta soltar el pedal.
+  const dedos = new Map<number, { f: number; tecla: Element }>(), conPedal = new Set<number>();
+  const soltar = (f: number): void => { if (![...dedos.values()].some(d => d.f === f)) instrumento().triggerRelease(f); };
+  const svg = teclado(notas, raiz, (m, e) => {
+    if (!toneCargado()) { precargar(); return; }
+    const tecla = e.target as Element, f = frecuencia(m + oct * 12), dedo = { f, tecla };
+    dedos.set(e.pointerId, dedo); tecla.classList.add('pulsa');
+    void despertarTone().then(() => {
+      if (dedos.get(e.pointerId) !== dedo && !pedal) { instrumento().triggerAttack(f, undefined, 0.8); soltar(f); return; }   // toque muy corto
+      instrumento().triggerRelease(f); instrumento().triggerAttack(f, undefined, 0.8);
+      if (pedal) conPedal.add(f);
+    });
+  });
+  const levantar = (e: PointerEvent): void => {
+    const d = dedos.get(e.pointerId);
+    if (!d) return;
+    dedos.delete(e.pointerId);
+    if (![...dedos.values()].some(x => x.tecla === d.tecla)) d.tecla.classList.remove('pulsa');
+    if (pedal) conPedal.add(d.f); else soltar(d.f);
+  };
+  svg.addEventListener('pointerup', levantar);
+  svg.addEventListener('pointercancel', levantar);
+  svg.addEventListener('contextmenu', e => e.preventDefault());   // mantener pulsado no abre menús
+  const botonPedal = el('button', { type: 'button', 'aria-pressed': 'false', onclick: () => {
+    pedal = !pedal; botonPedal.setAttribute('aria-pressed', String(pedal)); botonPedal.textContent = pedal ? 'Pedal: sí' : 'Pedal: no';
+    if (!pedal) { conPedal.forEach(soltar); conPedal.clear(); }
+  } }, 'Pedal: no');
   svg.setAttribute('preserveAspectRatio', 'none');
   svg.setAttribute('viewBox', '0 0 240 104');   // 10 teclas blancas (Do a Mi): más anchas; el resto con − y +
   // Brillo de las teclas: marfil que se sombrea abajo y negras con reflejo.
@@ -105,9 +131,9 @@ function pianoGrande(notas: readonly string[], raiz: string): void {
   const mover = (d: number): void => { oct = Math.max(-2, Math.min(2, oct + d)); nivel.textContent = 'Octava ' + (4 + oct); };
   const capa: HTMLElement = el('div', { className: 'piano-grande' },
     el('div', { className: 'pg-barra' },
-      el('button', { type: 'button', onclick: () => capa.remove() }, '✕ Cerrar'),
+      el('button', { type: 'button', onclick: () => { cortar(); capa.remove(); } }, '✕ Cerrar'),
       el('button', { type: 'button', 'aria-label': 'Bajar octava', onclick: () => mover(-1) }, '−'), nivel,
-      el('button', { type: 'button', 'aria-label': 'Subir octava', onclick: () => mover(1) }, '+')),
+      el('button', { type: 'button', 'aria-label': 'Subir octava', onclick: () => mover(1) }, '+'), botonPedal),
     svg);
   caja.append(capa);
 }
