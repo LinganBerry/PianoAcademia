@@ -34,8 +34,22 @@ function silencio(c: AudioContext): void {
   try { const s = c.createBufferSource(); s.buffer = c.createBuffer(1, 1, 22050); s.connect(c.destination); s.start(0); } catch { /* nada */ }
 }
 
+/**
+ * iPhone (WebKit): tras un rato en segundo plano un contexto puede decir "running" y avanzar el reloj sin que salga nada.
+ * Eso no se puede detectar desde la página, así que pasado este tiempo fuera se desechan todos y se crean nuevos al usarlos.
+ */
+export const FUERA_MAX_MS = 15000;
+let ocultoDesde = 0;
+function volver(): void {
+  if (ocultoDesde && Date.now() - ocultoDesde >= FUERA_MAX_MS) [...vivos].forEach(matar);
+  ocultoDesde = 0;
+  despertar(false);
+}
+
 async function revisar(c: AudioContext, gesto: boolean): Promise<void> {
-  if (!utilizable(c) || revisando.has(c)) return;
+  if (!utilizable(c)) return;
+  // Ya hay una revisión sin toque esperando: el toque no se puede perder, iOS solo reanuda dentro de él.
+  if (revisando.has(c)) { if (gesto && c.state !== 'running') { silencio(c); void c.resume().catch(() => { /* se reintenta */ }); } return; }
   if (c.state === 'running' && !dudosos.has(c)) return;     // sano y sin sospecha: no se toca
   revisando.add(c);
   try {
@@ -61,8 +75,9 @@ export function mantenerAudioVivo(): void {
     if (w.webkitAudioContext && !w.AudioContext) w.webkitAudioContext = seguir(w.webkitAudioContext);
   } catch { /* si el navegador no deja, queda el reintento de cada módulo */ }
   try { const a = (navigator as Navigator & { audioSession?: { type: string } }).audioSession; if (a) a.type = 'playback'; } catch { /* sin API */ }
-  document.addEventListener('visibilitychange', () => { if (document.hidden) vivos.forEach(c => dudosos.add(c)); else despertar(false); });
-  window.addEventListener('pageshow', () => despertar(false));
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { ocultoDesde = Date.now(); vivos.forEach(c => dudosos.add(c)); } else volver(); });
+  window.addEventListener('pagehide', () => { ocultoDesde ||= Date.now(); });
+  window.addEventListener('pageshow', volver);
   window.addEventListener('focus', () => despertar(false));
   for (const ev of ['pointerdown', 'touchend', 'keydown'] as const) document.addEventListener(ev, () => despertar(true), { capture: true, passive: true });
 }
