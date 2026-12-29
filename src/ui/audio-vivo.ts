@@ -40,8 +40,14 @@ function silencio(c: AudioContext): void {
  */
 export const FUERA_MAX_MS = 15000;
 let ocultoDesde = 0;
+type ConSesion = Navigator & { audioSession?: { type: string } };
+function sesion(tipo: 'auto' | 'playback'): void {
+  try { const a = (navigator as ConSesion).audioSession; if (a) a.type = tipo; } catch { /* sin API */ }
+}
+// WebKit puede seguir creyendo que la sesión de audio está activa y no pedirla otra vez: cambiar el tipo y volver lo obliga.
+function renovarSesion(): void { sesion('auto'); setTimeout(() => sesion('playback'), 1000); }
 function volver(): void {
-  if (ocultoDesde && Date.now() - ocultoDesde >= FUERA_MAX_MS) [...vivos].forEach(matar);
+  if (ocultoDesde && Date.now() - ocultoDesde >= FUERA_MAX_MS) { renovarSesion(); [...vivos].forEach(matar); }
   ocultoDesde = 0;
   despertar(false);
 }
@@ -74,7 +80,7 @@ export function mantenerAudioVivo(): void {
     if (w.AudioContext) w.AudioContext = seguir(w.AudioContext);
     if (w.webkitAudioContext && !w.AudioContext) w.webkitAudioContext = seguir(w.webkitAudioContext);
   } catch { /* si el navegador no deja, queda el reintento de cada módulo */ }
-  try { const a = (navigator as Navigator & { audioSession?: { type: string } }).audioSession; if (a) a.type = 'playback'; } catch { /* sin API */ }
+  sesion('playback');
   document.addEventListener('visibilitychange', () => { if (document.hidden) { ocultoDesde = Date.now(); vivos.forEach(c => dudosos.add(c)); } else volver(); });
   window.addEventListener('pagehide', () => { ocultoDesde ||= Date.now(); });
   window.addEventListener('pageshow', volver);
