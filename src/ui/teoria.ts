@@ -90,6 +90,7 @@ function pianoGrande(notas: readonly string[], raiz: string): void {
   let oct = 0;
   const svg = teclado(notas, raiz, () => oct * 12);
   svg.setAttribute('preserveAspectRatio', 'none');
+  svg.setAttribute('viewBox', '0 0 240 104');   // 10 teclas blancas (Do a Mi): más anchas; el resto con − y +
   // Brillo de las teclas: marfil que se sombrea abajo y negras con reflejo.
   const degradado = (id: string, paradas: ReadonlyArray<readonly [number, string]>): SVGElement => {
     const g = sv('linearGradient', { id, x1: 0, y1: 0, x2: 0, y2: 1 });
