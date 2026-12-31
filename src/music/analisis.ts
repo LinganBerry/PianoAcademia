@@ -5,6 +5,7 @@
  */
 import type { Cancion, Parte, Tono } from '../types';
 import { clase, compases, grado, nota, romano } from './romanos.ts';
+import { esAcorde } from './transponer.ts';
 
 export interface Ficha { f: string; romano: string; acorde: string; extension: string; bajo: boolean }
 
@@ -107,9 +108,6 @@ const TRIADAS: Record<'M' | 'm', ReadonlyArray<readonly [number, Calidad]>> = {
 };
 const NOM_M: readonly Tono[] = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
 const NOM_m: readonly Tono[] = ['Cm', 'C#m', 'Dm', 'Ebm', 'Em', 'Fm', 'F#m', 'Gm', 'Abm', 'Am', 'Bbm', 'Bm'];
-/** Un nombre de acorde de verdad (así "[Coro]" o "Intro" de la letra no cuentan como acordes). */
-const ACORDE_VALIDO = /^[A-G][#♯b♭]?(?:maj|min|dim|aug|sus|add|alt|M|m|o|ø|°|\+|-|\d|[#♯b♭]|[(),])*(?:\/[A-G][#♯b♭]?)?$/;
-
 interface Basico { pc: number; cal: Calidad | '*'; alt: number }
 function acordeBasico(a: string): Basico | null {
   const sinBajo = a.split('/')[0] ?? '', n = nota(sinBajo);
@@ -119,7 +117,7 @@ function acordeBasico(a: string): Basico | null {
   return { pc: clase(n), cal, alt: n.alt };
 }
 const encaja = (c: Basico, pc: number, menor: boolean): boolean => TRIADAS[menor ? 'm' : 'M'].some(([g, q]) => (pc + g) % 12 === c.pc && (c.cal === '*' || q === c.cal));
-const validos = (ts: readonly string[]): Basico[] => ts.filter(t => ACORDE_VALIDO.test(t)).map(acordeBasico).filter((x): x is Basico => x !== null);
+const validos = (ts: readonly string[]): Basico[] => ts.filter(esAcorde).map(acordeBasico).filter((x): x is Basico => x !== null);
 
 /** Lo mínimo que se revisa de una parte o canción: acepta también lo que llega de un archivo (campos que pueden faltar). */
 type ParteRevisable = { nombre?: string; tono?: string; prog?: string; letra?: string } | null | undefined;
@@ -210,7 +208,7 @@ function raizMejor(raizTxt: string, tono: TonoNota): string {
 }
 function arreglaAcorde(a: string, tonoTxt: string): string {
   const n0 = nota(tonoTxt);
-  if (!n0 || !ACORDE_VALIDO.test(a)) return a;
+  if (!n0 || !esAcorde(a)) return a;
   const tono: TonoNota = { nota: n0, menor: tonoTxt.slice(n0.largo).startsWith('m') };
   const m = /^([A-G][#♯b♭]?)(.*?)(?:\/([A-G][#♯b♭]?))?$/.exec(a);
   if (!m) return a;
@@ -238,7 +236,7 @@ export function revisarGrafias({ tono, partesTexto = '', letra = '' }: { tono: s
     const t = mt?.[1] ?? tono;
     return [cuerpo.slice(0, i + 1) + prog(cuerpo.slice(i + 1), t), ...resto].join('//');
   }).join('\n');
-  const letraNueva = String(letra).replace(/\[([^[\]\n]{1,24})\]/g, (_m, c: string) => '[' + (ACORDE_VALIDO.test(c.trim()) ? fija(c.trim(), tono) : c) + ']');
+  const letraNueva = String(letra).replace(/\[([^[\]\n]{1,24})\]/g, (_m, c: string) => '[' + (esAcorde(c.trim()) ? fija(c.trim(), tono) : c) + ']');
   return { partesTexto: partes, letra: letraNueva, cambios: [...cambios.values()] };
 }
 

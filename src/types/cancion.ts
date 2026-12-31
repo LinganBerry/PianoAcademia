@@ -33,8 +33,6 @@ export interface Cancion {
   purgada?: true;
 }
 
-/** Lo que el usuario edita (sin id ni marcas de tiempo). */
-export type CancionEditable = Omit<Cancion, 'id' | 'creada' | 'actualizada' | 'borrada'>;
 
 export interface Repertorio {
   version: 2;

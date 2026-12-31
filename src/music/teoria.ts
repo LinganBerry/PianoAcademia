@@ -1,24 +1,9 @@
 /** Teoría: nombres, grados y alturas. Funciones puras; la librería Tonal se la pasa quien llama. */
-import type { IntervaloPartido, ParModo, ParOpcion, TonalNote } from '../types';
+import type { IntervaloPartido, ParOpcion, TonalNote } from '../types';
 
 /** Una tónica por tono, con el nombre que se usa en la práctica (Db, Eb, F#, Ab, Bb), igual que en los retos. */
 export const TONICAS: readonly string[] = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
-/** Las otras escalas que de verdad se usan al piano: pentatónicas y blues (pop, gospel), menor armónica y melódica (clásico y jazz). */
-export const OTRAS: readonly ParOpcion[] = [['major pentatonic', 'Pentatónica mayor'], ['minor pentatonic', 'Pentatónica menor'], ['blues', 'Blues'], ['harmonic minor', 'Menor armónica'], ['melodic minor', 'Menor melódica']];
-export const MODOS: readonly ParModo[] = [['ionian', 'Jónico', 'mayor'], ['mixolydian', 'Mixolidio'], ['aeolian', 'Eólico', 'menor natural']];
-export const TIPOS: readonly ParOpcion[] = [['', 'Mayor'], ['m', 'Menor'], ['dim', 'Disminuido'], ['aug', 'Aumentado'], ['sus2', 'Sus2'], ['sus4', 'Sus4'],
-  ['maj7', 'Mayor 7'], ['7', 'Dominante 7'], ['m7', 'Menor 7'], ['m7b5', 'Semidisminuido'], ['dim7', 'Disminuido 7'], ['mMaj7', 'Menor con 7ª mayor'],
-  ['6', 'Sexta'], ['m6', 'Menor 6'], ['add9', 'Add9'], ['9', 'Novena'], ['maj9', 'Mayor 9'], ['m9', 'Menor 9']];
-/** Los pocos acordes extra que se usan de verdad (gospel, pop, jazz). */
-export const MAS_ACORDES: readonly string[] = ['7sus4', '69', '11', 'm11', '13', 'maj13', '7b9', '7#9', '7#11', '7#5'];
-export const ROM: readonly string[] = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
-const CALIDAD: Readonly<Record<string, string>> = { P: 'justa', M: 'mayor', m: 'menor', d: 'disminuida', A: 'aumentada', dd: 'doble disminuida', AA: 'doble aumentada' };
 
-/** Suma de alteraciones: un doble sostenido o doble bemol pesa mucho más, así que se evita. */
-export const pesoAlt = (notas: readonly string[]): number =>
-  notas.reduce((s, n) => { const a = /^[A-G]([#b]*)/.exec(n)?.[1]?.length ?? 0; return s + (a > 1 ? 100 : a); }, 0);
-export const bonitoNombre = (n: string): string => n.replace('b', '♭').replace('#', '♯');
-export const limpiarSimbolo = (s: string): string => s.replace('Maj7', 'maj7');
 
 /** Intervalo de Tonal partido: "3M" → { n: 3, q: 'M' }. */
 export function partir(code: string): IntervaloPartido | null {
@@ -33,13 +18,6 @@ export function alteracion({ n, q }: IntervaloPartido): number {
 }
 export const signo = (a: number): string => (a < 0 ? '♭'.repeat(-a) : '♯'.repeat(a));
 export const grado = (code: string): string => { const p = partir(code); return p ? signo(alteracion(p)) + p.n : code; };
-export function nombreIntervalo(code: string): string {
-  const p = partir(code);
-  if (!p) return code;
-  if (p.n === 1 && p.q === 'P') return 'fundamental';
-  if (p.n === 8 && p.q === 'P') return 'octava';
-  return p.n + 'ª ' + (CALIDAD[p.q] ?? p.q);
-}
 /** Notas con octava, siempre hacia arriba desde la tónica (octava 4). Una escala termina en la octava de la tónica. */
 export function alturas(Note: Pick<TonalNote, 'midi'>, notas: readonly string[], cerrar: boolean): number[] {
   const out: number[] = [];

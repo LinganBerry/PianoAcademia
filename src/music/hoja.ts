@@ -1,8 +1,9 @@
 /** Hoja de acordes: letra con acordes entre corchetes → líneas listas para dibujar. Lógica pura. */
 import type { LineaHoja, SegmentoHoja } from '../types';
+import { esAcorde as esAcordeBase } from './transponer.ts';
 
-const ACORDE = /^(?:[A-G][#b\u266F\u266D]?(?:m|min|maj|M|dim|aug|sus|add|\d|[+\u00B0\u00F8\u0394\-()#b\u266F\u266D,])*(?:\/[A-G][#b\u266F\u266D]?)?|N\.?C\.?)$/;
-export const esAcorde = (t: unknown): t is string => typeof t === 'string' && t.length > 0 && t.length <= 24 && ACORDE.test(t.trim());
+/** El mismo reconocedor que usa la transposición, más "N.C." (sin acorde). */
+export const esAcorde = (t: unknown): t is string => typeof t === 'string' && (esAcordeBase(t.trim()) || /^N\.?C\.?$/.test(t.trim()));
 
 /** Una línea → segmentos { ac, tx }: el acorde va justo encima del texto que sigue. */
 function segmentos(linea: string): { segs: SegmentoHoja[]; conAc: boolean } {

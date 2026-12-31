@@ -258,7 +258,7 @@ test('oído: progresiones con los acordes correctos, en cualquier tono, y el ser
         assert.equal(p.pasos[k].en, k * 1100);
       });
       assert.ok(p.item.startsWith('ap:') && /^ap:[A-Za-z0-9-]{1,21}$/.test(p.item), p.item);
-      assert.match(p.detalle, /^\(en [A-G][♯b]? (mayor|menor): /);
+      assert.match(p.detalle, /^\(en [A-G][♯b♭]? (mayor|menor): /);
       assert.ok(N.comprobar(p, { id: p.respuesta.id })); assert.ok(!N.comprobar(p, { id: 'otra' }));
       const b = N.botones('prog-oido', nv.id);
       assert.ok(b.opciones.some(o => o.id === p.respuesta.id) && b.opciones.every(o => /^[iIvV♭ –]+$/.test(o.texto)), 'botones con números romanos');
@@ -309,15 +309,4 @@ test('repaso espaciado: lo que toca repasar sale más, lo bien espaciado sale me
   for (let i = 0; i < 6000; i++) { const p = N.crearPregunta('sol', 1, est, rng, null); cuenta[p.item] = (cuenta[p.item] || 0) + 1; }
   const prom = resto.reduce((s, i) => s + (cuenta[i] || 0), 0) / resto.length;
   assert.ok(cuenta[A] > 1.8 * prom, `A=${cuenta[A]} prom=${prom}`); assert.ok(cuenta[B] < 0.6 * prom, `B=${cuenta[B]} prom=${prom}`);
-});
-
-test('mapa de calor: una fila por tipo y una celda por intervalo o acorde, null si no hay datos', () => {
-  const est = N.estadisticas([{ id: 'a', t: '2026-11-20T10:00:00Z', q: [['ia:3m', 1, 1000], ['ia:3m', 1, 1000], ['ia:3m', 1, 1000], ['ac:menor', 1, 1000], ['ac:menor', 0, 1000]] }]);
-  const m = N.mapaCalor(est);
-  assert.deepEqual(Array.from(m, f => f.titulo), ['Intervalos que suben', 'Intervalos que bajan', 'Intervalos a la vez', 'Acordes']);
-  assert.deepEqual(Array.from(m, f => f.celdas.length), [12, 12, 12, 8]);
-  const c = (f, id) => m[f].celdas.find(x => x.id === id);
-  assert.equal(c(0, '3m').acierto, 1); assert.equal(c(0, '3m').v, 3);
-  assert.equal(c(0, '2m').acierto, null); assert.equal(c(1, '3m').acierto, null);
-  assert.equal(c(3, 'menor').acierto, 0.5); assert.equal(c(3, 'menor').corta, 'm');
 });

@@ -33,7 +33,3 @@ test('limpiarMinutos: solo áreas conocidas, de 0 a 120 y de 5 en 5', () => {
   assert.deepEqual(J(T.limpiarMinutos({ solfeo: 7, hanon: 500, oido: -3, thompson: 'x', otra: 5 })), { solfeo: 5, hanon: 120, oido: 0, thompson: 0 });
   assert.deepEqual(J(T.limpiarMinutos(null)), { solfeo: 0, hanon: 0, oido: 0, thompson: 0 });
 });
-
-test('aVector: el orden es solfeo, hanon, oído, Thompson', () => {
-  assert.deepEqual(J(T.aVector({ solfeo: 300.4, hanon: 0, oido: 125.6, thompson: -5 })), [300, 0, 126, 0]);
-});

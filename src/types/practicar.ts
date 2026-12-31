@@ -3,7 +3,6 @@ import type { PasoAudio } from './teoria';
 
 export type TemaId = 'sol' | 'fa' | 'int-asc' | 'int-desc' | 'int-arm' | 'acordes' | 'prog-oido' | 'arm' | 'arm-num' | 'escala';
 export type GrupoTema = 'Pentagrama' | 'Oído' | 'Armaduras y escalas';
-export type TipoTema = 'pentagrama' | 'oido' | 'armadura' | 'cuantas' | 'escala';
 export type ModoOido = 'asc' | 'desc' | 'arm' | 'acorde' | 'prog';
 export type Calidad = 'M' | 'm';
 
@@ -49,8 +48,6 @@ export interface ItemEstadistica { v: number; a: number; ms: number }
 export interface TemaEstadistica { sesiones: number; n: number; a: number; ms: number; ultimas: number[] }
 export interface Estadisticas { items: Record<string, ItemEstadistica>; temas: Record<string, TemaEstadistica>; repaso?: ResultadoRepaso }
 export interface DiaSemana { f: Fecha; n: number; a: number }
-export interface CeldaCalor { id: string; rotulo: string; corta: string; v: number; acierto: number | null }
-export interface FilaCalor { titulo: string; celdas: CeldaCalor[] }
 export interface PuntoDebil { item: string; rotulo: string; acierto: number; intentos: number }
 export interface PuntoLento { item: string; rotulo: string; seg: number; intentos: number }
 

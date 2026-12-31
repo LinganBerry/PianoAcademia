@@ -4,8 +4,7 @@ import { guardar, idNuevo, leer } from '../../core/almacenamiento.ts';
 import { acumular, AREA_IDS, esVector, suma, vacio } from './areas.ts';
 
 export const NOMBRES: Record<AreaId, string> = { solfeo: 'Solfeo', hanon: 'Hanon', oido: 'Canción a oído', thompson: 'John Thompson' };
-export const PLAN: Partial<Record<AreaId, number>> = { solfeo: 5, oido: 5 };   // lo que esta app entrena: leer y oído
-const MAX_REG = 400, MIN_RACHA = 60, MAX_AREA = 14_400, MAX_TOTAL = 43_200;
+const MAX_REG = 400, MIN_RACHA = 60, MAX_AREA = 14_400;
 const CLAVE = 'repertorio-timer-v1', CLAVE_T = 'repertorio-timer-totales-v1';
 
 const dosDigitos = (n: number): string => String(n).padStart(2, '0');
@@ -15,13 +14,6 @@ const fechaValida = (f: unknown): f is Fecha => typeof f === 'string' && /^\d{4}
 export const minutos = (s: number): number => Math.max(0, Math.round(s / 60));
 const esObjeto = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
-/** "#timer=ID.FECHA.s-h-o-t" → sesión, o null si no es de fiar (formato, fecha futura, cifras absurdas). */
-export function leerHash(hash: string, hoy: Fecha = fecha()): SesionTimer | null {
-  const m = /^#timer=([a-z0-9]{8,24})\.(\d{4}-\d{2}-\d{2})\.(\d{1,5})-(\d{1,5})-(\d{1,5})-(\d{1,5})$/.exec(String(hash || ''));
-  if (!m || !m[1] || !fechaValida(m[2]) || m[2] > sumarDias(hoy, 1)) return null;
-  const d: VectorAreas = [Number(m[3]), Number(m[4]), Number(m[5]), Number(m[6])], total = suma(d);
-  return total < 1 || total > MAX_TOTAL || d.some(x => x > MAX_AREA) ? null : { id: m[1], f: m[2], d };
-}
 
 /** Lo guardado se lee con cuidado: lo que no cuadra se descarta. */
 export function limpiar(x: unknown): EstadoTimer {
@@ -67,7 +59,7 @@ export function resumen(est: unknown, hoy: Fecha = fecha()): ResumenTimer {
   return { ...resumirDias(porDias(e), hoy), registros: e.ses.length };
 }
 
-/** Totales que TimerPiano deja en el almacén compartido: se revisan igual que lo que llega por enlace. */
+/** Totales que TimerPiano deja en el almacén compartido: se revisan igual que cualquier dato de fuera. */
 export function limpiarTotales(x: unknown): TotalesTimer | null {
   if (!esObjeto(x) || x['version'] !== 1) return null;
   const dias: HistorialDias = {};
@@ -75,9 +67,6 @@ export function limpiarTotales(x: unknown): TotalesTimer | null {
   for (const [f, d] of crudos) if (fechaValida(f) && esVector(d, 86_400)) dias[f] = [...d] as VectorAreas;
   const n = x['sesiones'];
   return { version: 1, sesiones: typeof n === 'number' && Number.isInteger(n) && n >= 0 ? n : 0, dias };
-}
-export function resumenDeTotales(t: TotalesTimer, hoy: Fecha = fecha()): ResumenTimer {
-  return { ...resumirDias(t.dias, hoy), registros: t.sesiones };
 }
 
 // --- con almacenamiento ---

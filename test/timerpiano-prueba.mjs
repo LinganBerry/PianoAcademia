@@ -76,13 +76,6 @@ test('anillo final: un arco por área practicada, que no se pasan de la vuelta e
   assert.equal(TP.arcos([0, 0, 0, 0], plan).length, 0);
 });
 
-test('plan sugerido por enlace: solo áreas conocidas, de 5 en 5, hasta 120', () => {
-  assert.deepEqual(J(TP.leerPlan('#plan=solfeo-5,oido-10')), { solfeo: 5, oido: 10 });
-  assert.equal(TP.leerPlan('#plan=solfeo-7,otra-5'), null);
-  assert.equal(TP.leerPlan('#plan=solfeo-125'), null);
-  assert.equal(TP.leerPlan('#otra=1'), null);
-});
-
 test('formato del tiempo', () => {
   assert.equal(TP.mmss(299.2), '05:00'); assert.equal(TP.mmss(0), '00:00'); assert.equal(TP.mmss(65), '01:05');
   assert.equal(TP.dur(2700), '45 min'); assert.equal(TP.dur(3900), '1 h 05');

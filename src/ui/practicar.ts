@@ -539,8 +539,6 @@ function cerrar(): void {
   if (o) setTimeout(() => o.focus({ preventScroll: true }), 0);
   origenFoco = null;
 }
-/** Estado de la sesión en curso (para pruebas). */
-export const estadoSesion = (): Sesion | null => ses;
 
 export function iniciarPracticar(): void {
   leerDatos(); pref = leerPref();
@@ -566,7 +564,7 @@ export function iniciarPracticar(): void {
     if (pantalla === 'retos' && modRetos && modRetos.atras()) { history.pushState({ practica: true }, '', '#practicar'); return; }
     if (ses && ses.hechas.length >= 1) guardarSesion();        // igual que al salir: una sesión a medias se conserva
     history.pushState({ practica: true }, '', '#practicar');
-    alMenu();
+    if (pantalla === 'oido' && volverHoy) pintarHoy(); else alMenu();   // igual que la flecha «← Hoy»
     caja.focus({ preventScroll: true });
   });
   $('practica-btn')?.addEventListener('click', abrir);

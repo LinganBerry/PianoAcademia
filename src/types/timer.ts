@@ -20,7 +20,6 @@ export interface ResumenTimer {
 export type ResumenActual = ResumenTimer & { sincronizado: boolean };
 
 export interface BloqueTimer { area: AreaId; seg: number }
-export interface AreaTemporizador { id: AreaId; nombre: string; pista: string }
 
 /** Área tal como se dibuja (con color), y su personalización. */
 export interface AreaVisual { id: AreaId; label: string; hint: string; color: string }

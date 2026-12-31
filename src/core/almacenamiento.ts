@@ -179,7 +179,7 @@ const esSesionTimer = (s: unknown): s is { id: string; f: string; d: number[] } 
 // el nombre de «Solfeo» en un aparato y los minutos en otro no se pisan. Quedan en cada aparato: tema, zoom, sonido, pase.
 const TIMER_PREF = 'repertorio-timerpiano-v1', AREAS_TIMER = ['solfeo', 'hanon', 'oido', 'thompson'] as const, LOCAL_TIMER = ['areas', 'sonido', 'tema'] as const;
 const SELLOS = 'repertorio-ajustes-t-v1', MAX_AJUSTE = 20_000;
-const AJUSTES = [TIMER_PREF, 'repertorio-practica-pref', 'repertorio-prog-pref', 'repertorio-digitacion-pref', 'repertorio-metro-pro-v1', 'repertorio-rearm-nivel', 'repertorio-rearm-suma', 'repertorio-oido-sel', 'repertorio-acordes-vista', 'repertorio-hoy-v1'] as const;
+const AJUSTES = [TIMER_PREF, 'repertorio-practica-pref', 'repertorio-prog-pref', 'repertorio-metro-pro-v1', 'repertorio-rearm-nivel', 'repertorio-rearm-suma', 'repertorio-oido-sel', 'repertorio-acordes-vista', 'repertorio-hoy-v1'] as const;
 const TIMER_AREAS: readonly string[] = AREAS_TIMER.map(a => TIMER_PREF + '#' + a);
 const esAjuste = (k: string): boolean => (AJUSTES as readonly string[]).includes(k);
 const clavesAjuste = (): string[] => [...AJUSTES, ...TIMER_AREAS];

@@ -8,6 +8,7 @@ import { guardar, idNuevo, leer } from '../core/almacenamiento.ts';
 import { norm } from '../core/busqueda.ts';
 import { $, el, requerir, type Hijo, type Props } from '../core/dom.ts';
 import { corregirCancion, revisarGrafias, sugerirTono, sugerirTonosPartes } from '../music/analisis.ts';
+import { esAcorde } from '../music/hoja.ts';
 import { aplicar, BPM_MAX, BPM_MIN, COMPASES_CANCION, esTono, LIM, publico } from '../state/canciones/almacen.ts';
 import type { AccionAlmacen, CancionPublica, CompasId, Parte, RepertorioPublico, ResultadoAlmacen, Tono, TonoOpcional } from '../types';
 import { confirmar } from './dialogo.ts';
@@ -54,7 +55,6 @@ function textoAPartes(t: string): Parte[] {
 }
 
 // ---------- revisión en vivo de las partes. Los errores bloquean el guardado; los avisos solo informan. ----------
-const ACORDE = /^(?:maj|min|dim|aug|sus|add|alt|M|m|o|ø|°|\+|-|\d|[#♯b♭]|[(),]|\/[A-G][#♯b♭]*|\/)*$/;
 interface Revision { errores: string[]; avisos: string[] }
 
 function revisar(texto: string): Revision {
@@ -76,16 +76,13 @@ function revisar(texto: string): Revision {
     const i = cuerpo.indexOf(':');
     if (i < 0) avisos.push(donde + 'falta ":" después del nombre; la parte quedará sin nombre. Si es letra, empieza el renglón con >.');
     const m = /\(([^)]*)\)\s*$/.exec(i < 0 ? '' : cuerpo.slice(0, i)), tonoParte = m?.[1];
-    if (tonoParte !== undefined && !TONOS.includes(tonoParte.trim())) errores.push(donde + 'el tono "' + tonoParte + '" no es válido (ej: C, F#m, Bb).');
+    if (tonoParte !== undefined && /^\s*(?:[a-g]|do|re|mi|fa|sol|la|si)\s*[#b♯♭]?\s*(?:m|min|maj|mayor|menor)?\s*$/i.test(tonoParte) && !TONOS.includes(tonoParte.trim())) errores.push(donde + 'el tono "' + tonoParte + '" no es válido (ej: C, F#m, Bb).');
     const prog = (i < 0 ? cuerpo : cuerpo.slice(i + 1)).trim();
     if (!prog) { errores.push(donde + 'no hay acordes.'); continue; }
     if (prog.length > LIM.prog) errores.push(donde + 'los acordes pasan de ' + LIM.prog + ' caracteres (' + prog.length + '); divídelos en dos partes.');
     if (i >= 0 && cuerpo.slice(0, i).trim().length > LIM.nombre) avisos.push(donde + 'el nombre de la parte pasa de ' + LIM.nombre + ' caracteres; se recortará.');
     if (prog.split('|').some(g => !g.trim())) avisos.push(donde + 'hay un compás vacío (un | de más, al inicio, al final o repetido).');
-    const raros = prog.split(/[\s|]+/).flatMap(t => t.split(/-(?=[A-G])/)).filter(t => t && t !== '-' && t !== 'N.C.').filter(t => {
-      const r = /^[A-G][#♯b♭]*/.exec(t);
-      return !r || !ACORDE.test(t.slice(r[0].length));
-    });
+    const raros = prog.split(/[\s|]+/).flatMap(t => t.split(/-(?=[A-G])/)).filter(t => t && t !== '-' && !esAcorde(t));
     if (raros.length) avisos.push(donde + 'acorde no reconocido: ' + [...new Set(raros)].join(', ') + '.');
     if (resto.join('//').trim().length > LIM.pista) avisos.push(donde + 'la pista pasa de ' + LIM.pista + ' caracteres; se recortará al guardar.');
   }

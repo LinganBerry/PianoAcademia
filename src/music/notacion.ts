@@ -5,7 +5,7 @@
  * Fuente musical: "Atril Notas", subconjunto de Bravura (SIL OFL 1.1, Steinberg). Ver vendor/OFL-Bravura.txt.
  */
 import type {
-  BotonesRespuesta, CeldaCalor, Calidad, Clave, ClaveId, DatoOido, DiaSemana, Estadisticas, FilaCalor, Letra, NivelBasico, NivelIds,
+  BotonesRespuesta, Calidad, Clave, ClaveId, DatoOido, DiaSemana, Estadisticas, Letra, NivelBasico, NivelIds,
   NivelPos, NivelTon, Nota, PasoAudio, Pregunta, PuntoDebil, PuntoLento, RespuestaDada, SesionPractica, TemaId, Temas
 } from '../types';
 
@@ -78,6 +78,8 @@ const ACORDE_OIDO: Record<string, AcordeOido> = {
   V: { raiz: 7, pasos: [7, 11, 14], r: 'V' }, vi: { raiz: 9, pasos: [9, 12, 16], r: 'vi' }, bVII: { raiz: 10, pasos: [10, 14, 17], r: '♭VII' }, iv: { raiz: 5, pasos: [5, 8, 12], r: 'iv' },
   i: { raiz: 0, pasos: [0, 3, 7], r: 'i' }, bIII: { raiz: 3, pasos: [3, 7, 10], r: '♭III' }, bVI: { raiz: 8, pasos: [8, 12, 15], r: '♭VI' }
 };
+const TONICAS_MAYOR = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'], TONICAS_MENOR = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B'];
+const GRADO_DE: Record<string, number> = { I: 0, II: 1, III: 2, IV: 3, V: 4, VI: 5, VII: 6 };
 const acordeOido = (tk: string): AcordeOido => { const a = ACORDE_OIDO[tk]; if (!a) throw new Error('Acorde desconocido: ' + tk); return a; };
 const progOido = (id: string, menor = false): DatoOido => ({ id, nombre: id.split('-').map(t => acordeOido(t).r).join(' – '), menor });
 export const PROGRESIONES_OIDO: DatoOido[] = [
@@ -192,18 +194,6 @@ export function debiles(est: Estadisticas, max = 8): PuntoDebil[] {
   return Object.entries(est.items).filter(([, i]) => i.v >= 3 && i.a / i.v < 0.8).sort((x, y) => x[1].a / x[1].v - y[1].a / y[1].v || y[1].v - x[1].v).slice(0, max)
     .map(([item, i]) => ({ item, rotulo: rotulo(item), acierto: i.a / i.v, intentos: i.v }));
 }
-// Mapa de calor: acierto por intervalo (subiendo, bajando y a la vez) y por tipo de acorde. acierto = null: aún sin datos.
-const CORTA_ACORDE: Record<string, string> = { mayor: 'M', menor: 'm', dim: 'dim', aum: 'aum', maj7: 'M7', dom7: '7', m7: 'm7', m7b5: 'ø' };
-export function mapaCalor(est: Estadisticas): FilaCalor[] {
-  const fila = (titulo: string, prefijo: string, datos: readonly DatoOido[], corta?: Record<string, string>): FilaCalor => ({
-    titulo,
-    celdas: datos.map((d): CeldaCalor => {
-      const i = est.items[prefijo + ':' + d.id];
-      return { id: d.id, rotulo: d.nombre, corta: corta ? (corta[d.id] ?? d.id) : d.id, v: i ? i.v : 0, acierto: i && i.v ? i.a / i.v : null };
-    })
-  });
-  return [fila('Intervalos que suben', 'ia', INTERVALOS), fila('Intervalos que bajan', 'id', INTERVALOS), fila('Intervalos a la vez', 'ih', INTERVALOS), fila('Acordes', 'ac', ACORDES, CORTA_ACORDE)];
-}
 // Los más lentos: ejercicios con 3 o más intentos, por tiempo medio de respuesta.
 export function lentos(est: Estadisticas, max = 5): PuntoLento[] {
   return Object.entries(est.items).filter(([, i]) => i.v >= 3 && i.ms > 0).sort((x, y) => y[1].ms / y[1].v - x[1].ms / x[1].v).slice(0, max)
@@ -283,9 +273,15 @@ export function crearPregunta(tema: TemaId, nivel: number, est: Estadisticas, rn
       if (T.modo === 'prog') {   // un acorde cada 1,1 s, con su fundamental una octava más abajo; la respuesta dice el tono y los acordes
         const toks = d.id.split('-'); notas = [];
         pasos = toks.map((tk, i) => { const a = acordeOido(tk), ms = [r + a.raiz - 12, ...a.pasos.map(x => r + x)]; notas.push(...ms); return { midis: ms, en: i * 1100, dur: 1.5 }; });
-        const nom = (x: number): string => sost(r + x).replace('#', '♯');
-        const acordes = toks.map(tk => { const a = acordeOido(tk), m = (a.pasos[1] ?? 0) - (a.pasos[0] ?? 0) === 3; return nom(a.raiz) + (m ? 'm' : ''); }).join(' ');
-        return { tema, nivel, tipo: 'oido', item: c.item, pasos, notas, respuesta: { id: c.id }, etiqueta: d.nombre, corto: c.id, detalle: '(en ' + nom(0) + (d.menor ? ' menor' : ' mayor') + ': ' + acordes + ')' };
+        // Cada acorde se nombra por su grado dentro del tono (♭VII en C es B♭, nunca A♯).
+        const tono = (d.menor ? TONICAS_MENOR : TONICAS_MAYOR)[r % 12] ?? 'C';
+        const nom = (tk: string): string => {
+          const a = acordeOido(tk), letra = letraEn(LETRAS.indexOf(tono[0] as Letra) + (GRADO_DE[a.r.replace('♭', '').toUpperCase()] ?? 0));
+          const alt = ((r + a.raiz - PC[letra] + 126) % 12) - 6;
+          return letra + (alt < 0 ? '♭'.repeat(-alt) : '♯'.repeat(alt));
+        };
+        const acordes = toks.map(tk => { const a = acordeOido(tk), m = (a.pasos[1] ?? 0) - (a.pasos[0] ?? 0) === 3; return nom(tk) + (m ? 'm' : ''); }).join(' ');
+        return { tema, nivel, tipo: 'oido', item: c.item, pasos, notas, respuesta: { id: c.id }, etiqueta: d.nombre, corto: c.id, detalle: '(en ' + nom(d.menor ? 'i' : 'I') + (d.menor ? ' menor' : ' mayor') + ': ' + acordes + ')' };
       }
       if (T.modo === 'asc') { pasos = [{ midis: [r], en: 0, dur: 1.3 }, { midis: [r + n], en: 950, dur: 1.6 }]; notas = [r, r + n]; }
       else if (T.modo === 'desc') { pasos = [{ midis: [r], en: 0, dur: 1.3 }, { midis: [r - n], en: 950, dur: 1.6 }]; notas = [r, r - n]; }

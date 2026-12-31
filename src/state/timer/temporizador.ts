@@ -1,13 +1,7 @@
 /** Reparte tus minutos en bloques cortos de áreas distintas y los mezcla sin repetir la misma área dos veces seguidas. Sin DOM. */
-import type { AreaId, AreaTemporizador, BloqueTimer, MinutosPorArea, VectorAreas } from '../../types';
+import type { AreaId, BloqueTimer, MinutosPorArea } from '../../types';
 import { AREA_IDS } from './areas.ts';
 
-export const AREAS: readonly AreaTemporizador[] = [
-  { id: 'solfeo', nombre: 'Solfeo', pista: 'Lectura y ritmo' },
-  { id: 'hanon', nombre: 'Hanon', pista: 'Técnica de dedos' },
-  { id: 'oido', nombre: 'Canción a oído', pista: 'Sacar de oído' },
-  { id: 'thompson', nombre: 'John Thompson', pista: 'Repertorio' }
-];
 export const PASO = 5, MAX_MIN = 120;
 export const BLOQUES = [3, 5, 10] as const;
 
@@ -54,8 +48,3 @@ export function limpiarMinutos(x: unknown): MinutosPorArea {
 }
 export const totalMin = (m: Partial<Record<AreaId, number>>): number => AREA_IDS.reduce((t, id) => t + (m[id] ?? 0), 0);
 
-/** Segundos hechos por área → [s, h, o, t]. */
-export function aVector(hechos: Partial<Record<AreaId, number>> | null | undefined): VectorAreas {
-  const v = (id: AreaId): number => Math.max(0, Math.round(hechos?.[id] ?? 0));
-  return [v('solfeo'), v('hanon'), v('oido'), v('thompson')];
-}

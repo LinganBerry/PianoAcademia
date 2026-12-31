@@ -1,28 +1,13 @@
-// Pruebas de src/state/timer/registro.ts (puente con TimerPiano: leer el enlace, sumar sin repetir, resumen y racha). Ejecutar: npm test
+// Pruebas de src/state/timer/registro.ts (puente con TimerPiano: sumar sin repetir, resumen y racha). Ejecutar: npm test
 import test from 'node:test';
 import assert from 'node:assert/strict';
 const memoria = new Map();
 globalThis.localStorage = { getItem: k => (memoria.has(k) ? memoria.get(k) : null), setItem: (k, v) => memoria.set(k, String(v)), removeItem: k => memoria.delete(k) };
 globalThis.document = { body: null };
 import * as R from '../src/state/timer/registro.ts';
-import { AREA_IDS } from '../src/state/timer/areas.ts';
 const J = x => JSON.parse(JSON.stringify(x));
-const T = { ...R, AREAS: AREA_IDS };
+const T = R;
 const HOY = '2026-11-13';
-
-test('leerHash: acepta lo bien formado y rechaza lo raro', () => {
-  assert.deepEqual(J(T.leerHash('#timer=abc123def456.2026-11-13.300-120-0-60', HOY)), { id: 'abc123def456', f: '2026-11-13', d: [300, 120, 0, 60] });
-  assert.ok(T.leerHash('#timer=abc123def456.2026-11-14.60-0-0-0', HOY), 'mañana se acepta (por la zona horaria)');
-  for (const malo of [
-    '', '#plan=solfeo-5', '#timer=', '#timer=abc.2026-11-13.1-1-1-1',                       // vacío, otro enlace, id corto
-    '#timer=ABC123DEF456.2026-11-13.1-1-1-1', '#timer=abc123def456.2026-13-40.1-1-1-1',     // mayúsculas, fecha imposible
-    '#timer=abc123def456.2026-02-30.1-1-1-1', '#timer=abc123def456.2026-11-20.60-0-0-0',    // 30 de febrero, fecha futura
-    '#timer=abc123def456.2026-11-13.0-0-0-0', '#timer=abc123def456.2026-11-13.1-1-1',       // sin tiempo, faltan áreas
-    '#timer=abc123def456.2026-11-13.99999-0-0-0', '#timer=abc123def456.2026-11-13.14401-0-0-0',  // cifras absurdas
-    '#timer=abc123def456.2026-11-13.-5-1-1-1', '#timer=abc123def456.2026-11-13.1-1-1-1&x=1',
-    '#timer=abc123def456.2026-11-13.14400-14400-14400-1', null, undefined,
-  ]) assert.equal(T.leerHash(malo, HOY), null, String(malo));
-});
 
 test('agregar: suma una vez, no repite el mismo id y deja todo ordenado por fecha', () => {
   let est = { v: 1, ses: [] };
@@ -61,8 +46,7 @@ test('resumen: hoy, últimos 7 días, por área y racha', () => {
   assert.equal(T.resumen({ ses: [s('aaaaaaaa0001', '2027-01-01', [60, 0, 0, 0]), s('aaaaaaaa0002', '2026-12-31', [60, 0, 0, 0]), s('aaaaaaaa0003', '2026-12-30', [60, 0, 0, 0])] }, '2027-01-01').racha, 3);
 });
 
-test('plan sugerido: minutos de 5 en 5, solo áreas válidas', () => {
-  assert.ok(Object.values(T.PLAN).every(m => m % 5 === 0 && m >= 0 && m <= 120) && Object.keys(T.PLAN).every(a => T.AREAS.includes(a)));
+test('minutos: segundos redondeados', () => {
   assert.equal(T.minutos(480), 8); assert.equal(T.minutos(29), 0); assert.equal(T.minutos(30), 1);
 });
 

@@ -15,7 +15,6 @@ export interface EstadoTeoria {
 }
 
 export type ParOpcion = readonly [id: string, rotulo: string];
-export type ParModo = readonly [id: string, rotulo: string, apodo?: string];
 
 /** Intervalo de Tonal partido: "3M" → { n: 3, q: 'M' }. */
 export interface IntervaloPartido { n: number; q: string }
@@ -78,14 +77,3 @@ export interface ToneLib {
 /** Notas que suenan a la vez: `en` ms desde el inicio, `dur` segundos, `vel` fuerza (0–1, por defecto .8). */
 export interface PasoAudio { midis: number[]; en?: number; dur?: number; vel?: number }
 
-export interface Leccion {
-  id: string;
-  titulo: string;
-  temas: string[];
-  puntos: string[];
-  visual?: VisualLeccion;
-}
-export type VisualLeccion =
-  | { tipo: 'pentagrama'; clave: 'sol' | 'fa'; nota: [letra: string, alteracion: string, octava: number] }
-  | { tipo: 'armadura'; clave: 'sol' | 'fa'; f: number }
-  | { tipo: 'teclado'; marcar: number[] };
