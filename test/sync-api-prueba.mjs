@@ -10,6 +10,7 @@ globalThis.fetch = async (u, o) => {
   else if (cmd === 'MGET') r = a.map(k => (vivo(k) && datos.has(k) ? datos.get(k) : null));
   else if (cmd === 'SET') { datos.set(a[0], a[1]); if (a[2] === 'EX') vence.set(a[0], ahora + a[3] * 1000); else vence.delete(a[0]); r = 'OK'; }
   else if (cmd === 'MSET') { for (let i = 0; i < a.length; i += 2) { datos.set(a[i], a[i + 1]); vence.delete(a[i]); } r = 'OK'; }
+  else if (cmd === 'EVAL') { const [, , kE, kR, antes, nuevo, rev] = a, v = datos.get(kR); if (v !== undefined && v !== antes) r = 0; else { datos.set(kE, nuevo); datos.set(kR, rev); r = 1; } }
   else if (cmd === 'DEL') { r = datos.delete(a[0]) ? 1 : 0; }
   else if (cmd === 'INCR') { r = (vivo(a[0]) && datos.has(a[0]) ? Number(datos.get(a[0])) : 0) + 1; datos.set(a[0], String(r)); }
   else if (cmd === 'EXPIRE') { vence.set(a[0], ahora + a[1] * 1000); r = 1; }

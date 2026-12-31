@@ -18,7 +18,7 @@ function marcarDueno(): void { document.documentElement.toggleAttribute('data-du
 let huboCambio = false, mezclando = false;
 const filtrar = (m: Record<string, unknown>, quiere: (d: Dominio) => boolean): Record<string, unknown> => Object.fromEntries(Object.entries(m).filter(([k]) => quiere(dominioDe(k))));
 const local: LocalSync = {
-  estadoLocal() { const d = crudo(); return { v: 1, fecha: new Date().toISOString(), progreso: copiaProgreso().datos, ajustes: ajustesParaSync(), canciones: d.canciones, nombre: d.nombre || '', intro: d.intro || '' }; },
+  estadoLocal() { const d = crudo(); return { v: 1, fecha: new Date().toISOString(), progreso: copiaProgreso().datos, ajustes: ajustesParaSync(), canciones: d.canciones, nombre: d.nombre || '', intro: d.intro || '', ...(d.cabeceraT ? { cabeceraT: d.cabeceraT } : {}) }; },
   /** Sin `dominios` mezcla todo (sincronización completa); con ellos, solo lo de esa sección (cada pantalla vive con lo suyo). */
   mezclar(remoto, dominios) {
     if (!esMapa(remoto)) return;
@@ -30,7 +30,7 @@ const local: LocalSync = {
       const { cambiados } = restaurarAjustes(esMapa(aj) ? filtrar(aj, quiere) : null);   // ajustes (nombres de las áreas del Timer incluidos): gana el cambio más reciente
       if (quiere('canciones') && Array.isArray(remoto['canciones'])) {
         const antes = JSON.stringify(publico());
-        aplicar({ accion: 'fusionar', canciones: remoto['canciones'], ...(typeof remoto['nombre'] === 'string' ? { nombre: remoto['nombre'] } : {}), ...(typeof remoto['intro'] === 'string' ? { intro: remoto['intro'] } : {}) });
+        aplicar({ accion: 'fusionar', canciones: remoto['canciones'], ...(typeof remoto['nombre'] === 'string' ? { nombre: remoto['nombre'] } : {}), ...(typeof remoto['intro'] === 'string' ? { intro: remoto['intro'] } : {}), ...(typeof remoto['cabeceraT'] === 'string' ? { cabeceraT: remoto['cabeceraT'] } : {}) });
         const ahora = JSON.stringify(publico());
         if (ahora !== antes) { huboCambio = true; fijarDatos(JSON.parse(ahora) as RepertorioPublico); }   // la lista se repinta sola
       }

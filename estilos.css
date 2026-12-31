@@ -1913,7 +1913,6 @@ html[data-modo=editor] .fila-acciones button::before { content: "✎ "; }
 #teoria .teo-sel select { margin-bottom: .5rem; }
 #teoria .tg.teo-tonicas { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .35rem; overflow: visible; padding: .1rem 0 .5rem; }
 #teoria .tg.teo-tonicas button { min-width: 0; min-height: 42px; padding: .2rem 0; }
-#teoria .tpanel.compacto .teclado, #teoria .tpanel.compacto .estado-piano { display: none; }   /* al bajar, el teclado se esconde y queda el título con los botones de sonido */
 #teoria .teo-doble { flex-wrap: wrap; overflow: visible; gap: 0 .5rem; }
 #teoria .teo-doble .tg { flex-wrap: wrap; overflow: visible; }
 /* Teoría: una regla anterior (la de las filas que se deslizan) sacaba estos grupos del margen; aquí se encajan y se envuelven */
@@ -1935,19 +1934,21 @@ button.chip[aria-pressed=true] { outline: 2px solid var(--accent); }
 .piano-grande { position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; gap: .4rem; background: #10151f; color: #fff; touch-action: none; user-select: none; -webkit-user-select: none;
   padding: max(.5rem, env(safe-area-inset-top)) max(.5rem, env(safe-area-inset-right)) max(.5rem, env(safe-area-inset-bottom)) max(.5rem, env(safe-area-inset-left)); }
 .piano-grande .pg-barra { display: flex; gap: .5rem; align-items: center; }
-.piano-grande svg.teclado { flex: 1; min-height: 0; width: 100%; max-width: none; max-height: none; height: 100%; margin: 0; }
 @media (orientation: portrait) {
   .piano-grande { inset: auto; top: 0; left: 100vw; width: 100dvh; height: 100vw; transform-origin: top left; transform: rotate(90deg);
     padding: .5rem max(.5rem, env(safe-area-inset-bottom)) .5rem max(.5rem, env(safe-area-inset-top)); }
 }
-/* Piano grande: aspecto de piano real (sin nombres ni colores de la escala). */
-.piano-grande { background: #0b0b0d; }
-.piano-grande svg.teclado { background: #000; border-top: 6px solid #7a1420; border-radius: 0 0 6px 6px; box-shadow: none; filter: none; }
-.piano-grande svg.teclado rect { animation: none !important; transition: none !important; filter: none !important; rx: 2.5px; ry: 2.5px; transform: none !important; }
-.piano-grande svg.teclado rect.tk-b { fill: url(#pg-blanca) !important; stroke: #222 !important; stroke-width: .7px !important; }
-.piano-grande svg.teclado rect.tk-n { fill: url(#pg-negra) !important; stroke: #000 !important; stroke-width: 1px !important; }
-.piano-grande svg.teclado rect.tk-b.pulsa { fill: #bfc3ca !important; }
-.piano-grande svg.teclado rect.tk-n.pulsa { fill: #4a4d55 !important; }
-.piano-grande .tk-t, .piano-grande .tk-onda { display: none; }
-.piano-grande { -webkit-touch-callout: none; }
+/* Piano grande: 88 teclas */
+.piano-grande { background: #0b0b0d; -webkit-touch-callout: none; }
+.piano-grande .pg-barra { flex-wrap: nowrap; overflow-x: auto; flex: none; touch-action: pan-x; }
+.piano-grande .pg-barra button { flex: none; min-width: 2.6rem; min-height: 40px; }
 .piano-grande .pg-barra button[aria-pressed=true] { background: var(--accent); color: #fff; }
+.piano-grande .pg-mapa { display: block; flex: none; width: 100%; height: 44px; touch-action: none; cursor: grab; }
+.piano-grande .pgt { display: block; flex: 1; min-height: 0; width: 100%; border-top: 6px solid #7a1420; touch-action: none; }
+.pg-b { fill: #f7f5ef; stroke: #222; stroke-width: .7px; }
+.pg-n { fill: #17181c; stroke: #000; stroke-width: 1px; }
+.pg-b.en { fill: #b9d0ff; } .pg-n.en { fill: #35569c; }
+.pg-b.raiz { fill: #ffd27a; } .pg-n.raiz { fill: #a86b00; }
+.pg-b.abajo { fill: #8fd9ac; } .pg-n.abajo { fill: #1f9d57; }
+.pg-t { fill: #55524b; font: 600 6.5px system-ui, sans-serif; text-anchor: middle; pointer-events: none; }
+.pg-marco { fill: rgba(122, 162, 255, .35); stroke: #7aa2ff; stroke-width: 8; }

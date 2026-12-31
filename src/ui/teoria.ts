@@ -3,7 +3,7 @@
  * La teoría la calcula la librería Tonal (https://github.com/tonaljs/tonal, licencia MIT), incluida tal cual en vendor/tonal.min.js.
  * Aquí solo se dibuja. El sonido vive en ./piano; los nombres, grados y alturas en music/teoria. Nada de esto toca el servidor.
  */
-import { $, el, type Hijo, type Props } from '../core/dom.ts';
+import { $, el, sv, type Hijo, type Props } from '../core/dom.ts';
 import {
   alturas, armadura, CQ_C, CQ_MAYOR, CQ_MENOR, CQ_R, CQ_ROM, cqArmadura, cqPosicion, cqPunto, cqSector,
   grado, gradoBonito, romano, TONICAS
@@ -11,15 +11,9 @@ import {
 import type { EstadoTeoria, ParOpcion, TonalCampo, TonalLib } from '../types';
 import { cascada, guardarGrupos, vivirGrupos } from './movimiento.ts';
 import { cancionUltima } from './cancion.ts';
-import { cargarTonal, cargarTone, cortar, crearPiano, despertarTone, encolar, estadoPiano, frecuencia, instrumento, parar, tocarNotas, toneCargado } from './piano.ts';
+import { cargarTonal, cargarTone, cortar, crearPiano, despertarTone, encolar, estadoPiano, frecuencia, parar, tocarNotas, toneCargado } from './piano.ts';
+import { pianoGrande } from './piano-grande.ts';
 
-const SVG = 'http://www.w3.org/2000/svg';
-const sv = (tag: string, attrs: Record<string, string | number> = {}, ...hijos: Array<Node | string>): SVGElement => {
-  const n = document.createElementNS(SVG, tag);
-  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v));
-  n.append(...hijos);
-  return n;
-};
 
 /** Lo que cada pestaña entrega para dibujar. */
 interface Resultado {
@@ -47,7 +41,7 @@ const tonal = (): TonalLib => { if (!T) throw new Error('Tonal no está cargado'
 const tonicaMarcada = (): string => { const N = tonal().Note; return TONICAS.find(t => N.chroma(t) === N.chroma(est.tonica)) ?? est.tonica; };
 
 // --- teclado de 2 octavas: se marcan las notas (con su nombre bien escrito, F# o Gb) ---
-function teclado(notas: readonly string[], raiz: string, alTocar: (m: number, e: PointerEvent) => void = m => tocarTecla(m)): SVGElement {
+function teclado(notas: readonly string[], raiz: string): SVGElement {
   const N = tonal().Note;
   const W = 24, H = 104, NEG = 64, BW = 16;
   const por = new Map<number, string>();
@@ -80,62 +74,9 @@ function teclado(notas: readonly string[], raiz: string, alTocar: (m: number, e:
   svg.append(...etiquetas);
   svg.addEventListener('pointerdown', e => {
     const m = Number(e.target instanceof Element ? e.target.getAttribute('data-midi') : null);
-    if (m) { e.preventDefault(); alTocar(m, e); }
+    if (m) { e.preventDefault(); tocarTecla(m); }
   });
   return svg;
-}
-
-// --- piano grande: ocupa la pantalla y, con el móvil en vertical, se gira para usarlo en horizontal ---
-function pianoGrande(notas: readonly string[], raiz: string): void {
-  let oct = 0, pedal = false;
-  // La nota suena mientras el dedo siga puesto; con pedal sigue sonando al levantarlo, hasta soltar el pedal.
-  const dedos = new Map<number, { f: number; tecla: Element }>(), conPedal = new Set<number>();
-  const soltar = (f: number): void => { if (![...dedos.values()].some(d => d.f === f)) instrumento().triggerRelease(f); };
-  const svg = teclado(notas, raiz, (m, e) => {
-    if (!toneCargado()) { precargar(); return; }
-    const tecla = e.target as Element, f = frecuencia(m + oct * 12), dedo = { f, tecla };
-    dedos.set(e.pointerId, dedo); tecla.classList.add('pulsa');
-    void despertarTone().then(() => {
-      if (dedos.get(e.pointerId) !== dedo && !pedal) { instrumento().triggerAttack(f, undefined, 0.8); soltar(f); return; }   // toque muy corto
-      instrumento().triggerRelease(f); instrumento().triggerAttack(f, undefined, 0.8);
-      if (pedal) conPedal.add(f);
-    });
-  });
-  const levantar = (e: PointerEvent): void => {
-    const d = dedos.get(e.pointerId);
-    if (!d) return;
-    dedos.delete(e.pointerId);
-    if (![...dedos.values()].some(x => x.tecla === d.tecla)) d.tecla.classList.remove('pulsa');
-    if (pedal) conPedal.add(d.f); else soltar(d.f);
-  };
-  svg.addEventListener('pointerup', levantar);
-  svg.addEventListener('pointercancel', levantar);
-  svg.addEventListener('contextmenu', e => e.preventDefault());   // mantener pulsado no abre menús
-  const botonPedal = el('button', { type: 'button', 'aria-pressed': 'false', onclick: () => {
-    pedal = !pedal; botonPedal.setAttribute('aria-pressed', String(pedal)); botonPedal.textContent = pedal ? 'Pedal: sí' : 'Pedal: no';
-    if (!pedal) { conPedal.forEach(soltar); conPedal.clear(); }
-  } }, 'Pedal: no');
-  svg.setAttribute('preserveAspectRatio', 'none');
-  svg.setAttribute('viewBox', '0 0 240 104');   // 10 teclas blancas (Do a Mi): más anchas; el resto con − y +
-  // Brillo de las teclas: marfil que se sombrea abajo y negras con reflejo.
-  const degradado = (id: string, paradas: ReadonlyArray<readonly [number, string]>): SVGElement => {
-    const g = sv('linearGradient', { id, x1: 0, y1: 0, x2: 0, y2: 1 });
-    paradas.forEach(([o, c]) => g.append(sv('stop', { offset: o, 'stop-color': c })));
-    return g;
-  };
-  const defs = sv('defs', {});
-  defs.append(degradado('pg-blanca', [[0, '#d9d6cf'], [0.08, '#fdfcf9'], [0.93, '#f4f2ec'], [1, '#c9c5bb']]),
-    degradado('pg-negra', [[0, '#050506'], [0.85, '#24252a'], [0.93, '#55575f'], [1, '#111114']]));
-  svg.prepend(defs);
-  const nivel = el('span', {}, 'Octava 4');
-  const mover = (d: number): void => { oct = Math.max(-2, Math.min(2, oct + d)); nivel.textContent = 'Octava ' + (4 + oct); };
-  const capa: HTMLElement = el('div', { className: 'piano-grande' },
-    el('div', { className: 'pg-barra' },
-      el('button', { type: 'button', onclick: () => { cortar(); capa.remove(); } }, '✕ Cerrar'),
-      el('button', { type: 'button', 'aria-label': 'Bajar octava', onclick: () => mover(-1) }, '−'), nivel,
-      el('button', { type: 'button', 'aria-label': 'Subir octava', onclick: () => mover(1) }, '+'), botonPedal),
-    svg);
-  caja.append(capa);
 }
 
 // --- sonido de la pantalla ---
@@ -304,7 +245,7 @@ async function dibujar(): Promise<void> {
     const r = circulo();
     // Arriba (fijo): título, botones de sonido y teclado. Abajo: lo que eliges y los detalles.
     if (r.notas && r.titulo !== undefined && r.botones && r.raiz !== undefined) panel = el('div', { className: 'tpanel' },
-      el('div', { className: 'tfila' }, el('h2', {}, r.titulo), el('div', { className: 'tbot' }, ...r.botones, el('button', { type: 'button', 'aria-label': 'Parar', onclick: cortar }, '■'), el('button', { type: 'button', 'aria-label': 'Piano en pantalla completa', onclick: () => pianoGrande(r.notas ?? [], r.raiz ?? 'C') }, '⛶'))),
+      el('div', { className: 'tfila' }, el('h2', {}, r.titulo), el('div', { className: 'tbot' }, ...r.botones, el('button', { type: 'button', 'aria-label': 'Parar', onclick: cortar }, '■'), el('button', { type: 'button', 'aria-label': 'Piano en pantalla completa', onclick: () => pianoGrande({ marcadas: new Set((r.notas ?? []).map(n => tonal().Note.chroma(n)).filter((c): c is number => c !== undefined)), raiz: tonal().Note.chroma(r.raiz ?? 'C') }) }, '⛶'))),
       teclado(r.notas, r.raiz),
       el('p', { className: 'a estado-piano' }, estadoPiano()));
     const N = tonal().Note, nota0 = deCancion && N.chroma(deCancion.raiz) === N.chroma(est.tonica)
@@ -320,20 +261,12 @@ async function dibujar(): Promise<void> {
   }
   caja.replaceChildren(...[barra, panel, el('div', { className: 'ccuerpo' }, ...cuerpo)].filter((n): n is HTMLElement => n !== null));
   if (panel) panel.style.top = barra.offsetHeight + 'px';
-  // Al bajar por la lista se esconde el teclado (cuesta ~120 px fijos); al volver arriba reaparece. Dos umbrales para que no parpadee.
-  const ajustarPanel = (): void => {
-    const cu = caja.querySelector<HTMLElement>('.ccuerpo');
-    if (!panel || !cu) return;
-    if (cu.scrollTop > 80) panel.classList.add('compacto'); else if (cu.scrollTop < 12) panel.classList.remove('compacto');
-  };
   const otraPestana = tabDibujada !== est.tab;
   tabDibujada = est.tab;
   vivirGrupos(caja, tabDibujada);
   caja.scrollTop = y;
   const cu1 = caja.querySelector<HTMLElement>('.ccuerpo');
   if (cu1 && !otraPestana) cu1.scrollTop = yCuerpo;      // elegir tónica o modo no te devuelve arriba
-  cu1?.addEventListener('scroll', ajustarPanel, { passive: true });
-  ajustarPanel();
   if (otraPestana) cascada(cu1);
   if (idxFoco >= 0) enfocables()[idxFoco]?.focus({ preventScroll: true });   // el foco no se pierde al redibujar
 }

@@ -7,7 +7,7 @@ import { avisarCambio } from '../../core/almacenamiento.ts';
 import { REPERTORIO } from '../../data/repertorio.ts';
 
 const CLAVE = 'repertorio-canciones-v1';
-const MAX_CANCIONES = 1000, MAX_IMPORTAR = 300;
+const MAX_CANCIONES = 1000, MAX_IMPORTAR = MAX_CANCIONES;
 export const LIM = { titulo: 200, artista: 200, nota: 300, enlace: 300, partes: 30, nombre: 60, prog: 500, pista: 200, letra: 1500, letraCancion: 12_000 } as const;
 const TONO = /^[A-G][#b]?m?$/, ID = /^[A-Za-z0-9_-]{1,40}$/;
 export const BPM_MIN = 30, BPM_MAX = 300;
@@ -72,7 +72,9 @@ function persistir(): boolean {
   d.version = 2; d.actualizado = hoy();
   try { localStorage.setItem(CLAVE, JSON.stringify(d)); avisarCambio('canciones'); return true; } catch { return false; }
 }
-const publica = (c: Cancion): Omit<Cancion, 'borrada'> => { const { borrada: _borrada, ...resto } = c; return resto; };
+const publica = (c: Cancion): Omit<Cancion, 'borrada'> => { const { borrada: _borrada, purgada: _purgada, ...resto } = c; return resto; };
+/** Las vaciadas de la papelera quedan como marca (para que la sincronización no las reviva): no cuentan para el máximo. */
+const total = (d: Repertorio): number => d.canciones.filter(c => !c.purgada).length;
 export const publico = (): RepertorioPublico => {
   const d = actual();
   return { version: 2, nombre: d.nombre || '', intro: d.intro || '', actualizado: d.actualizado || '', canciones: d.canciones.filter(c => !c.borrada).map(publica) };
@@ -95,7 +97,7 @@ function ejecutar(b: AccionAlmacen): Salida {
       const id = idEntrada !== undefined ? idEntrada : nuevoId();
       if (!idValido(id)) return { error: 'Identificador inválido.' };
       const i = buscar(id), ahora = new Date().toISOString(), previa = d.canciones[i];
-      if (i < 0 && d.canciones.length >= MAX_CANCIONES) return { error: 'Se llegó al máximo de canciones.' };
+      if (i < 0 && total(d) >= MAX_CANCIONES) return { error: 'Se llegó al máximo de canciones.' };
       const g: Cancion = previa ? { ...previa, ...c, id, actualizada: ahora } : { id, ...c, creada: ahora, actualizada: ahora };
       if (c.bpm === undefined) delete g.bpm;   // al guardar, lo que falta se borra (si no, el valor anterior de `previa` se quedaría)
       if (c.compas === undefined) delete g.compas;
@@ -110,34 +112,42 @@ function ejecutar(b: AccionAlmacen): Salida {
     }
     case 'restaurar': {
       const i = buscar(b.id), c = d.canciones[i];
-      if (!c) return { error: 'No existe esa canción.' };
+      if (!c || c.purgada) return { error: 'No existe esa canción.' };
       const { borrada: _borrada, ...resto } = c;
       d.canciones[i] = { ...resto, actualizada: new Date().toISOString() };
       return { cancion: publica(d.canciones[i] as Cancion) };
     }
-    case 'papelera': return { canciones: d.canciones.filter(c => c.borrada).map(publica), solo: true };
+    case 'papelera': return { canciones: d.canciones.filter(c => c.borrada && !c.purgada).map(publica), solo: true };
     case 'vaciarPapelera': {
       if (b.confirmar !== 'VACIAR-PAPELERA') return { error: 'Falta la confirmación para vaciar la papelera.' };
-      const antes = d.canciones.length;
-      d.canciones = d.canciones.filter(c => !c.borrada);
-      return { quitadas: antes - d.canciones.length };
+      const ahora = new Date().toISOString();
+      let quitadas = 0;
+      d.canciones = d.canciones.map((c): Cancion => {
+        if (!c.borrada || c.purgada) return c;
+        quitadas++;
+        return { id: c.id, titulo: c.titulo, artista: c.artista, tono: c.tono, nota: '', enlace: '', letra: '', partes: [], creada: c.creada, actualizada: ahora, borrada: true, purgada: true };
+      });
+      return { quitadas };
     }
-    case 'ajustes': d.nombre = texto(b.nombre, 120); d.intro = texto(b.intro, 300); return {};
+    case 'ajustes': d.nombre = texto(b.nombre, 120); d.intro = texto(b.intro, 300); d.cabeceraT = new Date().toISOString(); return {};
     // Sincronización: gana la versión más reciente de cada canción (también si fue a la papelera). Nunca borra de verdad.
     case 'fusionar': {
       if (!Array.isArray(b.canciones)) return { error: 'Datos de sincronización inválidos.' };
       let nuevas = 0, actualizadas = 0, omitidas = 0;
-      for (const o of b.canciones.slice(0, MAX_CANCIONES)) {
+      for (const o of b.canciones.slice(0, MAX_CANCIONES * 2)) {
         const c = limpiarCancion(o), oid = campo(o, 'id');
         if (!idValido(oid) || !guardable(c)) { omitidas++; continue; }
         const act = campo(o, 'actualizada'), cre = campo(o, 'creada');
         const ts = marcaValida(act) ? act : '1970-01-01T00:00:00.000Z';
-        const nueva: Cancion = { id: oid, ...c, creada: marcaValida(cre) ? cre : ts, actualizada: ts, ...(campo(o, 'borrada') === true ? { borrada: true as const } : {}) };
+        const nueva: Cancion = { id: oid, ...c, creada: marcaValida(cre) ? cre : ts, actualizada: ts, ...(campo(o, 'borrada') === true ? { borrada: true as const } : {}), ...(campo(o, 'purgada') === true ? { purgada: true as const } : {}) };
         const i = buscar(oid), previa = d.canciones[i];
-        if (!previa) { if (d.canciones.length >= MAX_CANCIONES) { omitidas++; continue; } d.canciones.push(nueva); nuevas++; }
+        if (!previa) { if (!nueva.purgada && total(d) >= MAX_CANCIONES) { omitidas++; continue; } d.canciones.push(nueva); nuevas++; }
         else if (!marcaValida(previa.actualizada) || Date.parse(ts) > Date.parse(previa.actualizada)) { d.canciones[i] = { ...nueva, creada: previa.creada || nueva.creada }; actualizadas++; }
       }
-      cabecera(d, b);
+      // nombre e introducción: gana el cambio más reciente
+      if (marcaValida(b.cabeceraT) && (!d.cabeceraT || Date.parse(b.cabeceraT) > Date.parse(d.cabeceraT))) {
+        d.nombre = texto(b.nombre, 120); d.intro = texto(b.intro, 300); d.cabeceraT = b.cabeceraT;
+      } else if (!d.cabeceraT) cabecera(d, b);
       return { nuevas, actualizadas, omitidas };
     }
     case 'importar': {
@@ -154,10 +164,10 @@ function ejecutar(b: AccionAlmacen): Salida {
         const previa = d.canciones[i];
         if (previa) {
           if (contenido(previa) === JSON.stringify(c) && !previa.borrada) { iguales++; continue; }
-          const { borrada: _borrada, ...resto } = previa;
+          const { borrada: _borrada, purgada: _purgada, ...resto } = previa;
           d.canciones[i] = { ...resto, ...c, actualizada: ahora }; actualizadas++;
         } else {
-          if (d.canciones.length >= MAX_CANCIONES) return { error: 'Se llegó al máximo de canciones.' };
+          if (total(d) >= MAX_CANCIONES) return { error: 'Se llegó al máximo de canciones.' };
           const id = idValido(oid) ? oid : nuevoId();
           d.canciones.push({ id, ...c, creada: ahora, actualizada: ahora });
           porClave.set(claveDe(c), d.canciones.length - 1); nuevas++;

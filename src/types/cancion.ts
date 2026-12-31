@@ -29,6 +29,8 @@ export interface Cancion {
   actualizada?: FechaIso;
   /** Papelera: solo vaciarla quita canciones de verdad. */
   borrada?: true;
+  /** Vaciada de la papelera: solo queda la marca, para que la sincronización no la reviva. */
+  purgada?: true;
 }
 
 /** Lo que el usuario edita (sin id ni marcas de tiempo). */
@@ -36,6 +38,8 @@ export type CancionEditable = Omit<Cancion, 'id' | 'creada' | 'actualizada' | 'b
 
 export interface Repertorio {
   version: 2;
+  /** Cuándo se cambió por última vez el nombre o la introducción. */
+  cabeceraT?: string;
   nombre: string;
   intro: string;
   actualizado?: string;
@@ -66,7 +70,7 @@ export type AccionAlmacen =
   | { accion: 'papelera' }
   | { accion: 'vaciarPapelera'; confirmar: string; simular?: boolean }
   | { accion: 'ajustes'; nombre: string; intro: string; simular?: boolean }
-  | { accion: 'fusionar'; canciones: unknown[]; nombre?: string; intro?: string; simular?: boolean }
+  | { accion: 'fusionar'; canciones: unknown[]; nombre?: string; intro?: string; cabeceraT?: string; simular?: boolean }
   | { accion: 'importar'; canciones: unknown[]; nombre?: string; intro?: string; simular?: boolean };
 
 export type ResultadoAlmacen =

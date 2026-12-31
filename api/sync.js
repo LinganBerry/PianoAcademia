@@ -9,6 +9,8 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 
 const CLAVE_REDIS = 'pianoacademia:estado', REV = 'pianoacademia:rev', EPOCA = 'pianoacademia:epoca', SESION = 'pianoacademia:sesion:', INTENTOS = 'pianoacademia:intentos:';
 const MAX_BYTES = 900 * 1024, DIAS = 30, VIDA = DIAS * 86400, MAX_INTENTOS = 5, ESPERA = 600, MIN_CLAVE = 10;
+// Comparar la versión y guardar en UN paso: dos dispositivos a la vez no se pisan.
+const GUARDAR = "local r = redis.call('GET', KEYS[2]) if r and r ~= ARGV[1] then return 0 end redis.call('MSET', KEYS[1], ARGV[2], KEYS[2], ARGV[3]) return 1";
 const sha = s => createHash('sha256').update(String(s));
 const hash = s => sha(s).digest();
 
@@ -65,7 +67,8 @@ export default async function handler(req, res) {
       if (actual.rev !== cuerpo.rev) return res.status(409).json(actual);
       const nuevo = JSON.stringify({ rev: actual.rev + 1, estado: cuerpo.estado });
       if (Buffer.byteLength(nuevo) > MAX_BYTES) return res.status(413).json({ error: 'Hay demasiados datos para sincronizar.' });
-      await redis('MSET', CLAVE_REDIS, nuevo, REV, String(actual.rev + 1));
+      const ok = await redis('EVAL', GUARDAR, 2, CLAVE_REDIS, REV, String(actual.rev), nuevo, String(actual.rev + 1));
+      if (!ok) return res.status(409).json(await leer());
       return res.status(200).json({ rev: actual.rev + 1 });
     }
     if (req.method === 'POST') {

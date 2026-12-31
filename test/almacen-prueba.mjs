@@ -70,7 +70,7 @@ test('importar: simular no escribe; importar suma y actualiza, nunca quita', () 
 });
 
 test('lo guardado sobrevive a recargar (localStorage) y acciones raras se rechazan', () => {
-  assert.ok(JSON.parse(memoria.get('repertorio-canciones-v1')).canciones.length === A.publico().canciones.length);
+  assert.ok(JSON.parse(memoria.get('repertorio-canciones-v1')).canciones.filter(c => !c.borrada).length === A.publico().canciones.length);
   assert.equal(A.aplicar({ accion: 'borrarTodo' }).ok, false);
   assert.equal(A.aplicar({ accion: 'toString' }).ok, false);
 });

@@ -24,3 +24,11 @@ export function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Props<K
   n.append(...hijos.flat().filter((h): h is Node | string | number => h != null && h !== false).map(h => (typeof h === 'number' ? String(h) : h)));
   return n;
 }
+
+/** Igual que `el`, pero para SVG. */
+export const sv = (tag: string, attrs: Record<string, string | number> = {}, ...hijos: Array<Node | string>): SVGElement => {
+  const n = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v));
+  n.append(...hijos);
+  return n;
+};
