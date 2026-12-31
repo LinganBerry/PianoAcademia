@@ -7,8 +7,8 @@ const BEMO = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'] a
 const MAYOR = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'] as const;
 const MENOR = ['Cm', 'C#m', 'Dm', 'Ebm', 'Em', 'Fm', 'F#m', 'Gm', 'G#m', 'Am', 'Bbm', 'Bm'] as const;
 const CON_BEMOLES: ReadonlySet<string> = new Set(['F', 'Bb', 'Eb', 'Ab', 'Db', 'Gb', 'Dm', 'Gm', 'Cm', 'Fm', 'Bbm', 'Ebm']);
-const ACORDE = /^([A-G])([#b\u266F\u266D]?)([^/]*)(?:\/([A-G])([#b\u266F\u266D]?))?$/;
-const CALIDAD = /^(?:m|min|maj|M|dim|aug|sus|add|\d|[+\u00B0\u00F8\u0394\-()#b\u266F\u266D,])*$/;
+const ACORDE = /^([A-G])([#b\u266F\u266D]?)((?:[^/]|\/(?=\d))*)(?:\/([A-G])([#b\u266F\u266D]?))?$/;
+const CALIDAD = /^(?:m|min|maj|Maj|M|alt|o|dim|aug|sus|add|\d|\/(?=\d)|[+\u00B0\u00F8\u0394\-()#b\u266F\u266D,])*$/;
 const TONO = /^([A-G])([#b]?)(m?)$/;
 
 const cambio = (a: string | undefined): number => (a === '#' || a === '\u266F' ? 1 : a ? -1 : 0);

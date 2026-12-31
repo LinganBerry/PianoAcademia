@@ -83,16 +83,24 @@ export function resumenDeTotales(t: TotalesTimer, hoy: Fecha = fecha()): Resumen
 // --- con almacenamiento ---
 export const estado = (): EstadoTimer => limpiar(leer<unknown>(CLAVE, null));
 
-/** Si ya se leyeron los totales de TimerPiano se usan esos; si no, lo que llegó por enlace en este aparato. */
+/** Sesiones de este aparato más los totales antiguos de TimerPiano (igual que la pantalla del Timer). */
+function todosLosDias(t: TotalesTimer | null): HistorialDias {
+  const dias = porDias(estado());
+  for (const [f, d] of Object.entries(t?.dias ?? {})) acumular(dias[f as Fecha] ?? (dias[f as Fecha] = vacio()), d);
+  return dias;
+}
+/** Todos los días con al menos un segundo en el Timer (para la racha de Practicar). */
+export const diasPracticados = (): Fecha[] => Object.entries(todosLosDias(limpiarTotales(leer<unknown>(CLAVE_T, null)))).filter(([, d]) => suma(d) > 0).map(([f]) => f as Fecha);
+
 export function resumenActual(hoy: Fecha = fecha()): ResumenActual {
   const t = limpiarTotales(leer<unknown>(CLAVE_T, null));
-  return t ? { ...resumenDeTotales(t, hoy), sincronizado: true } : { ...resumen(estado(), hoy), sincronizado: false };
+  return { ...resumirDias(todosLosDias(t), hoy), registros: (t?.sesiones ?? 0) + estado().ses.length, sincronizado: !!t };
 }
 
 /** Segundos practicados cada uno de los últimos 7 días (hoy incluido). */
 export function diasSemanaActual(hoy: Fecha = fecha()): Record<Fecha, number> {
   const t = limpiarTotales(leer<unknown>(CLAVE_T, null));
-  const dias = t ? t.dias : porDias(estado());
+  const dias = todosLosDias(t);
   const out: Record<Fecha, number> = {};
   for (let f = sumarDias(hoy, -6); f <= hoy; f = sumarDias(f, 1)) out[f] = suma(dias[f]);
   return out;

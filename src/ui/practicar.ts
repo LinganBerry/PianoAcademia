@@ -5,10 +5,10 @@
  * Digitación, Progresiones, Rearmonizar y el Metrónomo son pantallas aparte que se enchufan en `ganchos`.
  */
 import { $, el, requerir, type Hijo } from '../core/dom.ts';
-import { copiaProgreso, diasContados, guardar, idNuevo, leer, leerCopiaProgreso, restaurarProgreso } from '../core/almacenamiento.ts';
+import { avisarCambio, copiaProgreso, diasContados, guardar, idNuevo, leer, leerCopiaProgreso, restaurarProgreso, dominioDe } from '../core/almacenamiento.ts';
 import * as N from '../music/notacion.ts';
 import { calcular, pendientes } from '../music/repaso.ts';
-import { diasSemanaActual, minutos, resumenActual } from '../state/timer/registro.ts';
+import { diasPracticados, diasSemanaActual, minutos, resumenActual } from '../state/timer/registro.ts';
 import type {
   Calidad, DatosHoy, DatosPractica, Estadisticas, Fecha, Letra, ModuloDigitacion, ModuloPantalla, ModuloProgresiones, PantallaPractica,
   Pregunta, PreferenciasPractica, RegistroTono, Respuesta, RespuestaDada, SesionPractica, TemaId
@@ -211,7 +211,7 @@ function barrasSemana(semana: ReturnType<typeof N.resumenSemana>): HTMLElement {
 // Respuestas de Reconocer acordes, Progresiones y Escalas (conteo por día, aparte de las sesiones de leer notas).
 const diasHechos = (): Record<Fecha, number> => diasContados();
 const diasTimer = (): Record<Fecha, number> => { try { return diasSemanaActual(); } catch { return {}; } };   // últimos 7 días
-const rachaTotal = (lista: readonly SesionPractica[]): number => N.racha([...lista, ...Object.keys(diasHechos()).map(f => ({ f })), ...Object.entries(diasTimer()).filter(([, s]) => s > 0).map(([f]) => ({ f }))], hoy());
+const rachaTotal = (lista: readonly SesionPractica[]): number => N.racha([...lista, ...Object.keys(diasHechos()).map(f => ({ f })), ...diasPracticados().map(f => ({ f }))], hoy());
 // Puntos de los últimos 7 días: relleno si ese día se practicó algo (notas, acordes/progresiones/escalas o el temporizador).
 function puntosSemana(lista: readonly SesionPractica[]): HTMLElement {
   const porDia: Record<string, number> = {}; for (const s of lista) porDia[s.f] = (porDia[s.f] ?? 0) + s.n;
@@ -238,6 +238,7 @@ async function importarProgreso(archivo: File): Promise<void> {
     else {
       const res = restaurarProgreso(r.datos);
       leerDatos();
+      for (const d of new Set(res.puso.map(dominioDe))) avisarCambio(d);   // lo importado también se sincroniza
       avisoCopia = res.puso.length ? `Importado: ${res.sesionesNuevas} sesiones nuevas y ${res.puso.length} conjuntos de datos actualizados.` : 'No había nada nuevo que sumar: ya lo tenías todo.';
     }
   } catch { avisoCopia = 'No se pudo leer ese archivo.'; }
