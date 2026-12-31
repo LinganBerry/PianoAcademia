@@ -137,7 +137,7 @@ export function iniciarLista(): void {
   document.querySelector('.marca')?.addEventListener('click', () => {
     const t = Date.now();
     toques = toques.filter(x => t - x < 3000).concat(t);
-    if (!modoEditor && DUENO && toques.length >= 5) location.search = '?editar';
+    if (!modoEditor && esDueno() && toques.length >= 5) location.search = '?editar';
   });
   requerir<HTMLInputElement>('q').addEventListener('input', e => { vista.q = (e.target as HTMLInputElement).value; renderLista(); });
   document.addEventListener('keydown', atajos);

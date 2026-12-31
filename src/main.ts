@@ -1,3 +1,4 @@
+import { prepararPiano } from './ui/piano.ts';
 import { activarFilasLaterales } from './ui/lateral.ts';
 import { activarSensacion } from './ui/sensacion.ts';
 import { activarVibracionClic, pedirPersistenciaSiInstalada, pintarFranja, registrarServiceWorker } from './ui/arranque.ts';
@@ -43,3 +44,5 @@ iniciarPracticar();
 restaurarRuta();
 registrarServiceWorker();
 pedirPersistenciaSiInstalada();
+
+prepararPiano();

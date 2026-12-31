@@ -174,3 +174,13 @@ test('red lenta: lo que sigue en camino se guarda al llegar, para la próxima ve
   const luego = await (await e.pedir(pedido('/vendor/Tone.js'))).resp;
   assert.equal(await luego.text(), 'nuevo');
 });
+
+test('el piano guardado sobrevive a una versión nueva', async () => {
+  const s = await readFile(new URL('../public/sw.js', import.meta.url), 'utf8');
+  const oyentes = {}, todo = new Map([['acordes-vieja', new Map([['http://prueba.local/vendor/piano/C4.mp3', 'audio'], ['http://prueba.local/', 'pagina']])]]);
+  const abrir = async n => { if (!todo.has(n)) todo.set(n, new Map()); const m = todo.get(n); return { keys: async () => [...m.keys()].map(url => ({ url })), match: async r => m.get(r.url), put: async (r, v) => { m.set(r.url, v); } }; };
+  vm.runInNewContext(s, { URL, location: new URL(ORIGEN), caches: { open: abrir, keys: async () => [...todo.keys()], delete: async n => todo.delete(n) }, self: { addEventListener: (k, f) => { oyentes[k] = f; }, clients: { claim: async () => {} } } });
+  let fin; oyentes.activate({ waitUntil: p => { fin = p; } }); await fin;
+  assert.ok(!todo.has('acordes-vieja'));
+  assert.deepEqual([...todo.get('sonido-v1').keys()], ['http://prueba.local/vendor/piano/C4.mp3']);
+});

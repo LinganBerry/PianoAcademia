@@ -60,7 +60,7 @@ const avisar = (): void => document.querySelectorAll('.estado-piano').forEach(n 
 export function crearPiano(): void {
   const Tone = ventana().Tone;
   if (piano || !Tone) return;
-  const p = new Tone.Sampler({ urls: PIANO, baseUrl: '/vendor/piano/', release: 1, onload: () => { pianoListo = true; avisar(); }, onerror: () => { pianoFallo = true; avisar(); } });
+  const p = new Tone.Sampler({ urls: PIANO, baseUrl: '/vendor/piano/', release: 0.5, onload: () => { pianoListo = true; avisar(); }, onerror: () => { pianoFallo = true; avisar(); } });
   piano = p;
   p.volume.value = VOLUMEN_PIANO;
   conectarSala(p);
@@ -68,7 +68,7 @@ export function crearPiano(): void {
 /** Un poco de sala para que no suene seco; si falla, el piano suena directo. */
 function conectarSala(p: ToneInstrumento): void {
   const Tone = ventana().Tone; if (!Tone) return;
-  try { const s = new Tone.Reverb({ decay: 2.2, wet: 0.18 }); s.toDestination(); sala = s; p.connect(s); } catch { sala = null; p.toDestination(); }
+  try { const s = new Tone.Reverb({ decay: 1.6, wet: 0.15 }); s.toDestination(); sala = s; p.connect(s); } catch { sala = null; p.toDestination(); }
 }
 export function instrumento(): ToneInstrumento {
   ultimoSonido = Date.now(); sonidos++;
@@ -141,6 +141,12 @@ export async function despertarTone(): Promise<void> {
 }
 /** Archivos que hacen falta para tocar sin internet (los usará "Preparar sin internet"): así la lista no se copia a mano. */
 export const archivosAudio = (): string[] => ['/vendor/Tone.js', '/vendor/tonal.min.js', ...Object.values(PIANO).map(f => '/vendor/piano/' + f)];
+
+/** Deja el piano real cargado al abrir la app, sin esperar a entrar a Teoría. Con «ahorro de datos» activado no se adelanta nada. */
+export function prepararPiano(): void {
+  if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return;
+  setTimeout(() => { void cargarTone().then(crearPiano).catch(() => { /* se reintentará al usarlo */ }); }, 1500);
+}
 
 /** Piano compartido con Practicar (oído). Rechaza si no hay sonido. */
 export async function tocarPasos(pasos: readonly PasoAudio[]): Promise<void> {

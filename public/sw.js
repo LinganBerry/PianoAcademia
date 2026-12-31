@@ -8,6 +8,9 @@
 const CACHE = 'acordes-dev';
 // Tonal (chico) va en el paquete; Tone.js y las muestras del piano NO se precargan: se guardan la primera vez que abres Teoría (con internet).
 const BASE = ['/', '/index.html', '/manifest.webmanifest', '/icono.svg', '/icono-180.png', '/icono-192.png', '/vendor/tonal.min.js'];   // respaldo para desarrollo
+// Las muestras del piano van en su propia copia, que NO se borra al publicar una versión nueva. Si cambias las muestras, sube el número.
+const AUDIO = 'sonido-v1';
+const esSonido = ruta => ruta.startsWith('/vendor/piano/');
 const ESPERA_MS = 4000;          // si la red tarda más, se muestra la copia guardada
 const ESPERA_FRESCA_MS = 12000;  // archivos de una página que ya salió de la red: se espera más para no mezclar versiones
 const PAQUETE = [...BASE];
@@ -64,7 +67,15 @@ self.addEventListener('install', e => {
 
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
-    for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);   // borra también las copias de versiones anteriores
+    const audio = await caches.open(AUDIO);
+    for (const k of await caches.keys()) {
+      if (k === CACHE || k === AUDIO) continue;
+      try {   // lo que una versión anterior ya había bajado del piano se conserva
+        const vieja = await caches.open(k);
+        for (const req of await vieja.keys()) if (esSonido(new URL(req.url).pathname)) await audio.put(req, await vieja.match(req));
+      } catch (err) { /* si no se puede copiar, se bajará otra vez */ }
+      await caches.delete(k);
+    }   // borra también las copias de versiones anteriores
     await self.clients.claim();
   })());
 });
@@ -90,11 +101,19 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET' || !guardable(url) || url.pathname.startsWith('/api/')) return;   // la sincronización siempre va a la red
   const nav = req.mode === 'navigate';
   const delPaquete = nav || EN_PAQUETE.has(url.pathname);   // la página y sus archivos: solo se guardan como paquete
+  if (esSonido(url.pathname)) {   // no cambian: primero lo guardado; se bajan una sola vez
+    e.respondWith((async () => {
+      const c = await caches.open(AUDIO), g = await c.match(req);
+      if (g) return g;
+      const r = await fetch(req);
+      if (r.status === 200) c.put(req, r.clone()).catch(() => {});
+      return r;
+    })());
+    return;
+  }
   e.respondWith((async () => {
     const c = await caches.open(CACHE);
     const copia = () => c.match(nav ? '/' : req, { ignoreSearch: nav });
-    // Las muestras del piano no cambian: primero lo guardado (la 1ª vez se bajan y quedan para el modo offline).
-    if (url.pathname.startsWith('/vendor/piano/')) { const g = await copia(); if (g) return g; }
     const fuente = !nav && delPaquete ? fuentes.get(e.clientId) : undefined;
     // Una página que salió de la copia guardada sigue con la copia: no se le mezclan archivos más nuevos.
     if (fuente === 'copia') { const g = await copia(); if (g) return marcada(g); }
