@@ -4,6 +4,7 @@ import { cargarTone, cortar, crearPiano, despertarTone, frecuencia, instrumento,
 
 const W = 24, H = 104, NEG = 64, BW = 15, MIN = 21, MAX = 108, BLANCAS = 52;   // La0 a Do8
 const NOMBRES = ['Do', 'Do♯', 'Re', 'Re♯', 'Mi', 'Fa', 'Fa♯', 'Sol', 'Sol♯', 'La', 'La♯', 'Si'];
+const PEDAL_MS = 4000;   // con pedal, cada nota se apaga sola pasado este rato (si no, se siente eterna)
 const esNegra = (m: number): boolean => [1, 3, 6, 8, 10].includes(m % 12);
 
 interface Opciones { marcadas: ReadonlySet<number>; raiz: number | undefined }
@@ -25,7 +26,9 @@ export function pianoGrande({ marcadas, raiz }: Opciones): void {
   const vertical = matchMedia('(orientation: portrait)');   // en vertical el piano se gira 90°: el eje de las teclas es el Y de la pantalla
   let visibles = 12, desde = 23, pedal = false, nombres = true, marcas = false;   // `desde`: primera tecla blanca visible (23 = Do4)
   const dedos = new Map<number, number | null>();   // dedo -> nota bajo él
-  const sonando = new Set<number>();
+  const sonando = new Set<number>(), colas = new Map<number, number>();   // notas que el pedal está sosteniendo
+  const olvidar = (m: number): void => { clearTimeout(colas.get(m)); colas.delete(m); };
+  const soltar = (m: number): void => { olvidar(m); if (!conDedo(m) && sonando.delete(m)) instrumento().triggerRelease(frecuencia(m)); };
 
   const svg = sv('svg', { class: 'pgt', preserveAspectRatio: 'none', role: 'img', 'aria-label': 'Piano de 88 teclas' });
   const mapa = sv('svg', { class: 'pg-mapa', viewBox: `0 0 ${BLANCAS * W} ${H}`, preserveAspectRatio: 'none', role: 'slider', tabindex: 0, 'aria-label': 'Deslizar el teclado' });
@@ -47,10 +50,13 @@ export function pianoGrande({ marcadas, raiz }: Opciones): void {
   const conDedo = (m: number): boolean => [...dedos.values()].includes(m);
   const apagar = (m: number): void => {
     if (!conDedo(m)) tecla(m)?.classList.remove('abajo');
-    if (!pedal && !conDedo(m) && sonando.delete(m)) instrumento().triggerRelease(frecuencia(m));
+    if (conDedo(m) || !sonando.has(m)) return;
+    if (!pedal) soltar(m);
+    else { olvidar(m); colas.set(m, window.setTimeout(() => soltar(m), PEDAL_MS)); }
   };
   const encender = (m: number): void => {
     tecla(m)?.classList.add('abajo');
+    olvidar(m);
     void despertarTone().then(() => {
       if (!capa.isConnected) return;
       const f = frecuencia(m);
@@ -102,7 +108,7 @@ export function pianoGrande({ marcadas, raiz }: Opciones): void {
     return b;
   };
   const zoom = (d: number): void => { const centro = desde + visibles / 2; visibles = Math.max(8, Math.min(29, visibles + d)); desde = Math.round(centro - visibles / 2); pintarVista(); };
-  const cerrar = (): void => { capa.remove(); sonando.clear(); dedos.clear(); cortar(); removeEventListener('popstate', cerrar); };
+  const cerrar = (): void => { capa.remove(); colas.forEach(t => clearTimeout(t)); colas.clear(); sonando.clear(); dedos.clear(); cortar(); removeEventListener('popstate', cerrar); };
 
   const capa: HTMLElement = el('div', { className: 'piano-grande' },
     el('div', { className: 'pg-barra' },
@@ -111,7 +117,7 @@ export function pianoGrande({ marcadas, raiz }: Opciones): void {
       boton('›', 'Octava siguiente', () => { desde = Math.round(desde) + 7; pintarVista(); }),
       boton('−', 'Más teclas a la vista', () => zoom(3)),
       boton('+', 'Teclas más grandes', () => zoom(-3)),
-      interruptor('Pedal', false, v => { pedal = v; if (!v) [...sonando].forEach(apagar); }),
+      interruptor('Pedal', false, v => { pedal = v; if (!v) [...sonando].forEach(soltar); }),
       interruptor('Nombres', true, v => { nombres = v; dibujar(); }),
       interruptor('Escala', false, v => { marcas = v; dibujar(); })),
     mapa, svg);
