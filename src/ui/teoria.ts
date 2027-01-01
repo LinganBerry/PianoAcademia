@@ -3,13 +3,13 @@
  * La teoría la calcula la librería Tonal (https://github.com/tonaljs/tonal, licencia MIT), incluida tal cual en vendor/tonal.min.js.
  * Aquí solo se dibuja. El sonido vive en ./piano; los nombres, grados y alturas en music/teoria. Nada de esto toca el servidor.
  */
-import { $, el, sv, type Hijo, type Props } from '../core/dom.ts';
+import { $, el, sv, type Hijo } from '../core/dom.ts';
 import {
   alturas, armadura, CQ_C, CQ_MAYOR, CQ_MENOR, CQ_R, CQ_ROM, cqArmadura, cqPosicion, cqPunto, cqSector,
-  grado, gradoBonito, romano, TONICAS
+  grado, gradoBonito, romano
 } from '../music/teoria.ts';
 import type { EstadoTeoria, ParOpcion, TonalCampo, TonalLib } from '../types';
-import { cascada, guardarGrupos, vivirGrupos } from './movimiento.ts';
+import { cascada } from './movimiento.ts';
 import { cancionUltima } from './cancion.ts';
 import { cargarTonal, cargarTone, cortar, crearPiano, despertarTone, encolar, estadoPiano, frecuencia, parar, tocarNotas, toneCargado } from './piano.ts';
 import { pianoGrande } from './piano-grande.ts';
@@ -26,7 +26,7 @@ interface Resultado {
 }
 
 let elegido = '';   // acorde de la tonalidad que se tocó
-const est: EstadoTeoria = { tab: 'escalas', tonica: 'C', modo: 'ionian', otra: '', tipo: 'maj7', cual: 'mayor' };
+const est: EstadoTeoria = { tonica: 'C', cual: 'mayor' };
 let T: TonalLib | null = null;
 let caja: HTMLElement;
 let origenFoco: HTMLElement | null = null;
@@ -34,12 +34,9 @@ let cqMasAbierto = false;
 let gen = 0;
 let aplicadaId = '';                                         // última canción cuyo tono ya se aplicó (no se pisa lo que elijas después)
 let deCancion: { titulo: string; tono: string; raiz: string } | null = null;
-let tabDibujada = '';   // pestaña que está en pantalla ahora (para animar solo dentro de la misma)
+let dibujada = false;   // la entrada en cascada sale solo la primera vez
 
 const tonal = (): TonalLib => { if (!T) throw new Error('Tonal no está cargado'); return T; };
-// Botón de la tónica elegida: si viene de otro lado con otro nombre (G# del círculo), se marca la del mismo tono.
-const tonicaMarcada = (): string => { const N = tonal().Note; return TONICAS.find(t => N.chroma(t) === N.chroma(est.tonica)) ?? est.tonica; };
-
 // --- teclado de 2 octavas: se marcan las notas (con su nombre bien escrito, F# o Gb) ---
 function teclado(notas: readonly string[], raiz: string): SVGElement {
   const N = tonal().Note;
@@ -128,11 +125,6 @@ const sonar = (etiqueta: string, midis: number[], junto: boolean): HTMLButtonEle
 const alt = (notas: readonly string[], cerrar: boolean): number[] => alturas(tonal().Note, notas, cerrar);
 
 // --- piezas de interfaz ---
-function grupo(opciones: readonly ParOpcion[], activo: string, alElegir: (v: string) => void, etiqueta?: string, clase = ''): HTMLDivElement {
-  const p: Props<'div'> = { className: clase ? 'tg ' + clase : 'tg' };
-  if (etiqueta) { p.rol = 'group'; p['aria-label'] = etiqueta; }
-  return el('div', p, ...opciones.map(([v, texto]) => el('button', { type: 'button', 'aria-pressed': String(v === activo), onclick: () => alElegir(v) }, texto)));
-}
 const fichas = (notas: readonly string[], grados: readonly string[]): HTMLDivElement =>
   el('div', { className: 'chips' }, ...notas.map((n, i) => el('span', { className: 'chip' }, el('b', {}, n), el('i', { className: 'rom' }, grados[i]))));
 const nota = (txt: string): HTMLParagraphElement => el('p', { className: 'a' }, txt);
@@ -148,18 +140,12 @@ function inversiones(sim: string, notas: readonly string[], grados: readonly str
   })));
 }
 
-// --- Tonalidades: armadura, relativos, acordes del campo armónico y sus funciones ---
+// --- La tonalidad elegida: armadura, relativos, acordes del campo armónico y sus funciones ---
 function tonalidades(): Resultado {
   const { Key, Chord, Note } = tonal(), menor = est.cual === 'menor';
-  const controles: Node[] = [
-    el('p', { className: 'a' }, 'Tónica'),
-    grupo(TONICAS.map((t): ParOpcion => [t, t]), tonicaMarcada(), v => { est.tonica = v; void dibujar(); }),
-    el('p', { className: 'a' }, 'Tonalidad'),
-    grupo([['mayor', 'Mayor'], ['menor', 'Menor']], est.cual, v => { est.cual = v === 'menor' ? 'menor' : 'mayor'; void dibujar(); })
-  ];
   const km = menor ? Key.minorKey(est.tonica) : null, kM = menor ? null : Key.majorKey(est.tonica);
   const c: TonalCampo | undefined = km ? km.natural : kM ?? undefined;
-  if (!c || !c.scale || !c.scale.length) return { controles, detalles: [el('p', { className: 'vacio' }, 'No se pudo calcular esa tonalidad.')] };
+  if (!c || !c.scale || !c.scale.length) return { controles: [], detalles: [el('p', { className: 'vacio' }, 'No se pudo calcular esa tonalidad.')] };
   const relativa = km ? km.relativeMajor : (kM?.minorRelative ?? '');
   const relativaTxt = menor ? relativa + ' mayor' : relativa + 'm';
   const alteraciones = km ? Key.majorKey(relativa).alteration : (kM?.alteration ?? 0);
@@ -185,7 +171,7 @@ function tonalidades(): Resultado {
   const [t0 = '', t3 = '', t4 = ''] = [tri[0], tri[3], tri[4]];
   const cad = menor ? [t0, t3, dom, t0] : [t0, t3, t4, t0];
   const botones = [sonar('▶ Escala', alt(c.scale, true), false), sonarAcordes(menor ? '▶ i–iv–V–i' : '▶ I–IV–V–I', cad.map(acorde))];
-  return { titulo: est.tonica + ' ' + est.cual, notas: c.scale, raiz: c.scale[0] ?? est.tonica, botones, controles, detalles };
+  return { titulo: est.tonica + ' ' + est.cual, notas: c.scale, raiz: c.scale[0] ?? est.tonica, botones, controles: [], detalles };
 }
 
 // --- Círculo de quintas: toca una tonalidad y ves su armadura, sus 6 acordes (con número romano) y todo lo de la tonalidad ---
@@ -223,7 +209,7 @@ function circuloSvg(pos: number, menor: boolean): SVGElement {
 }
 function circulo(): Resultado {
   const menor = est.cual === 'menor', pos = cqPosicion(tonal().Note.chroma(est.tonica) ?? 0, menor);
-  const t = tonalidades();   // mismos datos que la pestaña Tonalidades: armadura, relativa, acordes, dominantes y sonido
+  const t = tonalidades();   // armadura, relativa, acordes, dominantes y sonido
   t.controles = [circuloSvg(pos, menor), el('p', { className: 'a cq-leyenda' }, 'Toca una tonalidad · se iluminan sus 6 acordes')];
   return t;
 }
@@ -232,7 +218,6 @@ function circulo(): Resultado {
 async function dibujar(): Promise<void> {
   cortar();
   const mi = ++gen, cu0 = caja.querySelector<HTMLElement>('.ccuerpo'), y = caja.scrollTop, yCuerpo = cu0 ? cu0.scrollTop : 0;   // el que se desliza es .ccuerpo
-  guardarGrupos(caja, tabDibujada);
   const enfocables = (): HTMLElement[] => [...caja.querySelectorAll<HTMLElement>('button, select, a, [tabindex="0"]')];
   const idxFoco = document.activeElement instanceof HTMLSelectElement ? -1 : enfocables().indexOf(document.activeElement as HTMLElement);   // en un <select> no se devuelve el foco: en el iPhone volvería a abrir la lista
   const barra = el('div', { className: 'cbarra' },
@@ -261,13 +246,12 @@ async function dibujar(): Promise<void> {
   }
   caja.replaceChildren(...[barra, panel, el('div', { className: 'ccuerpo' }, ...cuerpo)].filter((n): n is HTMLElement => n !== null));
   if (panel) panel.style.top = barra.offsetHeight + 'px';
-  const otraPestana = tabDibujada !== est.tab;
-  tabDibujada = est.tab;
-  vivirGrupos(caja, tabDibujada);
+  const primera = !dibujada;
+  dibujada = true;
   caja.scrollTop = y;
   const cu1 = caja.querySelector<HTMLElement>('.ccuerpo');
-  if (cu1 && !otraPestana) cu1.scrollTop = yCuerpo;      // elegir tónica o modo no te devuelve arriba
-  if (otraPestana) cascada(cu1);
+  if (cu1 && !primera) cu1.scrollTop = yCuerpo;      // elegir tónica o modo no te devuelve arriba
+  if (primera) cascada(cu1);
   if (idxFoco >= 0) enfocables()[idxFoco]?.focus({ preventScroll: true });   // el foco no se pierde al redibujar
 }
 
@@ -277,8 +261,7 @@ function tonoDeCancion(): void {
   if (!u || !m || !u.id || u.id === aplicadaId) return;
   aplicadaId = u.id;
   const raiz = m[1] ?? 'C', menor = m[2] === 'm';
-  est.tonica = raiz; est.cual = menor ? 'menor' : 'mayor'; est.tipo = menor ? 'm' : '';
-  est.modo = menor ? 'aeolian' : 'ionian'; est.otra = '';
+  est.tonica = raiz; est.cual = menor ? 'menor' : 'mayor';
   deCancion = { titulo: u.titulo, tono: u.tono, raiz };
 }
 

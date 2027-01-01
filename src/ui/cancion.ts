@@ -49,7 +49,12 @@ export function registrarOrdenPorDefecto(f: () => CancionPublica[]): void { orde
 /** La lista cambió: si la canción abierta sigue existiendo, se muestra su versión nueva. */
 export function fijarCanciones(lista: readonly CancionPublica[]): void {
   canciones = lista;
-  if (actual) { const id = actual.id, nueva = lista.find(c => c.id && c.id === id); if (nueva) actual = ultima = nueva; }
+  if (!actual) return;
+  // También el orden de Anterior/Siguiente y el «Volver a…»: si guardaran los objetos viejos, se perdería tu sitio.
+  const nueva = (v: CancionPublica): CancionPublica => lista.find(c => c.id && c.id === v.id) ?? v;
+  const antes = actual;
+  actual = ultima = nueva(actual); orden = orden.map(nueva); desde = desde.map(nueva);
+  if (transpDe === antes) transpDe = actual;   // sigue siendo la misma canción: no vuelve al tono original
 }
 
 // Pantalla encendida mientras la canción está abierta (si el navegador lo permite).

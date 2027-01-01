@@ -784,17 +784,11 @@ details.rel[open] { padding-bottom: .6rem; }
 #practica .pr-fila-txt .a { display: block; margin: 0; overflow: hidden; font-size: .82rem; text-overflow: ellipsis; white-space: nowrap; }
 #practica .pr-ir { flex: none; width: 44px; height: 44px; min-height: 0; padding: 0; border-radius: 50%; font-size: 1.5rem; line-height: 1; background: var(--fila2); color: var(--ink); box-shadow: none; }
 
-#teoria .tg { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
-#teoria .tg::-webkit-scrollbar { display: none; }
-#teoria .tg button { flex: none; }
 #teoria .parte h3 { margin: .7rem 0 .35rem; }
 #teoria .parte h3:first-child { margin-top: .1rem; }
 #practica .pr-botones { display: flex; gap: .5rem; }
 #practica .pr-botones .primario { flex: 1; }
 #practica .pr-filas .pr-fila .pr-ir { flex: none; width: 44px; min-width: 44px; height: 44px; min-height: 0; padding: 0; border-radius: 50%; font-size: 1.5rem; line-height: 1; background: var(--fila2); color: var(--ink); box-shadow: none; }
-#teoria .teo-doble { display: flex; gap: .5rem; overflow-x: auto; scrollbar-width: none; }
-#teoria .teo-doble::-webkit-scrollbar { display: none; }
-#teoria .teo-doble .tg { flex: none; overflow: visible; }
 #teoria .chips { gap: .3rem; }
 #teoria .chips .chip { min-width: 0; padding: .35rem .5rem; }
 #teoria .chips .chip b { font-size: .95rem; }
@@ -915,7 +909,6 @@ select { -webkit-appearance: none; appearance: none; min-height: 44px; padding-r
 #lista .fila:nth-child(5) { animation-delay: .12s; } #lista .fila:nth-child(6) { animation-delay: .15s; } #lista .fila:nth-child(7) { animation-delay: .18s; }
 #lista .fila:nth-child(8) { animation-delay: .21s; } #lista .fila:nth-child(9) { animation-delay: .24s; }
 /* etiquetas de grupos de pastillas: pegadas a lo suyo, no a lo de arriba */
-#teoria .ccuerpo > p.a:has(+ .tg) { margin: 1rem 0 .15rem; }
 @media (prefers-reduced-motion: reduce) { #lista .fila { animation: none !important; } }
 
 /* ===== TimerPiano: el apartado propio (cristal de noche; tema claro con el botón sol/luna) ===== */
@@ -1204,7 +1197,6 @@ html.ligero #cancion:not([hidden]), html.ligero #teoria:not([hidden]), html.lige
 /* Teoría: la zona que se desliza ocupa todo el ancho (con margen automático se encogía al contenido y desbordaba) */
 #teoria > .ccuerpo { width: 100%; min-width: 0; box-sizing: border-box; align-self: center; max-width: 46rem; }
 #teoria > .ccuerpo > * { min-width: 0; max-width: 100%; }
-#teoria .tg, #teoria .teo-doble { -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity; overscroll-behavior-x: contain; }
 
 /* TimerPiano: más compacto, para bajar menos en el iPhone */
 @media (max-height: 860px) {
@@ -1322,7 +1314,6 @@ button:not(:disabled):active, summary:active { transform: scale(.93); transition
 }
 
 /* ===== Teoría › Acordes: todo lo que eliges arriba, inversiones a la vista ===== */
-#teoria .tg { margin-bottom: .2rem; }
 #teoria .teo-invs { gap: .45rem; margin: .2rem 0 .6rem; }
 #teoria .teo-inv { padding: .45rem .6rem .5rem; }
 #teoria .teo-inv-notas { gap: .2rem; margin-top: .2rem; }
@@ -1363,8 +1354,6 @@ button:not(:disabled):active, summary:active { transform: scale(.93); transition
 
 
 /* --- Teoría más compacta: botones, inversiones y círculo ocupan menos para bajar menos --- */
-#teoria .tg { gap: .3rem; }
-#teoria .tg button { min-height: 2.25rem; min-width: 0; padding: .1rem .62rem; font-size: .9rem; }
 #teoria select { min-height: 2.5rem; margin: .1rem 0 .5rem; font-size: .92rem; }
 #teoria .chip { min-height: 2.3rem; padding: .1rem .45rem; font-size: 1rem; }
 #teoria .chips .chip { padding: .22rem .45rem; }
@@ -1634,20 +1623,15 @@ html[data-modo=editor] .fila-acciones button::before { content: "✎ "; }
 @keyframes tecla-on { from { filter: brightness(1.28); } }
 @media (prefers-reduced-motion: no-preference) { html:not(.ligero) #teoria .teclado :is(.tk-b, .tk-n).on { animation: tecla-on .6s var(--suave) backwards; animation-delay: calc(var(--k, 0) * 24ms); } }
 /* Pastillas de tónica, modo, acorde: la luz tiene cuerpo y brillo, el texto cambia suave y al tocar se hunden un poco */
-#teoria .tg button, #teoria .teo-doble button { transition: color .25s, border-color .25s, transform .25s var(--muelle); }
-#teoria .tg button:active { transform: scale(.93); }
-#teoria .tg button[aria-pressed=true] { font-weight: 800; }
 .luz { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 30%, transparent), color-mix(in srgb, var(--accent) 12%, transparent)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent), 0 8px 20px color-mix(in srgb, var(--accent) 34%, transparent), inset 0 1px 0 rgba(255, 255, 255, .45); }
 .luz.mueve { transition: transform .55s var(--muelle), width .55s var(--muelle), height .55s var(--muelle); }
 /* Teoría: la pastilla elegida es plana y limpia (tinte suave y borde), sin degradado ni resplandor */
-#teoria .luz { background: color-mix(in srgb, var(--accent) 10%, transparent); box-shadow: none; }
 
 /* El tono de la derecha también se siente tocable */
 .fila .tono { cursor: pointer; }
 .mp .mp-doble .mp-chips, .mp .mp-mas .mp-chips { -webkit-mask-image: none; mask-image: none; }   /* caben enteras: sin el degradado que las cortaba */
 
 /* Teoría: las filas que se deslizan dejan aire a los lados y arriba/abajo, así la luz de la pastilla elegida no se corta ni la tapa el degradado del borde */
-#teoria .tg:not(.teo-doble .tg), #teoria .teo-doble { padding: 9px 28px 11px 1rem; margin: -9px -1rem -5px; scroll-padding-inline: 1rem 28px; }
 
 /* ===== Rearmonizar: tono de cada canción con su color y punto de nivel (verde suave → violeta atrevido) ===== */
 .rr-cancion .tono { flex: none; min-width: 3.1rem; min-height: 2.5rem; font-size: 1.05rem; border-radius: 12px; }
@@ -1702,8 +1686,6 @@ html[data-modo=editor] .fila-acciones button::before { content: "✎ "; }
 #teoria .tfila button { padding: .25rem .6rem; min-height: 40px; }
 #teoria .tpanel .teclado { margin: .3rem 0 .1rem; }
 #teoria .estado-piano { font-size: .72rem; line-height: 1.2; }
-#teoria .teo-doble { flex-wrap: wrap; overflow: visible; gap: 0 .5rem; }
-#teoria .teo-doble .tg { flex-wrap: wrap; overflow: visible; }
 /* Teoría: una regla anterior (la de las filas que se deslizan) sacaba estos grupos del margen; aquí se encajan y se envuelven */
 /* Swing: referencias, barra del par y ajuste fino */
 .mp .mp-swing input { width: 100%; }

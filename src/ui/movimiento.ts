@@ -1,5 +1,5 @@
 /**
- * Movimiento de los grupos de pastillas (Canciones y Teoría): un aro se desliza de la pastilla anterior a la nueva
+ * Movimiento de los grupos de pastillas (Canciones y Practicar): un aro se desliza de la pastilla anterior a la nueva
  * y la elegida "salta" un poco, como el selector de iOS. Como las pantallas se redibujan enteras, antes de redibujar se
  * guarda dónde estaba el aro (`guardarGrupos`) y después se anima desde ahí (`vivirGrupos`).
  * También conserva el desplazamiento de las filas deslizables y deja a la vista la pastilla elegida.
@@ -11,14 +11,13 @@ const memoria = new Map<string, Marca>();
 const sinMovimiento = (): boolean => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
 const grupos = (raiz: ParentNode): HTMLElement[] => [...raiz.querySelectorAll<HTMLElement>('.tg, .pastillas')];
 const elegido = (g: HTMLElement): HTMLElement | null => g.querySelector<HTMLElement>('[aria-pressed="true"]');
-const desplazable = (g: HTMLElement): HTMLElement => g.closest<HTMLElement>('.teo-doble') ?? g;
 
 /** Llamar justo antes de redibujar: recuerda dónde está lo elegido en cada grupo. `prefijo` = qué pantalla/pestaña está dibujada ahora. */
 export function guardarGrupos(raiz: ParentNode, prefijo: string): void {
   memoria.clear();
   grupos(raiz).forEach((g, i) => {
     const s = elegido(g);
-    if (s) memoria.set(`${prefijo}:${i}`, { x: s.offsetLeft, y: s.offsetTop, w: s.offsetWidth, scroll: desplazable(g).scrollLeft });
+    if (s) memoria.set(`${prefijo}:${i}`, { x: s.offsetLeft, y: s.offsetTop, w: s.offsetWidth, scroll: g.scrollLeft });
   });
 }
 
@@ -29,7 +28,7 @@ export function vivirGrupos(raiz: ParentNode, prefijo: string): void {
     const s = elegido(g);
     if (!s) return;
     g.classList.add('con-luz');
-    const previa = memoria.get(`${prefijo}:${i}`), sc = desplazable(g);
+    const previa = memoria.get(`${prefijo}:${i}`), sc = g;
     if (previa) sc.scrollLeft = previa.scroll;
     // Que la pastilla elegida quede a la vista (antes, al redibujar, la fila volvía al principio y se perdía).
     const fr = sc.getBoundingClientRect(), r = s.getBoundingClientRect();

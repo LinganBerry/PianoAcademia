@@ -1,16 +1,8 @@
-export type PestanaTeoria = 'escalas' | 'acordes' | 'circulo';
 export type EscalaMayorMenor = 'mayor' | 'menor';
 
 export interface EstadoTeoria {
-  tab: PestanaTeoria;
-  /** Tónica con el nombre de práctica (Db, Eb, F#, Ab, Bb). */
+  /** Tónica elegida en el círculo (Db, Eb, F#, Ab, Bb…). */
   tonica: string;
-  /** Id de modo de Tonal: 'ionian', 'mixolydian', 'aeolian'. */
-  modo: string;
-  /** Otra escala de Tonal ('' = ninguna). */
-  otra: string;
-  /** Sufijo de tipo de acorde: '', 'm', 'maj7'… */
-  tipo: string;
   cual: EscalaMayorMenor;
 }
 

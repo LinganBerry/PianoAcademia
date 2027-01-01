@@ -2,7 +2,6 @@
 import type { IntervaloPartido, ParOpcion, TonalNote } from '../types';
 
 /** Una tónica por tono, con el nombre que se usa en la práctica (Db, Eb, F#, Ab, Bb), igual que en los retos. */
-export const TONICAS: readonly string[] = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
 
 
 /** Intervalo de Tonal partido: "3M" → { n: 3, q: 'M' }. */
