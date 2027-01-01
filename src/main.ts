@@ -7,7 +7,9 @@ import { iniciarEditor } from './ui/editor.ts';
 import { mantenerAudioVivo } from './ui/audio-vivo.ts';
 import { iniciarEcos } from './ui/ecos.ts';
 import { activarFondo } from './ui/fondo.ts';
-import { iniciarLista } from './ui/lista.ts';
+import { fijarDatos, iniciarLista } from './ui/lista.ts';
+import { publico, vigilarOtrasPestanas } from './state/canciones/almacen.ts';
+import type { RepertorioPublico } from './types';
 import { digitacion } from './ui/digitacion.ts';
 import { metroPro } from './ui/metro-pro.ts';
 import { iniciarPreparar } from './ui/preparar.ts';
@@ -42,6 +44,7 @@ ganchos.tarjetaSync = tarjetaSync;
 ganchos.metronomo = metroPro;
 iniciarPracticar();
 restaurarRuta();
+vigilarOtrasPestanas(() => fijarDatos(JSON.parse(JSON.stringify(publico())) as RepertorioPublico));
 registrarServiceWorker();
 pedirPersistenciaSiInstalada();
 

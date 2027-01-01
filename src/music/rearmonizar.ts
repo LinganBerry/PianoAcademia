@@ -5,6 +5,7 @@
  * Tonal que ya tiene la página (sin dependencias nuevas), los textos hablan de piano y cada regla pertenece a un nivel.
  * Este archivo no importa nada de runtime: Tonal llega por parámetro (`motor(T)`), así los tests lo importan directo con Node.
  */
+import { esAcorde } from './transponer.ts';
 import type { TonalLib } from '../types';
 
 export interface NivelRearm { n: number; nombre: string; texto: string; reglas: readonly string[] }
@@ -29,6 +30,28 @@ const DEGREE_QUALITY: readonly CalidadGrado[] = ['maj', 'min', 'min', 'maj', 'ma
 const DEGREE_SUFFIX: Record<CalidadGrado, string> = { maj: '', min: 'm', dim: 'dim' };
 const ROMAN = ['I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii°'];
 const noteName = (chroma: number): string => NOTES[((chroma % 12) + 12) % 12] ?? 'C';
+
+// Las notas propias del tono se escriben con su letra (en Mi: G# y D#, no Ab y Eb; en Re♭: Gb, no F#), y también la 4.ª aumentada,
+// la de los dominantes de paso. El resto queda como en NOTES. Se evitan B#, E#, Cb, Fb y las dobles alteraciones.
+const LETRAS = 'CDEFGAB', PC_LETRA = [0, 2, 4, 5, 7, 9, 11];
+function nombresDelTono(tono: string): Map<number, string> {
+  const m = /^([A-G])([#♯b♭]?)(m?)/.exec(tono), out = new Map<number, string>();
+  if (!m) return out;
+  const l0 = LETRAS.indexOf(m[1] ?? 'C'), base = (PC_LETRA[l0] ?? 0) + (/[#♯]/.test(m[2] ?? '') ? 1 : m[2] ? -1 : 0);
+  const pasos: ReadonlyArray<readonly [number, number]> = m[3]
+    ? [[0, 0], [1, 2], [2, 3], [3, 5], [4, 7], [5, 8], [6, 10], [3, 6]]
+    : [[0, 0], [1, 2], [2, 4], [3, 5], [4, 7], [5, 9], [6, 11], [3, 6]];
+  for (const [grado, semis] of pasos) {
+    const l = (l0 + grado) % 7, pc = (base + semis + 12) % 12, alt = ((pc - (PC_LETRA[l] ?? 0) + 18) % 12) - 6;
+    const nombre = (LETRAS[l] ?? 'C') + (alt === 1 ? '#' : alt === -1 ? 'b' : '');
+    if (Math.abs(alt) <= 1 && !/^(B#|E#|Cb|Fb)$/.test(nombre)) out.set(pc, nombre);
+  }
+  return out;
+}
+const segunTono = (texto: string, nombres: Map<number, string>): string =>
+  texto.replace(/(?<![A-Za-zÀ-ÿ])[A-G][#b][^\s,.;:()«»]*/g, t => (esAcorde(t)
+    ? t.replace(/(^|\/)([A-G])([#b])/g, (_todo, antes: string, l: string, a: string) => antes + (nombres.get(((PC_LETRA[LETRAS.indexOf(l)] ?? 0) + (a === '#' ? 1 : 11)) % 12) ?? l + a))
+    : t));
 
 // Cada regla pertenece a un nivel; en cada nivel solo salen las suyas, para aprender de a poco.
 export const NIVELES: readonly NivelRearm[] = [
@@ -304,6 +327,7 @@ export function motor(T: TonalLib): MotorRearm {
   function opciones(simbolos: readonly string[], nivel: number, tono?: string, acumular = false): Idea[][] {
     const cs = simbolos.map(leer);
     const key = llaveDe(tono, cs);
+    const nombres = nombresDelTono(tono || NOTES[key] || 'C');
     const actual = NIVELES.find(x => x.n === nivel) ?? NIVELES[0];
     if (!actual) return [];
     const ids = acumular ? NIVELES.filter(x => x.n <= actual.n).flatMap(x => x.reglas) : actual.reglas;
@@ -336,7 +360,8 @@ export function motor(T: TonalLib): MotorRearm {
         if (vistas.has(clave)) continue;
         vistas.add(clave);
         const { puntaje, motivos } = ajuste(c, cs[i - 1] ?? null, cs[i + 1] ?? null, r.chords);
-        out.push({ id: rule.id, nivel: nivelDe(rule.id), regla: rule.name, acordes: r.chords, porque: r.why, notas: r.chords.map(s => Chord.get(s).notes), puntaje, motivos, orden: 0 });
+        const acordes = r.chords.map(a => segunTono(a, nombres)), porque = segunTono(r.why, nombres);
+        out.push({ id: rule.id, nivel: nivelDe(rule.id), regla: rule.name, acordes, porque, notas: acordes.map(s => Chord.get(s).notes), puntaje, motivos, orden: 0 });
       }
       // Las que mejor le quedan primero (a igual puntaje se conserva el orden de los niveles, lo más simple antes).
       out.forEach((o, k) => { o.orden = k; });

@@ -75,6 +75,11 @@ function persistir(): boolean {
 const publica = (c: Cancion): Omit<Cancion, 'borrada'> => { const { borrada: _borrada, purgada: _purgada, ...resto } = c; return resto; };
 /** Las vaciadas de la papelera quedan como marca (para que la sincronización no las reviva): no cuentan para el máximo. */
 const total = (d: Repertorio): number => d.canciones.filter(c => !c.purgada).length;
+/** Otra pestaña guardó canciones: se suelta la copia en memoria (si no, lo siguiente que guardes aquí las pisaría). */
+export function vigilarOtrasPestanas(alCambiar: () => void): void {
+  addEventListener('storage', e => { if (e.key === CLAVE || e.key === null) { doc = null; alCambiar(); } });
+}
+
 export const publico = (): RepertorioPublico => {
   const d = actual();
   return { version: 2, nombre: d.nombre || '', intro: d.intro || '', actualizado: d.actualizado || '', canciones: d.canciones.filter(c => !c.borrada).map(publica) };

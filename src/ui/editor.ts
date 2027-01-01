@@ -102,7 +102,22 @@ const exito = (): void => {
 const recargar = (): void => fijarDatos(JSON.parse(JSON.stringify(publico())) as RepertorioPublico);
 
 // ---------- pantallas completas (formulario, ajustes, papelera) ----------
-let abierta: { capa: HTMLElement; previo: HTMLElement | null } | null = null;
+let abierta: { capa: HTMLElement; previo: HTMLElement | null; inicial?: string } | null = null;
+const escrito = (capa: HTMLElement): string => JSON.stringify([...capa.querySelectorAll<HTMLInputElement>('input, textarea, select')].map(c => c.value));
+/** Hay un formulario de canción abierto con algo escrito que aún no se guardó. */
+const sinGuardar = (): boolean => !!abierta && abierta.inicial !== undefined && escrito(abierta.capa) !== abierta.inicial;
+let preguntando = false;
+/** Cerrar a mano (botón o Escape): si hay cambios, primero se pregunta. */
+async function pedirCierre(): Promise<void> {
+  if (preguntando) return;
+  if (sinGuardar()) {
+    preguntando = true;
+    const salirSinGuardar = await confirmar({ titulo: '¿Salir sin guardar?', texto: 'Se pierde lo que escribiste.', ok: 'Salir sin guardar', cancelar: 'Seguir editando', peligro: true });
+    preguntando = false;
+    if (!salirSinGuardar) return;
+  }
+  cerrarCapa();
+}
 let ultimoBoton: HTMLButtonElement | null = null;
 
 function abrirCapa(titulo: string, cuerpo: Hijo[], pie: Hijo[] | null): void {
@@ -110,9 +125,9 @@ function abrirCapa(titulo: string, cuerpo: Hijo[], pie: Hijo[] | null): void {
   const previo = ultimoBoton?.isConnected ? ultimoBoton : (document.activeElement instanceof HTMLElement ? document.activeElement : null);
   const capa = el('div', {
     className: 'capa', tabIndex: -1, 'aria-modal': 'true', 'aria-label': titulo, rol: 'dialog',
-    onkeydown: ev => { if (ev.key === 'Escape') { ev.stopPropagation(); cerrarCapa(); } }
+    onkeydown: ev => { if (ev.key === 'Escape') { ev.stopPropagation(); void pedirCierre(); } }
   },
-  el('div', { className: 'capa-t' }, el('span', {}, titulo), el('button', { type: 'button', onclick: () => cerrarCapa() }, 'Cerrar')),
+  el('div', { className: 'capa-t' }, el('span', {}, titulo), el('button', { type: 'button', onclick: () => void pedirCierre() }, 'Cerrar')),
   el('div', { className: 'capa-c' }, ...cuerpo),
   pie && el('div', { className: 'capa-p' }, ...pie));
   document.body.append(capa);
@@ -254,6 +269,7 @@ function abrirForm(existente: CancionPublica | null): void {
   mostrarRevision();
   contarLetra();
   if (!existente) requerir('f-titulo').focus();
+  if (abierta) abierta.inicial = escrito(abierta.capa);
 }
 
 // ---------- copia de seguridad: el archivo lleva la fecha en el nombre y este dispositivo recuerda cuándo fue la última, para avisarte si pasa el tiempo ----------
@@ -387,6 +403,7 @@ function abrirAjustes(): void {
 
 /** Arranca el editor si la URL trae ?editar y este dispositivo es del dueño. Si no, no hace nada. */
 export function iniciarEditor(): void {
+  addEventListener('beforeunload', e => { if (sinGuardar()) e.preventDefault(); });   // «atrás», recargar o cerrar la pestaña
   if (!modoEditor) return;
   document.documentElement.dataset['modo'] = 'editor';       // el CSS lo usa para darle al editor su propio aspecto (taller, no repertorio)
   document.addEventListener('click', e => { const b = e.target instanceof Element ? e.target.closest('button') : null; if (b) ultimoBoton = b; }, true);

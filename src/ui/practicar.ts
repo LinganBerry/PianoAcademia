@@ -550,6 +550,8 @@ export function iniciarPracticar(): void {
   const guardarAlOcultar = (): void => { if (ses && ses.hechas.length >= 1) guardarSesion(); };
   document.addEventListener('visibilitychange', () => { if (document.hidden) guardarAlOcultar(); });
   // Llegó práctica de otro dispositivo: si estás en el inicio, la tarjeta de «Hoy» y los repasos se actualizan al momento.
+  // Lo guardado desde otra pestaña se lee antes de que esta escriba encima.
+  addEventListener('storage', e => { if (e.key === GUARDADO) { leerDatos(); if (!caja.hidden && pantalla === 'inicio') pintarInicio(); } });
   document.addEventListener('pa-sync', e => {
     if (!(e instanceof CustomEvent) || e.detail?.dominio !== 'practica') return;
     leerDatos();   // la memoria se pone al día siempre (si no, lo siguiente que guardes pisaría lo que llegó); solo se repinta el inicio

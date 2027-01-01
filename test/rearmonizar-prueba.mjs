@@ -182,3 +182,9 @@ test('acumular hasta el nivel 6 trae jazz y groove juntos, sin repetir', () => {
   assert.deepEqual([...niveles].sort(), [1, 2, 3, 4, 5, 6]);
   for (const lista of todo) { const v = new Set(); for (const x of J(lista)) { assert.ok(!v.has(x.acordes.join(' ')), 'repetida: ' + x.acordes); v.add(x.acordes.join(' ')); } }
 });
+
+test('las sugerencias se escriben como pide el tono', () => {
+  const textos = t => M.opciones(t[1], 6, t[0], true).flat().map(o => o.acordes.join(' ') + ' ' + o.porque).join(' ');
+  assert.doesNotMatch(textos(['E', ['E', 'B', 'C#m', 'A']]), /\b(Abm|Ebm|Ab7|Eb7|Bb7)/);
+  assert.match(textos(['E', ['E', 'B', 'C#m', 'A']]), /G#m/);
+});
