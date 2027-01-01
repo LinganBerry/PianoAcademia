@@ -41,9 +41,9 @@ test('reto en tono fijo: siempre sale en esa tonalidad y de su calidad', () => {
   }
   assert.equal(P.crearReto([pool[0]], { fijo: 'Gm' }, Math.random), null, 'sin canciones menores no hay reto en menor');
 });
-test('copia de progreso: las tonalidades se suman y gana el registro con más intentos', () => {
+test('copia de progreso: de cada tonalidad queda el mayor conteo y la última fecha', () => {
   localStorage.setItem('repertorio-tonos-v1', JSON.stringify({ C: { n: 5, a: 4, f: '2026-12-01' }, D: { n: 2, a: 1, f: '2026-12-01' } }));
   L.restaurarProgreso({ 'repertorio-tonos-v1': { C: { n: 3, a: 3, f: '2026-12-09' }, D: { n: 6, a: 5, f: '2026-12-08' }, E: { n: 1, a: 1, f: '2026-12-08' } } });
-  assert.deepEqual(JSON.parse(localStorage.getItem('repertorio-tonos-v1')), { C: { n: 5, a: 4, f: '2026-12-01' }, D: { n: 6, a: 5, f: '2026-12-08' }, E: { n: 1, a: 1, f: '2026-12-08' } });
+  assert.deepEqual(JSON.parse(localStorage.getItem('repertorio-tonos-v1')), { C: { n: 5, a: 4, f: '2026-12-09' }, D: { n: 6, a: 5, f: '2026-12-08' }, E: { n: 1, a: 1, f: '2026-12-08' } });
   assert.ok(L.copiaProgreso().datos['repertorio-tonos-v1']);
 });

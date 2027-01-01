@@ -42,7 +42,7 @@ const esMapa = (v: unknown): v is Record<string, unknown> => typeof v === 'objec
 // Lo guardado puede venir dañado o de una versión vieja: se acepta solo lo que tiene la forma esperada y lo demás se descarta.
 const esSesion = (s: unknown): s is SesionPractica => esMapa(s) && typeof s['id'] === 'string' && typeof s['t'] === 'string' && Array.isArray(s['q']);
 export const datos: DatosPractica = { servidor: [], pend: [], apartadas: [] };
-const persistir = (): void => { guardar(GUARDADO, { servidor: datos.servidor.slice(-500), pend: datos.pend.slice(-200), apartadas: datos.apartadas.slice(-50) }); };
+const persistir = (): void => { guardar(GUARDADO, { servidor: [...datos.servidor, ...datos.pend.slice(0, -200)].slice(-500), pend: datos.pend.slice(-200), apartadas: datos.apartadas.slice(-50) }); };
 export const todas = (): SesionPractica[] => { const m = new Map<string, SesionPractica>(); for (const s of [...datos.servidor, ...datos.pend]) m.set(s.id, s); return [...m.values()]; };
 function leerDatos(): void {
   const crudo = leer<unknown>(GUARDADO, null);

@@ -89,6 +89,18 @@ export function leerCopiaProgreso(texto: unknown): LecturaCopia {
 interface SesionMinima { id: string; t: string; q: unknown[] }
 const esSes = (s: unknown): s is SesionMinima => esMapa(s) && typeof s['id'] === 'string' && typeof s['t'] === 'string' && Array.isArray(s['q']);
 const lista = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+const fechaDe = (s: SesionMinima): string => String((s as unknown as Record<string, unknown>)['f'] ?? '');
+const mayor = (a: unknown, b: unknown): number => Math.max(Number(a) || 0, Number(b) || 0);
+/** Un tono practicado en dos aparatos: los últimos 10 intentos de ambos, sin repetir, y el mayor de cada contador. */
+function unirTono(a: Record<string, unknown>, b: Record<string, unknown>): Record<string, unknown> {
+  const h = [...new Map([...lista(a['h']), ...lista(b['h'])].filter(Array.isArray).map(e => [JSON.stringify(e), e])).entries()]
+    .sort(([x], [y]) => x.localeCompare(y)).slice(-10).map(([, e]) => e);   // el texto empieza por la fecha: queda en orden
+  const fa = String(a['f'] ?? ''), fb = String(b['f'] ?? '');
+  const junto: Record<string, unknown> = { ...a, n: mayor(a['n'], b['n']), a: mayor(a['a'], b['a']), f: fa > fb ? fa : fb };
+  const mios = new Set(lista(a['h']).map(e => JSON.stringify(e)));
+  if (lista(b['h']).some(e => Array.isArray(e) && !mios.has(JSON.stringify(e)))) junto['h'] = h;   // solo si llega algo nuevo
+  return junto;
+}
 
 /** Suma lo que falta sin pisar nada: sesiones nuevas (por id), el mayor conteo de cada día, y lo demás solo si aquí no había. */
 export function restaurarProgreso(datos: Record<string, unknown>, alm: Storage = localStorage): { puso: string[]; sesionesNuevas: number } {
@@ -99,12 +111,18 @@ export function restaurarProgreso(datos: Record<string, unknown>, alm: Storage =
     const local = crudo(alm, k);
     if (k === 'repertorio-practica-v1') {
       if (!esMapa(v)) continue;
-      const base = esMapa(local) ? local : {}, servidor = lista(base['servidor']), pend = lista(base['pend']);
-      const ids = new Set([...servidor, ...pend].map(s => (esMapa(s) ? s['id'] : undefined)));
-      const nuevas = [...lista(v['servidor']), ...lista(v['pend'])].filter((s): s is SesionMinima => esSes(s) && !ids.has(s.id));
-      if (!nuevas.length) continue;
-      const aPend = nuevas.slice(-200), resto = nuevas.slice(0, -200);
-      if (escribir(k, { servidor: [...servidor, ...resto].slice(-500), pend: [...pend, ...aPend].slice(-200), apartadas: lista(base['apartadas']) })) { sesionesNuevas += nuevas.length; puso.push(k); }
+      const base = esMapa(local) ? local : {};
+      const todas = new Map([...lista(base['servidor']), ...lista(base['pend'])].filter(esSes).map(s => [s.id, s]));
+      let llegaron = 0;
+      for (const x of [...lista(v['servidor']), ...lista(v['pend'])]) {
+        if (!esSes(x)) continue;
+        const previa = todas.get(x.id);
+        if (previa && previa.q.length >= x.q.length) continue;   // la misma sesión guardada a medias: gana la más completa
+        todas.set(x.id, x); llegaron++;
+      }
+      if (!llegaron) continue;
+      const orden = [...todas.values()].sort((a, b) => fechaDe(a).localeCompare(fechaDe(b)) || a.id.localeCompare(b.id)).slice(-700);
+      if (escribir(k, { servidor: orden.slice(0, -200), pend: orden.slice(-200), apartadas: lista(base['apartadas']) })) { sesionesNuevas += llegaron; puso.push(k); }
     } else if (k === 'repertorio-dia-v1') {
       if (!esMapa(v)) continue;
       const mezcla: Record<string, unknown> = { ...(esMapa(local) ? local : {}) }; let cambio = false;
@@ -114,11 +132,15 @@ export function restaurarProgreso(datos: Record<string, unknown>, alm: Storage =
       }
       if (cambio && escribir(k, mezcla)) puso.push(k);
     } else if (k === 'repertorio-tonos-v1') {
+      // Cada aparato suma intentos por su cuenta: se juntan los dos historiales y se queda el mayor de cada contador.
       if (!esMapa(v)) continue;
       const base: Record<string, unknown> = esMapa(local) ? { ...local } : {}; let cambio = false;
       for (const [t, r] of Object.entries(v)) {
-        const n = esMapa(r) ? r['n'] : undefined, prev = base[t], nPrev = esMapa(prev) ? prev['n'] : undefined;
-        if (typeof n === 'number' && (!esMapa(prev) || (typeof nPrev === 'number' && nPrev < n))) { base[t] = r; cambio = true; }
+        if (!esMapa(r) || typeof r['n'] !== 'number') continue;
+        const prev = base[t];
+        if (!esMapa(prev)) { base[t] = r; cambio = true; continue; }
+        const junto = unirTono(prev, r);
+        if (!mismo(junto, prev)) { base[t] = junto; cambio = true; }
       }
       if (cambio && escribir(k, base)) puso.push(k);
     } else if (k === 'repertorio-timer-v1') {
@@ -178,7 +200,7 @@ const esSesionTimer = (s: unknown): s is { id: string; f: string; d: number[] } 
 // Cada ajuste lleva la hora de su último cambio. En el Timer, cada área (nombre, descripción, color) tiene la suya: cambiar
 // el nombre de «Solfeo» en un aparato y los minutos en otro no se pisan. Quedan en cada aparato: tema, zoom, sonido, pase.
 const TIMER_PREF = 'repertorio-timerpiano-v1', AREAS_TIMER = ['solfeo', 'hanon', 'oido', 'thompson'] as const, LOCAL_TIMER = ['areas', 'sonido', 'tema'] as const;
-const SELLOS = 'repertorio-ajustes-t-v1', MAX_AJUSTE = 20_000;
+const SELLOS = 'repertorio-ajustes-t-v1', MAX_AJUSTE = 20_000, HOY = 'repertorio-hoy-v1';
 const AJUSTES = [TIMER_PREF, 'repertorio-practica-pref', 'repertorio-prog-pref', 'repertorio-metro-pro-v1', 'repertorio-rearm-nivel', 'repertorio-rearm-suma', 'repertorio-oido-sel', 'repertorio-acordes-vista', 'repertorio-hoy-v1'] as const;
 const TIMER_AREAS: readonly string[] = AREAS_TIMER.map(a => TIMER_PREF + '#' + a);
 const esAjuste = (k: string): boolean => (AJUSTES as readonly string[]).includes(k);
@@ -197,7 +219,7 @@ const areaDe = (p: unknown, id: string): unknown => (esMapa(p) && esMapa(p['area
 /** Anota la hora del cambio; en el Timer, solo de lo que cambió (el resto de los ajustes, o cada área por separado). */
 function sellar(clave: string, previo: unknown, nuevo: unknown, alm: Storage = localStorage): void {
   const s = sellosDe(alm), ahora = Date.now();
-  if (clave !== TIMER_PREF) s[clave] = ahora;
+  if (clave !== TIMER_PREF) { if (mismo(previo, nuevo)) return; s[clave] = ahora; }   // volver a guardar lo mismo no lo hace «más nuevo»
   else {
     const a = esMapa(previo) ? previo : {}, b = esMapa(nuevo) ? nuevo : {};
     if (!mismo(sinLocales(a), sinLocales(b))) s[clave] = ahora;
@@ -232,7 +254,17 @@ export function restaurarAjustes(remoto: unknown, alm: Storage = localStorage): 
   const escribir = (k: string, v: unknown): boolean => { try { alm.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
   for (const k of clavesAjuste()) {
     const e = remoto[k];
-    if (!esMapa(e) || typeof e['t'] !== 'number' || !Number.isFinite(e['t']) || e['t'] <= (s[k] ?? 0) || e['t'] > tope) continue;
+    if (!esMapa(e) || typeof e['t'] !== 'number' || !Number.isFinite(e['t']) || e['t'] > tope) continue;
+    if (k === HOY) {   // «Hoy en el piano»: manda lo más reciente, pero los días completados en cualquier aparato se suman
+      const aqui = crudo(alm, k), alla = e['v'];
+      if (esMapa(aqui) && esMapa(alla) && JSON.stringify(alla).length <= MAX_AJUSTE) {
+        const dias = [...new Set([...lista(aqui['dias']), ...lista(alla['dias'])].filter((d): d is string => typeof d === 'string' && esFecha(d)))].sort().slice(-90);
+        const junto = { ...(e['t'] > (s[k] ?? 0) ? alla : aqui), dias };
+        if (!mismo(junto, aqui) && escribir(k, junto)) { s[k] = Math.max(s[k] ?? 0, e['t']); cambiados.push(k); }
+        continue;
+      }
+    }
+    if (e['t'] <= (s[k] ?? 0)) continue;
     const v = e['v'];
     if (v !== null && JSON.stringify(v ?? null).length > MAX_AJUSTE) continue;
     const [base, id] = k.split('#') as [string, string | undefined], local = crudo(alm, base);

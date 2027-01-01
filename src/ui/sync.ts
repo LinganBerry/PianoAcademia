@@ -58,7 +58,7 @@ function seccion(): Seccion {
   if (visible('cancion')) return { id: 'cancion', dominio: null, vivo: false };
   return { id: 'lista', dominio: 'canciones', vivo: true };
 }
-let enCurso: Promise<void> | null = null, aviso = '';
+let enCurso: Promise<void> | null = null, modoEnCurso: 'completo' | 'bajar' = 'completo', aviso = '';
 const revDe: Partial<Record<Dominio, number>> = {};
 let pendiente = false, pendientePractica = false, cambios = 0, esperaCambio: number | null = null, esperaPractica: number | null = null, sondeo: number | null = null, ultimaActividad = Date.now();
 let actual = seccion().id;
@@ -68,7 +68,9 @@ const olvidarRevs = (): void => { delete revDe.canciones; delete revDe.practica;
 /** 'completo' baja, mezcla y sube todo; 'bajar' solo baja y mezcla lo de `dominios` (lo usa cada sección, sin devolverle al otro lo que acaba de subir). */
 async function hacer(forzar: boolean, modo: 'completo' | 'bajar' = 'completo', dominios?: readonly Dominio[]): Promise<void> {
   const c = cfg(); if (!sesionVigente(c)) return;
-  if (enCurso) return enCurso;
+  // Si solo se estaba bajando, la subida pedida se hace después (antes se daba por hecha y no subía).
+  if (enCurso) return modo === 'completo' && modoEnCurso === 'bajar' ? enCurso.then(() => hacer(forzar)) : enCurso;
+  modoEnCurso = modo;
   if (!forzar && c.ultima && Date.now() - Date.parse(c.ultima) < MIN_ENTRE) return;
   const antes = cambios;
   enCurso = (async () => {

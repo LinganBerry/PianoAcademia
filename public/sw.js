@@ -68,11 +68,17 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
     const audio = await caches.open(AUDIO);
+    const nueva = await caches.open(CACHE);
     for (const k of await caches.keys()) {
       if (k === CACHE || k === AUDIO) continue;
       try {   // lo que una versión anterior ya había bajado del piano se conserva
         const vieja = await caches.open(k);
-        for (const req of await vieja.keys()) if (esSonido(new URL(req.url).pathname)) await audio.put(req, await vieja.match(req));
+        for (const req of await vieja.keys()) {
+          const ruta = new URL(req.url, location.href).pathname;
+          if (esSonido(ruta)) await audio.put(req, await vieja.match(req));
+          // Tone y la fuente de las notas no van en el paquete: sin esto, cada versión los perdía y sin internet no había piano.
+          else if (ruta.startsWith('/vendor/') && !EN_PAQUETE.has(ruta) && !(await nueva.match(req))) await nueva.put(req, await vieja.match(req));
+        }
       } catch (err) { /* si no se puede copiar, se bajará otra vez */ }
       await caches.delete(k);
     }   // borra también las copias de versiones anteriores

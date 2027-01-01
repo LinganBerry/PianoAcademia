@@ -110,11 +110,11 @@ export function pianoGrande({ marcadas, raiz }: Opciones): void {
     return b;
   };
   const zoom = (d: number): void => { const centro = desde + visibles / 2; visibles = Math.max(8, Math.min(29, visibles + d)); desde = Math.round(centro - visibles / 2); pintarVista(); };
-  const cerrar = (): void => { capa.remove(); colas.forEach(t => clearTimeout(t)); colas.clear(); sonando.clear(); dedos.clear(); cortar(); removeEventListener('popstate', cerrar); };
+  const cerrar = (): void => { if (!capa.isConnected) return; capa.remove(); colas.forEach(t => clearTimeout(t)); colas.clear(); sonando.clear(); dedos.clear(); cortar(); removeEventListener('popstate', cerrar); };
 
   const capa: HTMLElement = el('div', { className: 'piano-grande' },
     el('div', { className: 'pg-barra' },
-      boton('✕', 'Cerrar el piano', cerrar),
+      boton('✕', 'Cerrar el piano', () => history.back()),
       boton('‹', 'Octava anterior', () => { desde = Math.round(desde) - 7; pintarVista(); }),
       boton('›', 'Octava siguiente', () => { desde = Math.round(desde) + 7; pintarVista(); }),
       boton('−', 'Más teclas a la vista', () => zoom(3)),
@@ -123,6 +123,7 @@ export function pianoGrande({ marcadas, raiz }: Opciones): void {
       interruptor('Nombres', true, v => { nombres = v; dibujar(); }),
       interruptor('Escala', false, v => { marcas = v; dibujar(); })),
     mapa, svg);
+  history.pushState({ teoria: true, piano: true }, '', '#teoria');   // así el «atrás» del teléfono cierra solo el piano
   addEventListener('popstate', cerrar);
   document.getElementById('teoria')?.append(capa);
   dibujar(); pintarVista();

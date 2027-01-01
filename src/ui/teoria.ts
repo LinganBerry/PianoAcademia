@@ -289,6 +289,6 @@ export function iniciarTeoria(): void {
   caja = el('div', { id: 'teoria', hidden: true, tabIndex: -1, 'aria-modal': 'true', 'aria-label': 'Teoría' });
   caja.setAttribute('role', 'dialog');
   document.body.append(caja);
-  addEventListener('popstate', () => { if (!caja.hidden) cerrar(); });
+  addEventListener('popstate', () => { if (!caja.hidden && !caja.querySelector('.piano-grande')) cerrar(); });
   $('teoria-btn')?.addEventListener('click', abrir);
 }

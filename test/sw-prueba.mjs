@@ -17,6 +17,7 @@ function entorno(red) {
     return {
       match: async (r, o = {}) => { const k = clave(r, o.ignoreSearch); for (const [kk, v] of m) if ((o.ignoreSearch ? kk.split('?')[0] : kk) === k) return v.clone(); },
       put: async (r, resp) => { m.set(clave(r), resp); },
+      keys: async () => [...m.keys()].map(k => new Request(ORIGEN + k)),
       add: async r => { const resp = await sandbox.fetch(r); if (!resp.ok) throw new Error('fallo'); m.set(clave(r), resp); },
     };
   };
@@ -33,7 +34,8 @@ function entorno(red) {
   sandbox.self = { addEventListener: (t, f) => { oyentes[t] = f; }, skipWaiting: async () => {}, clients: sandbox.clients, location: sandbox.location };
   vm.createContext(sandbox); vm.runInContext(codigo, sandbox);
   const despachar = async (tipo, req, extra = {}) => { const ev = { request: req, respondWith(p) { this.resp = p; }, waitUntil(p) { this.espera = p; }, ...extra }; oyentes[tipo](ev); return ev; };
-  return { almacenes, ctx: sandbox, instalar: async () => (await despachar('install')).espera, pedir: async (req, extra) => despachar('fetch', req, extra) };
+  const activar = async () => (await despachar('activate', undefined)).espera;
+  return { activar, almacenes, ctx: sandbox, instalar: async () => (await despachar('install')).espera, pedir: async (req, extra) => despachar('fetch', req, extra) };
 }
 const paquete = e => vm.runInContext('PAQUETE', e.ctx);
 const pedido = (ruta, extra = {}) => new Request(ORIGEN + ruta, extra);
@@ -183,4 +185,13 @@ test('el piano guardado sobrevive a una versión nueva', async () => {
   let fin; oyentes.activate({ waitUntil: p => { fin = p; } }); await fin;
   assert.ok(!todo.has('acordes-vieja'));
   assert.deepEqual([...todo.get('sonido-v1').keys()], ['http://prueba.local/vendor/piano/C4.mp3']);
+});
+
+test('al publicar una versión nueva no se pierden Tone ni la fuente de las notas', async () => {
+  const e = entorno(redOk);
+  const vieja = await e.ctx.caches.open('acordes-anterior');
+  for (const u of ['/vendor/Tone.js', '/vendor/atril-notas.woff2']) await vieja.put(pedido(u), new Response('guardado'));
+  await e.instalar(); await e.activar();
+  assert.ok(!e.almacenes.has('acordes-anterior'));
+  for (const u of ['/vendor/Tone.js', '/vendor/atril-notas.woff2']) assert.ok(e.almacenes.get(CACHE).has(u), u);
 });

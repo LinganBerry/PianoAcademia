@@ -91,10 +91,14 @@ export function fin(): void {
 export function metronomo(getBpm: () => number): () => void {
   const c = init();
   if (!c) return () => { /* sin audio */ };
-  let tiempo = 0, siguiente = c.currentTime + 0.08;
+  let tiempo = 0, siguiente = c.currentTime + 0.08, propio = c;
   const id = setInterval(() => {
+    // Tras bloquear el teléfono el contexto puede quedar muerto (el vigilante lo cierra): se crea otro y se sigue.
+    if (!utilizable(ctx)) init();
     const cx = ctx, m = master;
     if (!cx || !m) return;
+    if (cx !== propio) { propio = cx; siguiente = cx.currentTime + 0.08; }
+    else if (siguiente < cx.currentTime - 0.1) siguiente = cx.currentTime + 0.05;   // atrasado: no se sueltan todos los clics de golpe
     while (siguiente < cx.currentTime + 0.15) {
       const acento = tiempo % 4 === 0, t = siguiente, o = cx.createOscillator(), g = cx.createGain();
       o.type = 'triangle'; o.frequency.setValueAtTime(acento ? 1500 : 1000, t);
