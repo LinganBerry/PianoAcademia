@@ -1854,3 +1854,15 @@ button.chip[aria-pressed=true] { outline: 2px solid var(--accent); }
 /* Descanso: los estiramientos como teclas, sin emoji */
 #timer .tm-descanso ul { width: min(100%, 20rem); }
 #timer .tm-descanso li { padding: .8rem 1rem; border-radius: .8rem; background: var(--tm-card); box-shadow: var(--tm-relieve); border-left: 6px solid var(--tm-gold); }
+
+/* ===== Editor más limpio: sin cajas dentro de cajas, sin puntos ni mayúsculas, y todas las partes a la vista ===== */
+html[data-modo=editor] .ebarra { margin: .6rem 0; padding: 0; border: 0; background: none; }
+html[data-modo=editor] .ebarra .primario { margin-left: auto; }
+html[data-modo=editor] .ebarra button { min-height: 44px; }
+html[data-modo=editor] .ebarra .estado:empty { display: none; }
+html[data-modo=editor] #franja { height: 3px; }
+html[data-modo=editor] .fila-acciones button { border-color: var(--line); background: transparent; color: var(--muted); }
+.capa .grupo, .capa .ed-sec { margin: 0; padding: 1rem 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; }
+.capa .grupo > h3, .capa .ed-sec > h3, .capa .ed-sec > summary { font-family: var(--serif, Georgia, serif); font-size: 1.15rem; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--ink); }
+.capa .grupo > h3::before, .capa .ed-sec > h3::before { content: none; }
+.capa .ed-chips { flex-wrap: wrap; overflow: visible; }

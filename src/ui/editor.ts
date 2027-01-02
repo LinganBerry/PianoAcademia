@@ -252,17 +252,17 @@ function abrirForm(existente: CancionPublica | null): void {
     mostrarRevision();
   };
   abrirCapa(existente ? 'Editar canción' : 'Nueva canción', [
-    el('div', { className: 'ed-sec' }, el('h3', {}, '1 · La canción'),
+    el('div', { className: 'ed-sec' }, el('h3', {}, 'La canción'),
       campo('Canción', f('titulo')), campo('Artista', f('artista')), campo('Tono', selTono)),
-    el('div', { className: 'ed-sec' }, el('h3', {}, '2 · Partes y acordes'),
+    el('div', { className: 'ed-sec' }, el('h3', {}, 'Partes y acordes'),
       el('div', { className: 'ed-chips', rol: 'group', 'aria-label': 'Agregar una parte' },
         ...['Intro', 'Verso', 'Pre-coro', 'Coro', 'Puente', 'Final'].map(nombre => el('button', { type: 'button', className: 'ed-chip', onclick: () => insertarParte(nombre + ': ') }, '+ ' + nombre)),
         el('button', { type: 'button', className: 'ed-chip', 'aria-label': 'Marcar compás', onclick: () => insertarParte(' | ', true) }, '|')),
       campo('Una parte por línea', partes), el('ul', { id: 'avisos' }),
       el('details', { className: 'ed-ayuda' }, el('summary', {}, '¿Cómo escribo las partes?'), el('p', { className: 'pista-ayuda' }, 'Una parte por línea: el nombre, dos puntos y los acordes. Separa los compases con |.  Ejemplo: Verso: C | G | Am | F.  Si la parte cambia de tono, pónselo entre paréntesis: Puente (D): D | A | Bm | G.  Si quieres, al final añade // y una pista corta: Coro: F | C // entra con fuerza.'))),
-    el('details', { className: 'ed-sec ed-op', open: !!c.letra }, el('summary', {}, '3 · Letra con acordes (opcional)'),
+    el('details', { className: 'ed-sec ed-op', open: !!c.letra }, el('summary', {}, 'Letra con acordes (opcional)'),
       campo('Letra', letra), el('p', { className: 'pista-ayuda' }, 'Escribe cada acorde entre corchetes justo antes de la sílaba donde cambia: [Am]Cuando salga el [F]sol. Una línea que solo tiene [Coro] o [Verso 1] es un título de sección. Deja una línea en blanco entre bloques. ', el('span', { id: 'f-letra-n' }))),
-    el('details', { className: 'ed-sec ed-op', open: !!(c.nota || c.enlace || c.bpm || c.compas) }, el('summary', {}, '4 · Nota, tempo y link (opcional)'),
+    el('details', { className: 'ed-sec ed-op', open: !!(c.nota || c.enlace || c.bpm || c.compas) }, el('summary', {}, 'Nota, tempo y link (opcional)'),
       campo('Tempo (bpm)', el('input', { id: 'f-bpm', type: 'number', inputMode: 'numeric', min: String(BPM_MIN), max: String(BPM_MAX), step: '1', value: c.bpm ? String(c.bpm) : '', placeholder: 'Ej: 90' })), campo('Compás', selCompas),
       campo('Nota', f('nota', { placeholder: 'Ej: empieza suave, mano izquierda en octavas' })), campo('Link de referencia', f('enlace', { type: 'url', placeholder: 'https://…' }))),
     el('p', { id: 'f-msg', className: 'aviso-e' })
@@ -410,8 +410,7 @@ export function iniciarEditor(): void {
   document.addEventListener('click', e => { const b = e.target instanceof Element ? e.target.closest('button') : null; if (b) ultimoBoton = b; }, true);
   requerir('editor').replaceChildren(el('div', { className: 'ebarra' },
     el('button', { type: 'button', id: 'e-salir', title: 'Volver a la página (sigues con tu sesión)', onclick: salir }, '← Salir'),
-    el('b', { id: 'e-titulo' }, 'Editor'),
-    el('span', { id: 'estado', className: 'estado', 'aria-live': 'polite' }, 'Listo'),
+    el('span', { id: 'estado', className: 'estado', 'aria-live': 'polite' }),
     el('button', { type: 'button', onclick: abrirAjustes }, 'Ajustes'),
     el('button', { type: 'button', className: 'primario', onclick: () => abrirForm(null) }, '+ Nueva')));
   ganchos.acciones = i => el('div', { className: 'fila-acciones' }, el('button', { type: 'button', onclick: () => { const c = datos().canciones[i]; if (c) abrirForm(c); } }, 'Editar'));
