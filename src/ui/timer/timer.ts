@@ -197,8 +197,7 @@ function pintarInicio(): void {
     }
   }, 'Mezclar de nuevo');
   const orden = el('section', { className: 'tm-card tm-orden' },
-    el('div', { className: 'tm-fila-entre' }, el('p', { className: 'tm-serif' }, 'Tu orden de hoy'), mezclar), barra, ordenTxt,
-    el('details', { className: 'tm-dim tm-chico' }, el('summary', {}, '¿Por qué mezclar?'), el('p', {}, 'Mezclar se siente más difícil que repetir lo mismo. Es normal: esa dificultad es la que ayuda a recordarlo después.')));
+    el('div', { className: 'tm-fila-entre' }, el('p', { className: 'tm-serif' }, 'Tu orden de hoy'), mezclar), barra, ordenTxt);
 
   const cta = el('button', { type: 'button', className: 'tm-cta tm-glow', onclick: iniciar }, 'Empezar');
   R = { bloques, total, tarjetas: tarjetasRef, barra, ordenTxt, mezclar, cta };
