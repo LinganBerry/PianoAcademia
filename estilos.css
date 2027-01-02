@@ -1836,3 +1836,7 @@ button.chip[aria-pressed=true] { outline: 2px solid var(--accent); }
   .teclado button.negra { height: 44px; }
   #intro { display: none; }
 }
+/* Corrige el menú en horizontal: abajo, en una sola fila y sin cubrir la pantalla */
+@media (max-width: 340px), (max-height: 640px) {
+  #nav { top: auto; height: auto; display: flex; flex-direction: row; }
+}
