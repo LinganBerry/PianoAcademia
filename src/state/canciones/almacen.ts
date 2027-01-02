@@ -56,12 +56,28 @@ const hoy = (): string => new Date().toLocaleDateString('es-DO', { day: 'numeric
 const copiar = <T>(o: T): T => JSON.parse(JSON.stringify(o)) as T;
 const vacio = (): Repertorio => ({ version: 2, nombre: '', intro: '', actualizado: '', canciones: [] });
 
+/** Lo que no se pudo leer se guarda aparte antes de que el siguiente guardado lo pise (no se reemplaza una copia anterior). */
+const DANADA = CLAVE + '-danada';
+function apartar(texto: string): void {
+  try { if (localStorage.getItem(DANADA) === null) localStorage.setItem(DANADA, texto); } catch { /* sin espacio */ }
+}
+
 let doc: Repertorio | null = null;
 function cargar(): Repertorio {
-  let d: unknown = null;
-  try { d = JSON.parse(localStorage.getItem(CLAVE) ?? 'null'); } catch { d = null; }
+  let d: unknown = null, guardado: string | null = null;
+  try { guardado = localStorage.getItem(CLAVE); d = JSON.parse(guardado ?? 'null'); } catch { d = null; }
   const valido = esObjeto(d) && Array.isArray(d['canciones']);
+  if (!valido && guardado) apartar(guardado);
   const r: Repertorio = valido ? (d as unknown as Repertorio) : copiar(REPERTORIO ?? vacio());
+  // Una entrada rota no puede dejar la app sin abrir: lo que no es una canción se descarta y a las demás se les completa lo que falte.
+  const sanas = r.canciones.filter((c: unknown) => esObjeto(c));
+  if (sanas.length < r.canciones.length && guardado) apartar(guardado);
+  r.canciones = sanas;
+  for (const c of r.canciones) {
+    if (typeof c.titulo !== 'string') c.titulo = '';
+    if (typeof c.artista !== 'string') c.artista = '';
+    c.partes = Array.isArray(c.partes) ? c.partes.filter((p: unknown) => esObjeto(p)) : [];
+  }
   const vistos = new Set<string>();
   for (const c of r.canciones) { if (!idValido(c.id) || vistos.has(c.id)) c.id = nuevoId(); vistos.add(c.id); }
   return r;

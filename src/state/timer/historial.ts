@@ -1,4 +1,5 @@
 /** Lo que TimerPiano calcula sin DOM: racha con perdón, semana, mapa de calor, áreas personalizadas, mensajes y arcos. */
+import { fechaLocal } from '../../core/fecha.ts';
 import type { ArcoAnillo, AreaId, AreaPersonal, AreasPersonales, AreaVisual, BloqueTimer, DiaMapa, DiaTimer, Fecha, HistorialDias, MensajeFin, NivelDia, SesionTimer, VectorAreas } from '../../types';
 import { acumular, AREA_IDS, suma, vacio } from './areas.ts';
 
@@ -13,7 +14,7 @@ const MIN_RACHA = 60;
 const DIAS = ['Do', 'Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá'] as const;
 
 const pad = (n: number): string => String(n).padStart(2, '0');
-export const clave = (d = new Date()): Fecha => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` as Fecha;
+export const clave = fechaLocal;
 export const mmss = (s: number): string => { const t = Math.max(0, Math.ceil(s)); return pad(Math.floor(t / 60)) + ':' + pad(t % 60); };
 export const mins = (s: number): number => Math.round(s / 60);
 /** 45 min · 1 h 05 */

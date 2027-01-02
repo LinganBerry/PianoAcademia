@@ -5,7 +5,7 @@
  */
 import type { ConfigSync, Dominio, LocalSync, PedirSync, ResultadoEntrar, ResultadoRev, ResultadoSync, SesionSync } from '../types';
 
-export const RUTA = '/api/sync', CLAVE_LOCAL = 'repertorio-sync-v1', MIN_ENTRE = 30000;
+export const RUTA = '/api/sync', CLAVE_LOCAL = 'repertorio-sync-v1';
 const VENCIDA = { ok: false, motivo: 'Tu sesión venció. Vuelve a poner tu clave.', vencida: true } as const;
 
 const esMapa = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);

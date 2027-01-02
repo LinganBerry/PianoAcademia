@@ -4,6 +4,7 @@
  * El progreso se guarda solo en este dispositivo (respaldo por archivo .json).
  * Digitación, Progresiones, Rearmonizar y el Metrónomo son pantallas aparte que se enchufan en `ganchos`.
  */
+import { fechaLocal } from '../core/fecha.ts';
 import { $, el, requerir, type Hijo } from '../core/dom.ts';
 import { avisarCambio, copiaProgreso, diasContados, guardar, idNuevo, leer, leerCopiaProgreso, restaurarProgreso, dominioDe } from '../core/almacenamiento.ts';
 import * as N from '../music/notacion.ts';
@@ -33,7 +34,7 @@ export const ganchos: {
 } = { progresiones: null, digitacion: null, rearmonizar: null, metronomo: null, tarjetaSync: null };
 
 const GUARDADO = 'repertorio-practica-v1', PREF = 'repertorio-practica-pref';
-const hoy = (): Fecha => new Date().toLocaleDateString('en-CA') as Fecha;   // AAAA-MM-DD en tu zona horaria
+const hoy = (): Fecha => fechaLocal();
 const esMapa = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 // --- estado y sincronización ---
@@ -222,7 +223,7 @@ function puntosSemana(lista: readonly SesionPractica[]): HTMLElement {
   for (let i = 6; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); dias.push(d); }
   return el('div', { className: 'semana', role: 'group', 'aria-label': 'Práctica de los últimos 7 días' },
     ...dias.map(d => {
-      const f = d.toLocaleDateString('en-CA'), hecho = (porDia[f] ?? 0) > 0 || (dh[f] ?? 0) > 0 || (dt[f] ?? 0) > 0;
+      const f = fechaLocal(d), hecho = (porDia[f] ?? 0) > 0 || (dh[f] ?? 0) > 0 || (dt[f] ?? 0) > 0;
       return el('span', { className: (hecho ? 'hecho' : '') + (f === hoyF ? ' hoy' : ''), title: f + (hecho ? ': practicaste' : ': sin práctica') }, 'DLMMJVS'.charAt(d.getDay()));
     }));
 }
@@ -292,7 +293,7 @@ function mapaTonalidades(): HTMLElement | null {
     el('p', { className: 'tn-leyenda a' }, el('i', { className: 'tn-p tn-nuevo' }), ' sin tocar  ', el('i', { className: 'tn-p tn-proceso' }), ' en proceso  ', el('i', { className: 'tn-p tn-dominada' }), ' dominada (3 canciones, 3 días, menos de 45 s)'),
     detalle);
 }
-const rachaDias = (dias: readonly string[]): number => { let k = 0; const d = new Date(hoy() + 'T00:00'); if (!dias.includes(hoy())) d.setDate(d.getDate() - 1); while (dias.includes(d.toLocaleDateString('en-CA'))) { k++; d.setDate(d.getDate() - 1); } return k; };
+const rachaDias = (dias: readonly string[]): number => { let k = 0; const d = new Date(hoy() + 'T00:00'); if (!dias.includes(hoy())) d.setDate(d.getDate() - 1); while (dias.includes(fechaLocal(d))) { k++; d.setDate(d.getDate() - 1); } return k; };
 function leerHoy(): DatosHoy {
   const g = leer<unknown>(HOY_K, null), h = esMapa(g) ? g : {};
   const dias = Array.isArray(h['dias']) ? h['dias'].filter((d): d is string => typeof d === 'string' && FECHA_D.test(d)).slice(-90) : [];

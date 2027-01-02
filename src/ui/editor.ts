@@ -4,6 +4,7 @@
  * Este archivo no puede borrar nada de forma definitiva salvo "Vaciar papelera", que pide doble confirmación.
  * Se conecta a la lista por `ganchos.acciones` (botón «Editar» de cada fila) y `fijarDatos` (repintar tras cada cambio).
  */
+import { fechaLocal } from '../core/fecha.ts';
 import { guardar, idNuevo, leer } from '../core/almacenamiento.ts';
 import { norm } from '../core/busqueda.ts';
 import { $, el, requerir, type Hijo, type Props } from '../core/dom.ts';
@@ -274,7 +275,7 @@ function abrirForm(existente: CancionPublica | null): void {
 
 // ---------- copia de seguridad: el archivo lleva la fecha en el nombre y este dispositivo recuerda cuándo fue la última, para avisarte si pasa el tiempo ----------
 const ULTIMA_COPIA = 'repertorio-ultima-copia';
-const fechaHoy = (): string => new Date().toLocaleDateString('en-CA');   // AAAA-MM-DD en tu zona horaria
+const fechaHoy = (): string => fechaLocal();
 
 function textoUltimaCopia(): string {
   const f = leer<unknown>(ULTIMA_COPIA, '');

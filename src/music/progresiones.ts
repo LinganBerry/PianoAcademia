@@ -141,7 +141,9 @@ export function registrarTono(tonos: Record<string, RegistroTono>, t: string, bi
 /** Dominada = entre tus últimos intentos: aciertos a tiempo en 3 canciones y 3 días distintos, 4 de los últimos 5 bien y tocada hace 21 días o menos. */
 export const LIMITE_MS = 45000, VIGENCIA_DIAS = 21;
 const HISTORIAL = 10;
-export function estadoTono(x: RegistroTono | undefined, hoy: string = new Date().toLocaleDateString('en-CA')): 'nuevo' | 'proceso' | 'dominada' {
+/** 'AAAA-MM-DD' de este aparato (aquí a mano: la lógica musical no importa de fuera). */
+const diaDeHoy = (): string => { const d = new Date(), dos = (n: number): string => String(n).padStart(2, '0'); return `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}`; };
+export function estadoTono(x: RegistroTono | undefined, hoy: string = diaDeHoy()): 'nuevo' | 'proceso' | 'dominada' {
   if (!x || !x.n) return 'nuevo';
   const h = x.h ?? [], rapidos = h.filter(e => e[2] === 1 && e[3] <= LIMITE_MS);
   const dias = (Date.parse(hoy) - Date.parse(x.f ?? '')) / 864e5;

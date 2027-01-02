@@ -2,7 +2,7 @@
 // 30 días y no se vuelve a pedir. Sin pase, la app es 100 % local y no se puede editar ni sincronizar. El protocolo está en music/sync.
 import { ajustesParaSync, copiaProgreso, dominioDe, guardar, leer, restaurarAjustes, restaurarProgreso } from '../core/almacenamiento.ts';
 import { el } from '../core/dom.ts';
-import { CLAVE_LOCAL, entrar, limpiarConfig, MIN_ENTRE, revisar, salir, sesionVigente, sincronizar, traer } from '../music/sync.ts';
+import { CLAVE_LOCAL, entrar, limpiarConfig, revisar, salir, sesionVigente, sincronizar, traer } from '../music/sync.ts';
 import { aplicar, crudo, publico } from '../state/canciones/almacen.ts';
 import type { ConfigSync, Dominio, LocalSync, PedirSync, RepertorioPublico } from '../types';
 import { fijarDatos } from './lista.ts';
@@ -66,12 +66,11 @@ const decir = (t: string): void => { aviso = t; const m = document.getElementByI
 const olvidarRevs = (): void => { delete revDe.canciones; delete revDe.practica; delete revDe.timer; };
 
 /** 'completo' baja, mezcla y sube todo; 'bajar' solo baja y mezcla lo de `dominios` (lo usa cada sección, sin devolverle al otro lo que acaba de subir). */
-async function hacer(forzar: boolean, modo: 'completo' | 'bajar' = 'completo', dominios?: readonly Dominio[]): Promise<void> {
+async function hacer(modo: 'completo' | 'bajar' = 'completo', dominios?: readonly Dominio[]): Promise<void> {
   const c = cfg(); if (!sesionVigente(c)) return;
   // Si solo se estaba bajando, la subida pedida se hace después (antes se daba por hecha y no subía).
-  if (enCurso) return modo === 'completo' && modoEnCurso === 'bajar' ? enCurso.then(() => hacer(forzar)) : enCurso;
+  if (enCurso) return modo === 'completo' && modoEnCurso === 'bajar' ? enCurso.then(() => hacer()) : enCurso;
   modoEnCurso = modo;
-  if (!forzar && c.ultima && Date.now() - Date.parse(c.ultima) < MIN_ENTRE) return;
   const antes = cambios;
   enCurso = (async () => {
     let res;
@@ -92,25 +91,25 @@ async function hacer(forzar: boolean, modo: 'completo' | 'bajar' = 'completo', d
 
 function programarSubida(): void {
   if (esperaCambio !== null) clearTimeout(esperaCambio);
-  esperaCambio = window.setTimeout(() => { esperaCambio = null; void hacer(true); }, ESPERA_CAMBIO);
+  esperaCambio = window.setTimeout(() => { esperaCambio = null; void hacer(); }, ESPERA_CAMBIO);
 }
 function programarSubidaPractica(): void {
   if (esperaPractica !== null) clearTimeout(esperaPractica);
-  esperaPractica = window.setTimeout(() => { esperaPractica = null; if (pendientePractica) void hacer(true); }, ESPERA_PRACTICA);
+  esperaPractica = window.setTimeout(() => { esperaPractica = null; if (pendientePractica) void hacer(); }, ESPERA_PRACTICA);
 }
 /** Pregunta la versión (1 comando barato) y, si la sección actual está atrasada, baja solo lo suyo. */
 async function comprobar(dom: Dominio): Promise<void> {
   const c = cfg();
   if (!sesionVigente(c) || document.visibilityState !== 'visible' || !navigator.onLine || enCurso) return;
   const r = await revisar(c.token, pedir);
-  if (r.ok) { if (r.rev !== revDe[dom]) await hacer(true, 'bajar', [dom]); }
+  if (r.ok) { if (r.rev !== revDe[dom]) await hacer('bajar', [dom]); }
   else if (r.vencida) { poner({}); olvidarRevs(); decir(r.motivo); repintar(); }
 }
 async function sondear(): Promise<void> {
   sondeo = null;
   try {
     const s = seccion();
-    if (s.vivo && s.dominio) { if (pendiente) await hacer(true); else await comprobar(s.dominio); }
+    if (s.vivo && s.dominio) { if (pendiente) await hacer(); else await comprobar(s.dominio); }
   } catch { /* sin conexión: se reintenta en el siguiente turno */ }
   programarSondeo();
 }
@@ -132,7 +131,7 @@ function alCambiarSeccion(): void {
   const s = seccion(); if (s.id === actual) return;
   const salioDePractica = actual.startsWith('practica:') && !s.id.startsWith('practica:');
   actual = s.id;
-  if (salioDePractica && pendientePractica) void hacer(true);
+  if (salioDePractica && pendientePractica) void hacer();
   if (!sesionVigente(cfg())) return;
   if (s.dominio === 'practica') void comprobar('practica').catch(() => { /* sin conexión */ });
   else if (s.vivo && s.dominio) adelantar();
@@ -152,7 +151,7 @@ function pintar(caja: HTMLElement): void {
       try {
         const r = await entrar(v, pedir);
         if (!r.ok) { decir(r.motivo); return; }
-        campo.value = ''; poner({ token: r.sesion.token, hasta: r.sesion.hasta }); decir('Listo: este dispositivo queda dentro 30 días.'); await hacer(true);
+        campo.value = ''; poner({ token: r.sesion.token, hasta: r.sesion.hasta }); decir('Listo: este dispositivo queda dentro 30 días.'); await hacer();
       } catch { decir('Sin conexión: hace falta internet para entrar.'); }
       repintar();
     };
@@ -170,7 +169,7 @@ function pintar(caja: HTMLElement): void {
   };
   caja.replaceChildren(el('h3', {}, 'Sincronizar mis dispositivos'),
     el('p', { className: 'a', id: 'sync-sesion' }, 'Sesión activa hasta el ' + fecha(c.hasta) + '. Lo que cambies llega a tus otros dispositivos en segundos y se suma todo: nada se pierde.'),
-    el('p', {}, el('button', { type: 'button', id: 'sync-ir', className: 'primario', onclick: () => { decir('Sincronizando…'); void hacer(true); } }, 'Sincronizar ahora'), ' ',
+    el('p', {}, el('button', { type: 'button', id: 'sync-ir', className: 'primario', onclick: () => { decir('Sincronizando…'); void hacer(); } }, 'Sincronizar ahora'), ' ',
       el('button', { type: 'button', id: 'sync-salir', onclick: () => { void cerrar(false); } }, 'Cerrar sesión'), ' ',
       el('button', { type: 'button', id: 'sync-salir-todas', onclick: () => { void cerrar(true); } }, 'Cerrar en todos')), msg);
 }
@@ -188,12 +187,13 @@ export function iniciarSync(): void {
   for (const ev of ['pointerdown', 'keydown', 'touchstart'] as const) document.addEventListener(ev, () => { ultimaActividad = Date.now(); }, { passive: true });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') { const s = seccion(); if (s.dominio === 'practica') void comprobar('practica').catch(() => { /* sin conexión */ }); else adelantar(); }
-    else if (pendiente || pendientePractica) void hacer(true);   // se va de la app con algo sin subir: se intenta ya
+    else if (pendiente || pendientePractica) void hacer();   // se va de la app con algo sin subir: se intenta ya
   });
   addEventListener('online', adelantar); addEventListener('focus', adelantar);
   // Cambios de sección = el atributo `hidden` de cada pantalla (o su subpantalla): se mira, con calma, solo cuando cambian.
   let espera: number | null = null;
   new MutationObserver(() => { if (espera !== null) clearTimeout(espera); espera = window.setTimeout(() => { espera = null; alCambiarSeccion(); }, 80); })
     .observe(document.body, { attributes: true, subtree: true, attributeFilter: ['hidden', 'data-vista', 'data-pantalla'] });
-  addEventListener('load', () => { void hacer(false); programarSondeo(); });
+  // Siempre al abrir, aunque haya sincronizado hace nada: lo que quedó sin subir al cerrarse la app solo se sabe comparando.
+  addEventListener('load', () => { void hacer(); programarSondeo(); });
 }

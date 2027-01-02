@@ -1,4 +1,5 @@
 /** Tiempo practicado: sesiones, racha y totales por área. La lógica no usa el DOM; lo guardado vive en localStorage. */
+import { fechaLocal } from '../../core/fecha.ts';
 import type { AreaId, EstadoTimer, Fecha, HistorialDias, ResumenActual, ResumenTimer, SesionTimer, TotalesTimer, VectorAreas } from '../../types';
 import { guardar, idNuevo, leer } from '../../core/almacenamiento.ts';
 import { acumular, AREA_IDS, esVector, suma, vacio } from './areas.ts';
@@ -7,8 +8,7 @@ export const NOMBRES: Record<AreaId, string> = { solfeo: 'Solfeo', hanon: 'Hanon
 const MAX_REG = 400, MIN_RACHA = 60, MAX_AREA = 14_400;
 const CLAVE = 'repertorio-timer-v1', CLAVE_T = 'repertorio-timer-totales-v1';
 
-const dosDigitos = (n: number): string => String(n).padStart(2, '0');
-export const fecha = (d = new Date()): Fecha => `${d.getFullYear()}-${dosDigitos(d.getMonth() + 1)}-${dosDigitos(d.getDate())}` as Fecha;
+export const fecha = fechaLocal;
 const sumarDias = (f: string, n: number): Fecha => { const d = new Date(f + 'T12:00:00'); d.setDate(d.getDate() + n); return fecha(d); };
 const fechaValida = (f: unknown): f is Fecha => typeof f === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(f) && fecha(new Date(f + 'T12:00:00')) === f;
 export const minutos = (s: number): number => Math.max(0, Math.round(s / 60));

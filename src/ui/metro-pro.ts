@@ -30,8 +30,21 @@ function clic(c: AudioContext, t: number, f: number, sub: boolean): void {
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, v * (cfg.sonido === 'clic' ? 0.35 : 0.8)), t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + largo);
   o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + largo + 0.02);
 }
+function contexto(): AudioContext | null {
+  try {
+    const w = globalThis as VentanaAudio, C = w.AudioContext ?? w.webkitAudioContext;
+    if (!C) return null;
+    ctx = utilizable(ctx) ? ctx : new C();
+    ctx.resume().catch(() => { /* hace falta un toque */ });
+    return ctx;
+  } catch { return null; }
+}
 function paso(): void {
-  const c = ctx; if (!c) return;
+  let c = ctx; if (!c) return;
+  if (!utilizable(c)) {   // en iPhone una interrupción puede dejarlo muerto (el vigilante lo cierra): se sigue con otro
+    c = contexto(); if (!c) return;
+    sig = c.currentTime + 0.08; cola = [];
+  }
   while (sig < c.currentTime + 0.12) {
     const p = plan(cfg, i);
     if (p.fuerza > 0) clic(c, sig, p.fuerza, p.sub > 0);
@@ -56,6 +69,7 @@ async function pedirBloqueo(): Promise<void> {
   try {
     if ('wakeLock' in navigator && !bloqueo) {
       const b = await navigator.wakeLock.request('screen');
+      if (!sonando) { void b.release(); return; }   // se paró mientras se pedía
       bloqueo = b; b.addEventListener('release', () => { bloqueo = null; });
     }
   } catch { /* sin bloqueo de pantalla: no pasa nada */ }
@@ -63,13 +77,8 @@ async function pedirBloqueo(): Promise<void> {
 function soltarBloqueo(): void { try { void bloqueo?.release(); } catch { /* nada */ } bloqueo = null; }
 function iniciar(): void {
   if (sonando) return;
-  try {
-    const w = globalThis as VentanaAudio, C = w.AudioContext ?? w.webkitAudioContext;
-    if (!C) return;
-    const c = utilizable(ctx) ? ctx : new C();
-    ctx = c; c.resume().catch(() => { /* hace falta un toque: ya lo hubo */ });
-  } catch { return; }
-  i = 0; cola = []; luz = -1; sig = ctx.currentTime + 0.08; sonando = true;
+  const c = contexto(); if (!c) return;
+  i = 0; cola = []; luz = -1; sig = c.currentTime + 0.08; sonando = true;
   reloj = setInterval(paso, 25); paso(); cuadro = requestAnimationFrame(dibujar); void pedirBloqueo(); pintar();
 }
 /** Para el sonido y suelta el bloqueo de pantalla. */

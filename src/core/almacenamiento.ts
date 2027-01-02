@@ -1,4 +1,5 @@
 /** localStorage con cuidado: si no hay espacio o está bloqueado, no pasa nada grave (pero se avisa). */
+import { fechaLocal } from './fecha.ts';
 import type { Dominio, Fecha } from '../types';
 
 export const leer = <T>(clave: string, def: T): T => {
@@ -55,7 +56,7 @@ export function diasContados(): Record<Fecha, number> {
   return out;
 }
 export function contarHoy(): void {
-  const d = diasContados(), f = new Date().toLocaleDateString('en-CA') as Fecha;
+  const d = diasContados(), f = fechaLocal();
   d[f] = (d[f] ?? 0) + 1;
   guardar(DIA, Object.fromEntries(Object.keys(d).sort().slice(-60).map(k => [k, d[k as Fecha]])));
 }

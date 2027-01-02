@@ -1,5 +1,6 @@
 // Pantalla de Retos de progresiones (dentro de la capa de Practicar). La lógica (transposición, estadísticas, elección del reto) está en
 // music/progresiones; aquí solo hay pantalla. No usa sonido ni internet.
+import { fechaLocal } from '../core/fecha.ts';
 import { contarHoy, guardar, leer } from '../core/almacenamiento.ts';
 import { el } from '../core/dom.ts';
 import { compases, romano } from '../music/romanos.ts';
@@ -20,7 +21,7 @@ type Fase = 'pregunta' | 'toque' | 'visto';
 interface Hecha { item: string; rotulo: string; bien: boolean; ms: number }
 interface Sesion { total: number; i: number; hechas: Hecha[]; reto: RetoProgresion | null; fase: Fase; t0: number; ms: number; tRevela: number }
 
-const hoyLocal = (): Fecha => new Date().toLocaleDateString('en-CA') as Fecha;
+const hoyLocal = (): Fecha => fechaLocal();
 const seg = (ms: number): string => (ms / 1000).toFixed(1) + ' s';
 const esMapa = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const deps = { compases, romano };

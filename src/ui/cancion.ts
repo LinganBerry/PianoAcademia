@@ -62,6 +62,7 @@ async function pantallaEncendida(): Promise<void> {
   try {
     if (candado || !('wakeLock' in navigator)) return;
     const c = await navigator.wakeLock.request('screen');
+    if (!actual) { void c.release(); return; }   // se cerró mientras se pedía
     candado = c;
     c.addEventListener('release', () => { candado = null; });
   } catch { /* nada */ }

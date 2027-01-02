@@ -49,8 +49,8 @@ function nombresDelTono(tono: string): Map<number, string> {
   return out;
 }
 const segunTono = (texto: string, nombres: Map<number, string>): string =>
-  texto.replace(/(?<![A-Za-zÀ-ÿ])[A-G][#b][^\s,.;:()«»]*/g, t => (esAcorde(t)
-    ? t.replace(/(^|\/)([A-G])([#b])/g, (_todo, antes: string, l: string, a: string) => antes + (nombres.get(((PC_LETRA[LETRAS.indexOf(l)] ?? 0) + (a === '#' ? 1 : 11)) % 12) ?? l + a))
+  texto.replace(/(^|[^A-Za-zÀ-ÿ])([A-G][#b][^\s,.;:()«»]*)/g, (_todo, previo: string, t: string) => previo + (esAcorde(t)   // sin «lookbehind»: Safari anterior a 16.4 no lo entiende
+    ? t.replace(/(^|\/)([A-G])([#b])/g, (_m, antes: string, l: string, a: string) => antes + (nombres.get(((PC_LETRA[LETRAS.indexOf(l)] ?? 0) + (a === '#' ? 1 : 11)) % 12) ?? l + a))
     : t));
 
 // Cada regla pertenece a un nivel; en cada nivel solo salen las suyas, para aprender de a poco.

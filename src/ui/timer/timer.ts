@@ -100,6 +100,7 @@ async function pedirPantalla(): Promise<void> {
   try {
     if (!('wakeLock' in navigator) || candado) return;
     const c = await navigator.wakeLock.request('screen');
+    if (!S || vista !== 'sesion') { void c.release(); return; }   // terminó mientras se pedía
     candado = c;
     c.addEventListener('release', () => { candado = null; });
   } catch { candado = null; }
