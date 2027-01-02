@@ -29,7 +29,7 @@ function aplicarTema(t: Tema): void {
   b.setAttribute('aria-label', texto);
   b.title = texto;
   const meta = document.querySelector<HTMLMetaElement>('meta[name=theme-color]');
-  if (meta) meta.content = t === 'papel' ? '#f1eef9' : '#07051a';
+  if (meta) meta.content = t === 'papel' ? '#f8f0df' : '#14100c';
 }
 
 export function iniciarTema(): void {
