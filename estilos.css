@@ -1501,6 +1501,16 @@ body { padding-left: max(1rem, env(safe-area-inset-left, 0px)); padding-right: m
   .cbarra button, .cpie button { min-height: 42px; }
   .cpie { padding-top: .3rem; padding-bottom: calc(.3rem + env(safe-area-inset-bottom, 0px)); }
   #cancion .ccuerpo { padding-bottom: calc(4rem + env(safe-area-inset-bottom, 0px)); }
+  /* canción en horizontal: el título va en la barra, los controles en una sola fila y los acordes se ven sin deslizar */
+  #cancion .ctitulo { opacity: 1; }
+  #cancion .ccuerpo { display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start; column-gap: .5rem; padding-top: .3rem; }
+  #cancion .ccuerpo > * { flex: 0 0 100%; min-width: 0; }
+  #cancion .ccuerpo > h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #cancion .ccuerpo > .artista-fila { margin: 0 0 .3rem; }
+  #cancion .ccuerpo > .panel, #cancion .ccuerpo > .oido-btn, #cancion .ccuerpo > .n-sel { flex: 0 0 auto; width: auto; margin: 0 0 .4rem; }
+  #cancion .ccuerpo > .panel .panel-info { display: none; }
+  #cancion .ccuerpo > .n-sel { flex: 1 1 15rem; }
+  #cancion .ccuerpo > .pista-enfoque { display: none; }
   #teoria .tpanel svg { max-height: min(22dvh, 130px); }
   /* TimerPiano: anillo a la izquierda, datos y botones a la derecha */
   #timer .tm-main { max-width: 40rem; padding-top: calc(8px + var(--arriba)); padding-bottom: 1rem; }
