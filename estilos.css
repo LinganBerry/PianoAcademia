@@ -1866,3 +1866,13 @@ html[data-modo=editor] .fila-acciones button { border-color: var(--line); backgr
 .capa .grupo > h3, .capa .ed-sec > h3, .capa .ed-sec > summary { font-family: var(--serif, Georgia, serif); font-size: 1.15rem; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--ink); }
 .capa .grupo > h3::before, .capa .ed-sec > h3::before { content: none; }
 .capa .ed-chips { flex-wrap: wrap; overflow: visible; }
+
+/* Teléfono bajo (en vertical): la sesión entera cabe, con Pausar y Saltar a la vista */
+@media (max-height: 640px) and (orientation: portrait) {
+  #timer .tm-anillo { width: min(36dvh, 210px); margin-top: .5rem; margin-bottom: .5rem; }
+  #timer .tm-reloj { font-size: 3rem; }
+  #timer .tm-ses { padding-top: calc(8px + var(--arriba)); padding-bottom: .5rem; }
+  #timer .tm-ses .tm-area-t { font-size: 1.5rem; margin: .2rem 0; }
+  #timer .tm-ses .tm-sigue, #timer .tm-ses .tm-met { margin-top: .4rem; }
+  #timer .tm-ses .tm-pausa, #timer .tm-ses .tm-saltar { height: 3.25rem; }
+}
