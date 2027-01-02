@@ -23,6 +23,11 @@ const MAX_NOMBRE = 24, MAX_HINT = 40;
 const PASO_META = 30, META_MIN = 30, META_MAX = 1200;
 const PAUSA_CADA = 20 * 60, DESCANSO = 60;
 const COLORES = ['#2ef2e0', '#ff8a3d', '#ff3d81', '#a98bff', '#4ade80', '#facc15', '#60a5fa', '#f87171'];
+/** Texto legible sobre el color del área (que puede ser cualquiera): oscuro en colores claros, blanco en oscuros. */
+const textoSobre = (hex: string): string => {
+  const [r = 0, g = 0, b = 0] = [1, 3, 5].map(i => { const c = parseInt(hex.slice(i, i + 2), 16) / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.179 ? '#14120f' : '#fff';
+};
 const R_ANILLO = 46, C_ANILLO = 2 * Math.PI * R_ANILLO;
 
 type Indice = (typeof INDICES)[number];
@@ -515,7 +520,7 @@ function vistaSesion(): void {
   const anillo = el('button', { type: 'button', className: 'tm-anillo', onclick: alternar },
     svgEl('svg', { viewBox: '0 0 100 100', class: 'tm-svg', 'aria-hidden': 'true' }, svgEl('circle', { cx: 50, cy: 50, r: R_ANILLO, fill: 'none', stroke: 'var(--tm-line)', 'stroke-width': 3.5 }), fg, cabeza),
     el('div', { className: 'tm-hora' }, num, sub));
-  const pausa = el('button', { type: 'button', className: 'tm-cta tm-glow tm-pausa', style: `background:${a.color}`, onclick: alternar });
+  const pausa = el('button', { type: 'button', className: 'tm-cta tm-glow tm-pausa', style: `background:${a.color};color:${textoSobre(a.color)}`, onclick: alternar });
   const sigue = el('div', { className: 'tm-sigue tm-dim' }, prox ? ['Sigue: ', el('b', { style: `color:${tinta(color(prox.area))}` }, area(prox.area).label), ' · ' + mins(prox.seg) + ' min'] : 'Este es el último bloque');
   const bpm = el('button', {
     type: 'button', className: 'tm-bpm tm-num', 'aria-pressed': String(s.met), onclick: () => {
@@ -625,7 +630,7 @@ function pintarDescanso(): void {
   const descNum = el('p', { className: 'tm-desc-num tm-num' }, String(s.desc));
   const descanso = el('div', { className: 'tm-descanso tm-fade', rol: 'dialog', 'aria-label': 'Descanso' },
     el('p', { className: 'tm-sup' }, 'Descanso'), descNum,
-    el('ul', {}, el('li', {}, '🖐 Abre y cierra las manos, 10 veces'), el('li', {}, '🔄 Gira las muñecas en los dos sentidos'), el('li', {}, '🧍 Estira la espalda y los hombros')),
+    el('ul', {}, el('li', {}, 'Abre y cierra las manos, 10 veces'), el('li', {}, 'Gira las muñecas en los dos sentidos'), el('li', {}, 'Estira la espalda y los hombros')),
     el('button', { type: 'button', className: 'tm-cta tm-glow tm-ya', onclick: () => { if (!S) return; quitar(S.tDesc); S.desc = null; quitarDescanso(); S.pre = 3; cuentaPre(); } }, 'Seguir ya'));
   v.descNum = descNum; v.descanso = descanso;
   caja.append(descanso);

@@ -1811,7 +1811,7 @@ button.chip[aria-pressed=true] { outline: 2px solid var(--accent); }
 .hoy .hoy-paso { cursor: pointer; }
 :root[data-tema] #practica .hoy .hoy-paso button.hoy-ir.hoy-ir { background: none; border: 0; box-shadow: none; color: var(--accent); font-size: 2.2rem; }
 #timer .tm-confirma button.tm-dim { color: var(--tm-fg); opacity: 1; font-size: 1.2rem; }
-#timer .tm-reloj[style*="color"] { opacity: 1; }
+#timer .tm-anillo.quieto .tm-reloj[style*="color"] { opacity: 1; }
 
 /* Teoría en Escenario: la misma base cálida que las canciones */
 :root[data-tema=escenario] #teoria, :root[data-tema=escenario] #teoria .cbarra { --bg: #1a120b; --ink: #f4ead8; --muted: #b3a48e; --accent: #ff9a3c; --borde: #ffffff1f; --line: #3d2f20; --fondo: linear-gradient(#1f160d, #140e08); --vidrio: #2a1e12; --vidrio-fuerte: #1f160d; --fila: #2a1e12; --fila2: #33261a; }
@@ -1840,3 +1840,7 @@ button.chip[aria-pressed=true] { outline: 2px solid var(--accent); }
 @media (max-width: 340px), (max-height: 640px) {
   #nav { top: auto; height: auto; display: flex; flex-direction: row; }
 }
+
+/* Descanso: los estiramientos como teclas, sin emoji */
+#timer .tm-descanso ul { width: min(100%, 20rem); }
+#timer .tm-descanso li { padding: .8rem 1rem; border-radius: .8rem; background: var(--tm-card); box-shadow: var(--tm-relieve); border-left: 6px solid var(--tm-gold); }
