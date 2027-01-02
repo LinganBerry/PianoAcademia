@@ -1754,3 +1754,7 @@ button.chip[aria-pressed=true] { outline: 2px solid var(--accent); }
 :root[data-tema=papel] #g-activa stop:first-child { stop-color: #e9b45c; }
 :root[data-tema=papel] #g-activa stop:last-child { stop-color: #b9772a; }
 .busca:has(#todas:not([hidden])) #cuenta { display: none; }
+
+/* Timer en claro: misma base cálida que el resto de la app */
+#timer[data-tm="claro"] { --tm-ink: #f8f0df; --tm-card: #fffaf0; --tm-line: #e4dccb; --tm-edge: #d9ceb8; --tm-fg: #2a2620; --tm-dim: #6b6458; --tm-gold: #a8432c; --tm-mix: 70%; --tm-relieve: 0 0 0 1px #2a262022, 0 1px 3px #2a262022; --tm-pozo: inset 0 0 0 1px #2a262022; --tm-brillo: 0 2px 8px #a8432c33; background: linear-gradient(#f9f3e6, #f0e4cc); color: var(--tm-fg); }
+#timer[data-tm="claro"] .tm-marca-btn { font: 700 1.35rem Georgia, serif; letter-spacing: 0; text-transform: none; color: var(--tm-fg); }

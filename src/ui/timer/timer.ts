@@ -41,6 +41,8 @@ const tinta = (c: string): string => `color-mix(in srgb, ${c} var(--tm-mix, 100%
 
 // ---------- lo guardado en este aparato ----------
 const PREF = 'repertorio-timerpiano-v1', SES = 'repertorio-timerpiano-ses', CLAVE_T = 'repertorio-timer-totales-v1', VIEJO = 'repertorio-temporizador-pref';
+/** El Timer sigue el tema de la app (Papel o Escenario). */
+const temaApp = (): 'claro' | 'noche' => document.documentElement.dataset['tema'] === 'papel' ? 'claro' : 'noche';
 interface Prefs { minutos: MinutosPorArea; bloque: Bloque; sonido: boolean; tema: 'claro' | 'noche'; bpm: number; meta: number; areas: AreasPersonales }
 const MINUTOS_DE_FABRICA = { solfeo: 10, hanon: 10, oido: 10, thompson: 10 };
 
@@ -122,7 +124,7 @@ const botonIcono = (trazos: readonly Trazo[], etiqueta: string, alTocar: () => v
 function pintarInicio(): void {
   entraSuave(caja);
   vista = 'inicio'; caja.dataset['vista'] = vista; parar(); S = null; V = null;
-  caja.dataset.tm = P.tema; caja.classList.remove('tm-en-sesion');
+  caja.dataset.tm = temaApp(); caja.classList.remove('tm-en-sesion');
   document.title = tituloOriginal;
   const AR = areas(), h = hist(), run = racha(h), sug = areaDescuidada(h);
   const bloques = armarBloques(P.minutos, P.bloque);
@@ -131,7 +133,7 @@ function pintarInicio(): void {
     botonIcono(IC.atras, 'Volver', () => history.back()),
     el('h1', { className: 'tm-marca' }, el('button', { type: 'button', className: 'tm-marca-btn', title: 'Salir de TimerPiano', 'aria-label': 'Salir de TimerPiano', onclick: () => history.back() }, 'TimerPiano')),
     el('div', { className: 'tm-iconos' },
-      botonIcono(P.tema === 'claro' ? IC.luna : IC.sol, P.tema === 'claro' ? 'Cambiar a modo noche' : 'Cambiar a modo claro', () => { P.tema = P.tema === 'claro' ? 'noche' : 'claro'; guardarP(); pintarInicio(); }),
+      botonIcono(temaApp() === 'claro' ? IC.luna : IC.sol, temaApp() === 'claro' ? 'Cambiar a modo noche' : 'Cambiar a modo claro', () => { document.getElementById('tema')?.click(); pintarInicio(); }),
       botonIcono(P.sonido ? IC.sonido : IC.mudo, P.sonido ? 'Sonido activado' : 'Sonido desactivado', () => { P.sonido = !P.sonido; guardarP(); if (P.sonido) { A.init(); A.tap(); } pintarInicio(); })));
 
   const total = el('span', { className: 'tm-num' }, '0');
@@ -500,7 +502,7 @@ function vistaSesion(): void {
   const s = ses(), b = s.bloques[s.i];
   if (!b) return;
   entraSuave(caja);
-  vista = 'sesion'; caja.dataset['vista'] = vista; caja.classList.add('tm-en-sesion'); caja.dataset.tm = P.tema;
+  vista = 'sesion'; caja.dataset['vista'] = vista; caja.classList.add('tm-en-sesion'); caja.dataset.tm = temaApp();
   const a = area(b.area), AR = areas(), prox = s.bloques[s.i + 1];
   const color = (id: AreaId): string => AR[idx(id)]?.color ?? '';
   const fills = s.bloques.map((x, i) => el('div', { className: 'tm-seg-fill', style: `background:${color(x.area)}; transform:scaleX(${i < s.i ? 1 : 0})` }));
@@ -633,7 +635,7 @@ function quitarDescanso(): void {
 // ---------- FIN ----------
 function vistaFin(hechos: VectorAreas, plan: VectorAreas, guardado: boolean): void {
   entraSuave(caja);
-  vista = 'fin'; caja.dataset['vista'] = vista; V = null; caja.classList.remove('tm-en-sesion'); caja.dataset.tm = P.tema; document.title = tituloOriginal;
+  vista = 'fin'; caja.dataset['vista'] = vista; V = null; caja.classList.remove('tm-en-sesion'); caja.dataset.tm = temaApp(); document.title = tituloOriginal;
   const AR = areas(), h = hist(), run = racha(h), hoyS = suma(h[clave()]), sem = suma(ultimosDias(7).map(d => suma(h[d.key])));
   const total = suma(hechos), planeado = suma(plan), pct = planeado > 0 ? Math.min(100, Math.round((total / planeado) * 100)) : 0, msg = mensajeFin(pct, total, run);
   const filas = AR.filter((_a, i) => (plan[i as Indice] ?? 0) > 0 || (hechos[i as Indice] ?? 0) > 0);
