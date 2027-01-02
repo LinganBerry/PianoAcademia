@@ -564,6 +564,8 @@ function ui(ahora = Date.now()): void {
   if (!s || !v || !b || vista !== 'sesion') return;
   const corre = s.estado === 'corre', secs = restante(ahora), prog = 1 - secs / b.seg, u = v.ultimo;
   const num = s.pre !== null ? String(s.pre) : mmss(secs);
+  // En la cuenta regresiva el número lleva el color del área, para que no parezca apagado.
+  v.num.style.color = s.pre !== null ? (caja.querySelector<HTMLElement>('.tm-area-t')?.style.color ?? '') : '';
   if (u.num !== num) { v.num.textContent = num; u.num = num; }
   const sub = s.pre !== null ? 'Prepárate · toca para empezar' : corre ? 'Toca para pausar' : 'En pausa · toca para seguir';
   if (u.sub !== sub) { v.sub.textContent = sub; u.sub = sub; }

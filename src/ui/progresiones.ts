@@ -113,7 +113,7 @@ function pintarReto(s: Sesion, r: RetoProgresion): void {
     el('div', { className: 'ccuerpo pr-sesion', 'data-prog': '1' },
       el('p', { className: 'rt-acorde', id: 'pg-tono' }, r.destino), el('p', { className: 'rt-pos' }, r.destino.endsWith('m') ? 'tono menor' : 'tono mayor'),
       el('p', { className: 'rt-cancion', id: 'pg-cancion' }, `«${r.titulo}»${r.artista ? ' — ' + r.artista : ''} · ${r.parte}`),
-      el('p', { className: 'rt-prog', id: 'pg-formula' }, r.formula),
+      el('p', { className: 'rt-prog rt-fichas', id: 'pg-formula' }, ...r.formula.trim().split(/\s+/).map(x => el('span', {}, x))),
       el('div', { className: 'rt-botones' }, ...botones), revelado));
   caja.querySelector<HTMLElement>('.rt-botones .primario')?.focus({ preventScroll: true });
 }

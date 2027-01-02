@@ -318,11 +318,11 @@ function pintarHoy(): void {
   const completa = h.pasos.every(Boolean);
   if (completa && !h.dias.includes(hoy())) h.dias.push(hoy());
   guardarHoy();
-  const paso = (i: number, titulo: string, linea: string, boton: string, ir: () => void, manual = false): HTMLElement => el('div', { className: 'hoy-paso' + (h.pasos[i] ? ' hecho' : ''), 'data-paso': String(i) },
+  const paso = (i: number, titulo: string, linea: string, boton: string, ir: () => void, manual = false): HTMLElement => el('div', { className: 'hoy-paso' + (h.pasos[i] ? ' hecho' : ''), 'data-paso': String(i), onclick: e => { if (!(e.target as HTMLElement).closest('button')) ir(); } },
     manual ? el('button', { type: 'button', className: 'hoy-check', 'aria-pressed': String(h.pasos[i]), 'aria-label': 'Marcar hecho: ' + titulo, onclick: () => { h.pasos[i] = !h.pasos[i]; guardarHoy(); pintarHoy(); } }, h.pasos[i] ? '✓' : String(i + 1))
       : el('span', { className: 'hoy-check auto', 'aria-hidden': 'true' }, h.pasos[i] ? '✓' : String(i + 1)),
     el('div', { className: 'hoy-txt' }, el('b', {}, titulo), el('span', { className: 'a' }, linea)),
-    el('button', { type: 'button', className: h.pasos[i] ? 'hoy-ir' : 'primario hoy-ir', id: 'hoy-ir-' + i, onclick: ir }, boton));
+    el('button', { type: 'button', className: h.pasos[i] ? 'hoy-ir' : 'primario hoy-ir', id: 'hoy-ir-' + i, 'aria-label': boton + ': ' + titulo, onclick: ir }, '›'));
   const progOk = poolProgs().some(x => x.cal === calidadDe(t));
   const racha = rachaDias(h.dias);
   caja.replaceChildren(barra(el('button', { type: 'button', title: 'Volver a Practicar', onclick: () => pintarInicio() }, '← Practicar'), 'Hoy en el piano'),

@@ -1798,3 +1798,17 @@ button.chip[aria-pressed=true] { outline: 2px solid var(--accent); }
 .tn[aria-label^="A# "], .tn[aria-label^="A#m "] { --t: 300; }
 .tn[aria-label^="Bb "], .tn[aria-label^="Bbm "] { --t: 300; }
 .tn[aria-label^="B "], .tn[aria-label^="Bm "] { --t: 330; }
+
+/* Controles grandes y fáciles de tocar */
+#timer .tm-confirma { position: fixed; left: 0; right: 0; bottom: 0; z-index: 99; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 20px 16px calc(24px + env(safe-area-inset-bottom, 0px)); background: var(--tm-ink); border-radius: 22px 22px 0 0; box-shadow: 0 0 0 100vmax #0008; font-size: 1.15rem; text-align: center; }
+#timer .tm-confirma > span { grid-column: 1 / -1; font-weight: 700; }
+#timer .tm-confirma button { height: 60px; font-size: 1.2rem; font-weight: 700; border-radius: 14px; text-decoration: none; border: 1px solid var(--tm-line); background: var(--tm-card); color: var(--tm-fg); }
+#timer .tm-confirma button:first-of-type { background: var(--tm-gold); color: var(--tm-ink); }
+#practica #mp-compas, #practica #mp-sub { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; overflow: visible; }
+#practica #mp-sub button { height: 58px; font-size: 1.9rem; }
+.rt-fichas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 12px 0; }
+.rt-fichas span { padding: 14px 0; font-size: 1.5rem; text-align: center; background: var(--fila2); border: 1px solid var(--line); border-radius: 10px; }
+.hoy .hoy-paso { cursor: pointer; }
+:root[data-tema] #practica .hoy .hoy-paso button.hoy-ir.hoy-ir { background: none; border: 0; box-shadow: none; color: var(--accent); font-size: 2.2rem; }
+#timer .tm-confirma button.tm-dim { color: var(--tm-fg); opacity: 1; font-size: 1.2rem; }
+#timer .tm-reloj[style*="color"] { opacity: 1; }
