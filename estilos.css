@@ -1898,3 +1898,6 @@ html[data-modo=editor] .fila-acciones button { border-color: var(--line); backgr
 #practica .pr-niveles button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--bg); }
 #practica .pr-nivel-dato { margin: .6rem 0; font-size: .9rem; color: var(--muted); }
 #practica .pr-plegado .pr-acc { margin-bottom: 1rem; }
+
+/* Oído y Progresiones: secciones separadas por líneas, sin cajas apiladas */
+#practica#practica .ccuerpo .parte:not(#pr-diaria):not(.pr-filas) { margin: 0; padding: .9rem 0; background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; box-shadow: none; }
