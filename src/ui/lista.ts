@@ -1,12 +1,11 @@
 /** Pantalla principal: lista de canciones con búsqueda y filtro por tono. */
 import { fichas, puntaje } from '../core/busqueda.ts';
-import { guardarGrupos, vivirGrupos } from './movimiento.ts';
-import { el, requerir, type Hijo } from '../core/dom.ts';
+import { el, requerir } from '../core/dom.ts';
 import { publico } from '../state/canciones/almacen.ts';
 import type { CancionPublica, RepertorioPublico } from '../types';
 import { abrirCancion, cancionAbierta, cancionUltima, fijarCanciones, irA, registrarOrdenPorDefecto, zoomCancion } from './cancion.ts';
 import { CLAVE_LOCAL, limpiarConfig, sesionVigente } from '../music/sync.ts';
-import { colorear, pastilla, posTono, rotulo } from './tono.ts';
+import { colorear, NOTAS, pastilla } from './tono.ts';
 
 /** Nombre por defecto de la página. Debe coincidir con <title> de index.html. */
 const NOMBRE = 'PianoAcademia';
@@ -38,13 +37,17 @@ export const datos = (): RepertorioPublico => data;
 /** Reemplaza el repertorio mostrado y vuelve a dibujar (lo usa el editor tras cada cambio). */
 export function fijarDatos(d: RepertorioPublico): void { data = d; fijarCanciones(data.canciones); renderLista(); }
 
-const tonosPresentes = (): string[] => [...new Set(data.canciones.map(c => c.tono).filter(Boolean))].sort((a, b) => posTono(a) - posTono(b));
+/** Tecla (0–11) de un tono: mayor y menor comparten tecla; -1 si no tiene. */
+const tecla = (t: string | undefined): number => NOTAS[/^[A-G][#b]?/.exec(t ?? '')?.[0] ?? ''] ?? -1;
+const TECLAS = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+/** Posición de cada tecla negra, en teclas blancas desde la izquierda. */
+const NEGRAS: Readonly<Record<number, number>> = { 1: 1, 3: 2, 6: 4, 8: 5, 10: 6 };
 
 interface Fila { c: CancionPublica; i: number; p: number }
 function visibles(): Fila[] {
   const palabras = fichas(vista.q), filas: Fila[] = [];
   data.canciones.forEach((c, i) => {
-    if (vista.tono && c.tono !== vista.tono) return;
+    if (vista.tono && tecla(c.tono) !== tecla(vista.tono)) return;
     const p = puntaje(c, palabras);
     if (p !== null) filas.push({ c, i, p });
   });
@@ -62,18 +65,21 @@ export function buscar(q: string): CancionPublica[] {
     .map(x => x.c);
 }
 
-function pastillas(): void {
+function teclado(): void {
   const caja = requerir('pastillas');
-  guardarGrupos(caja, 'lista');
-  if (vista.tono && !tonosPresentes().includes(vista.tono)) vista.tono = '';
-  const boton = (t: string, hijos: Hijo[], tono?: string): HTMLButtonElement => colorear(el('button', {
-    type: 'button', 'aria-pressed': String(vista.tono === t),
-    onclick: () => { vista.tono = t; renderLista(); }
-  }, ...hijos), tono);
-  caja.replaceChildren(
-    boton('', ['Todos']),
-    ...tonosPresentes().map(t => { const b = boton(t, rotulo(t), t); b.classList.add('tono'); return b; }));
-  vivirGrupos(caja, 'lista');
+  const presentes = new Set(data.canciones.map(c => tecla(c.tono)));
+  if (vista.tono && !presentes.has(tecla(vista.tono))) vista.tono = '';
+  const enfocada = document.activeElement instanceof HTMLElement && caja.contains(document.activeElement) ? document.activeElement.textContent : null;
+  caja.replaceChildren(...TECLAS.map((t, n) => {
+    const negra = NEGRAS[n];
+    const b = colorear(el('button', {
+      type: 'button', className: negra ? 'negra' : 'blanca', disabled: !presentes.has(n), 'aria-pressed': String(vista.tono === t),
+      onclick: () => { vista.tono = vista.tono === t ? '' : t; renderLista(); }
+    }, t), t);
+    if (negra) b.style.left = `${negra * 100 / 7}%`;
+    return b;
+  }));
+  if (enfocada) [...caja.querySelectorAll('button')].find(b => b.textContent === enfocada)?.focus();
 }
 
 function fila({ c, i }: Fila): HTMLElement {
@@ -82,7 +88,7 @@ function fila({ c, i }: Fila): HTMLElement {
     c.artista && el('span', { className: 'a' }, c.artista),
     c.nota && el('span', { className: 'a' }, c.nota));
   cuerpo.onclick = () => abrirCancion(c, cuerpo);
-  const fila = el('div', { className: 'fila' + (c === cancionUltima() ? ' ultima' : '') }, cuerpo, pastilla(c.tono), modoEditor && ganchos.acciones ? ganchos.acciones(i) : null);
+  const fila = colorear(el('div', { className: 'fila' + (c === cancionUltima() ? ' ultima' : '') }, cuerpo, pastilla(c.tono), modoEditor && ganchos.acciones ? ganchos.acciones(i) : null), c.tono);
   // el tono (y el resto de la fila) también abre la canción; los botones de la fila siguen siendo solo suyos
   fila.addEventListener('click', e => { if (e.target instanceof Element && !e.target.closest('button, a, .fila-acciones')) abrirCancion(c, cuerpo); });
   return fila;
@@ -95,10 +101,11 @@ export function renderLista(): void {
   requerir('titulo').textContent = data.nombre || NOMBRE;
   requerir('intro').textContent = data.intro || '';
   requerir('pie').textContent = data.actualizado ? 'Actualizado: ' + data.actualizado + '.' : '';
-  pastillas();
+  teclado();
   const rows = visibles(), buscador = requerir<HTMLInputElement>('q');
   requerir('cuenta').textContent = `${rows.length} de ${data.canciones.length}`;
   requerir('cuenta').classList.toggle('activo', Boolean(vista.q.trim() || vista.tono));
+  requerir('todas').hidden = !vista.tono;
   const animar = tonoPintado !== vista.tono;
   tonoPintado = vista.tono;
   requerir('lista').replaceChildren(...(rows.length
@@ -140,6 +147,7 @@ export function iniciarLista(): void {
     if (!modoEditor && esDueno() && toques.length >= 5) location.search = '?editar';
   });
   requerir<HTMLInputElement>('q').addEventListener('input', e => { vista.q = (e.target as HTMLInputElement).value; renderLista(); });
+  requerir('todas').addEventListener('click', () => { vista.tono = ''; renderLista(); });
   document.addEventListener('keydown', atajos);
   // Barra de abajo: Canciones es la pantalla principal; tocarla lleva al principio de la lista.
   requerir('nav-canciones').addEventListener('click', () => window.scrollTo(0, 0));
