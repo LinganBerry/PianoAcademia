@@ -3,7 +3,7 @@ import { el, sv } from '../core/dom.ts';
 import { cargarTone, cortar, crearPiano, despertarTone, frecuencia, instrumento, toneCargado } from './piano.ts';
 
 const W = 24, H = 104, NEG = 64, BW = 15, MIN = 21, MAX = 108, BLANCAS = 52;   // La0 a Do8
-const NOMBRES = ['Do', 'Do♯', 'Re', 'Re♯', 'Mi', 'Fa', 'Fa♯', 'Sol', 'Sol♯', 'La', 'La♯', 'Si'];
+const NOMBRES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
 const PEDAL_MS = 2500;   // con pedal, cada nota se apaga sola pasado este rato (si no, se siente eterna)
 const esNegra = (m: number): boolean => [1, 3, 6, 8, 10].includes(m % 12);
 

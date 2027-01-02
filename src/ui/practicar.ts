@@ -405,7 +405,7 @@ function pintarPregunta(feedback?: Retroalimentacion): void {
   else if (p.tipo === 'armadura') visual = nodoSvg(N.svgArmadura(p.clave, p.f));
   else if (p.tipo === 'oido') visual = el('div', { className: 'pr-oido' },
     el('p', { className: 'pr-pedido' }, T.tipo === 'oido' ? PREGUNTA_OIDO[T.modo] : ''),
-    el('button', { type: 'button', className: 'primario pr-oir', id: 'pr-oir', onclick: () => { void reproducir(); } }, '🔊 Escuchar otra vez (R)'),
+    el('button', { type: 'button', className: 'primario pr-oir', id: 'pr-oir', onclick: () => { void reproducir(); } }, 'Escuchar otra vez'),
     el('p', { className: 'a', id: 'pr-audio', 'aria-live': 'polite' }, audioTexto));
   const pedido = 'pedido' in p ? el('p', { className: 'pr-pedido', 'aria-live': 'polite' }, p.pedido) : null;
   const area = el('div', { className: 'pr-visual' }, pedido, visual);
@@ -425,7 +425,7 @@ function pintarPregunta(feedback?: Retroalimentacion): void {
   caja.replaceChildren(
     barra(el('button', { type: 'button', title: 'Salir (Esc)', onclick: () => history.back() }, '← Salir'), `${Math.min(hechas + (feedback ? 0 : 1), s.total)} / ${s.total}`),
     el('div', { className: 'ccuerpo pr-sesion' + (feedback ? '' : ' nueva') },
-      el('p', { className: 'a' }, T.nombre + ' · nivel ' + (niv?.id ?? s.nivel) + ' · ' + (niv?.nombre ?? '') + ' · ' + pct(hechas ? aciertos / hechas : null)),
+      el('p', { className: 'a' }, T.nombre + ' · nivel ' + (niv?.id ?? s.nivel) + ' · ' + (niv?.nombre ?? '') + (hechas ? ' · ' + pct(aciertos / hechas) : '')),
       area, respuestas, cierre));
   if (feedback && !feedback.ok) $('pr-sig')?.focus();
   if (p.tipo === 'oido' && (!feedback || !feedback.ok)) void reproducir();

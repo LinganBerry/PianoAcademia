@@ -1390,7 +1390,7 @@ button:not(:disabled):active, summary:active { transform: scale(.93); transition
     --line: rgba(35, 26, 16, .16); --fila: rgba(255, 251, 240, .8); --fila2: #fffaf0;
     --vidrio: rgba(255, 252, 245, .96); --vidrio-fuerte: rgba(250, 243, 227, .97); --borde: rgba(110, 80, 40, .24); --brillo: inset 0 1px 0 #fff;
     --sobre-accent: #fff7ea; --boton: linear-gradient(135deg, #a8412a, #cf6a43); --glow: 0 4px 14px rgba(156, 59, 36, .32);
-    --fondo: repeating-linear-gradient(180deg, transparent 0 31px, rgba(110, 80, 40, .055) 31px 32px), radial-gradient(70% 38% at 100% 0, rgba(201, 150, 43, .22), transparent 70%), linear-gradient(180deg, #f9f1e0, #efe3c9);
+    --fondo: radial-gradient(70% 38% at 100% 0, rgba(201, 150, 43, .22), transparent 70%), linear-gradient(180deg, #f9f1e0, #efe3c9);
   }
   :root[data-tema=escenario] {
     --sh: 0, 0, 0;
@@ -1770,3 +1770,31 @@ button.chip[aria-pressed=true] { outline: 2px solid var(--accent); }
 #practica .semana span.hecho { background: var(--accent); border-color: var(--accent); color: var(--sobre-accent); }
 #practica .semana span.hoy { border: 2px solid var(--accent); }
 #practica .pr-pct { white-space: nowrap; width: auto; background: none; }
+
+/* Limpieza visual: teclado de Teoría claro, barras y botones planos, sin adornos */
+#teoria .tk-b.on:not(.raiz):not(.pulsa) { fill: url(#g-marca); }
+#teoria .tk-b + .tk-t, #teoria .tk-t { fill: #2a2620; stroke: #fffdf8; }
+.cbarra { box-shadow: none !important; border-bottom: 1px solid var(--line); }
+.parte h3::before { display: none; }
+#practica button { box-shadow: none; }
+:root #practica button.primario, :root[data-tema=papel] #practica button.primario { background: var(--accent); }
+@media (hover: none) { .pr-n { display: none; } }
+.pr-opciones button:last-child:nth-child(odd) { grid-column: 1 / -1; flex-basis: 100%; width: 100%; }
+#practica .tn.tn-nuevo { border: 2px solid hsl(var(--t, 0) 55% 55%); color: var(--ink); }
+.tn[aria-label^="C "], .tn[aria-label^="Cm "] { --t: 0; }
+.tn[aria-label^="C# "], .tn[aria-label^="C#m "] { --t: 30; }
+.tn[aria-label^="Db "], .tn[aria-label^="Dbm "] { --t: 30; }
+.tn[aria-label^="D "], .tn[aria-label^="Dm "] { --t: 60; }
+.tn[aria-label^="D# "], .tn[aria-label^="D#m "] { --t: 90; }
+.tn[aria-label^="Eb "], .tn[aria-label^="Ebm "] { --t: 90; }
+.tn[aria-label^="E "], .tn[aria-label^="Em "] { --t: 120; }
+.tn[aria-label^="F "], .tn[aria-label^="Fm "] { --t: 150; }
+.tn[aria-label^="F# "], .tn[aria-label^="F#m "] { --t: 180; }
+.tn[aria-label^="Gb "], .tn[aria-label^="Gbm "] { --t: 180; }
+.tn[aria-label^="G "], .tn[aria-label^="Gm "] { --t: 210; }
+.tn[aria-label^="G# "], .tn[aria-label^="G#m "] { --t: 240; }
+.tn[aria-label^="Ab "], .tn[aria-label^="Abm "] { --t: 240; }
+.tn[aria-label^="A "], .tn[aria-label^="Am "] { --t: 270; }
+.tn[aria-label^="A# "], .tn[aria-label^="A#m "] { --t: 300; }
+.tn[aria-label^="Bb "], .tn[aria-label^="Bbm "] { --t: 300; }
+.tn[aria-label^="B "], .tn[aria-label^="Bm "] { --t: 330; }
