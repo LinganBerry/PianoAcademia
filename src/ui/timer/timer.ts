@@ -649,6 +649,8 @@ function vistaFin(hechos: VectorAreas, plan: VectorAreas, guardado: boolean): vo
     el('div', { className: 'tm-fin-centro' },
       el('p', { className: 'tm-sup tm-gold tm-fade' }, total > 0 ? 'Sesión guardada' : 'Sesión terminada'),
       el('h1', { className: 'tm-fin-t tm-fade' }, msg.titulo), el('p', { className: 'tm-dim tm-fin-p tm-fade' }, msg.texto),
+      // Sin minutos no se muestran ceros: solo una invitación a volver.
+      ...(total === 0 ? [el('div', { className: 'tm-invita', 'aria-hidden': 'true' }), el('p', { className: 'tm-centrado tm-fuerte' }, 'Con unos minutos ya enciendes una tecla.')] : [
       el('div', { className: 'tm-anillo-fin', rol: 'img', 'aria-label': `${mins(total)} minutos practicados de ${mins(planeado)} planeados` },
         svgEl('svg', { viewBox: '0 0 100 100', class: 'tm-svg', 'aria-hidden': 'true' }, svgEl('circle', { cx: 50, cy: 50, r: R_ANILLO, fill: 'none', stroke: 'var(--tm-line)', 'stroke-width': 5 }), ...arcs),
         el('div', { className: 'tm-hora' }, el('p', { className: 'tm-fin-n tm-num' }, String(mins(total))), el('p', { className: 'tm-dim tm-chico' }, 'min practicados'), planeado > 0 ? el('p', { className: 'tm-dim tm-mini tm-num' }, pct + '% de lo planeado') : null)),
@@ -660,8 +662,8 @@ function vistaFin(hechos: VectorAreas, plan: VectorAreas, guardado: boolean): vo
           el('span', { className: 'tm-dim tm-num' }, ok ? el('b', { className: 'tm-ok', style: `color:${tinta(a.color)}`, 'aria-label': 'completado' }, '✓ ') : '', mins(hecho) + (meta > 0 ? ' / ' + mins(meta) : '') + ' min')),
         el('div', { className: 'tm-riel' }, el('div', { className: 'tm-fill tm-grow', style: `background:${a.color}; transform:scaleX(${Math.min(1, hecho / Math.max(meta, hecho, 1))})` })));
       }),
-      total === 0 ? el('p', { className: 'tm-dim tm-chico' }, 'No alcanzaste a practicar nada esta vez.') : null),
-      guardado ? el('p', { className: 'tm-dim tm-chico tm-centrado' }, 'Guardada en tu historial de Practicar.') : null),
+      ),
+      guardado ? el('p', { className: 'tm-dim tm-chico tm-centrado' }, 'Guardada en tu historial de Practicar.') : null])),
     el('div', { className: 'tm-pie tm-pie-fin' }, el('button', { type: 'button', className: 'tm-cta tm-glow', onclick: () => { A.silenciar(); pintarInicio(); } }, 'Volver al inicio'))));
   caja.scrollTop = 0;
 }

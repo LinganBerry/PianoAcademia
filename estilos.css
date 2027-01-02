@@ -1812,3 +1812,27 @@ button.chip[aria-pressed=true] { outline: 2px solid var(--accent); }
 :root[data-tema] #practica .hoy .hoy-paso button.hoy-ir.hoy-ir { background: none; border: 0; box-shadow: none; color: var(--accent); font-size: 2.2rem; }
 #timer .tm-confirma button.tm-dim { color: var(--tm-fg); opacity: 1; font-size: 1.2rem; }
 #timer .tm-reloj[style*="color"] { opacity: 1; }
+
+/* Teoría en Escenario: la misma base cálida que las canciones */
+:root[data-tema=escenario] #teoria, :root[data-tema=escenario] #teoria .cbarra { --bg: #1a120b; --ink: #f4ead8; --muted: #b3a48e; --accent: #ff9a3c; --borde: #ffffff1f; --line: #3d2f20; --fondo: linear-gradient(#1f160d, #140e08); --vidrio: #2a1e12; --vidrio-fuerte: #1f160d; --fila: #2a1e12; --fila2: #33261a; }
+:root[data-tema=escenario] #teoria { background: var(--fondo); }
+:root[data-tema=escenario] #teoria .cbarra, :root[data-tema=escenario] #teoria .cbarra * { font-family: var(--serif, Georgia, serif); }
+/* Timer sin minutos: un teclado apagado */
+#timer .tm-invita { height: 130px; margin: 2rem 0 .8rem; border: 1px solid var(--tm-edge); border-radius: 8px; background: repeating-linear-gradient(90deg, #fffaf0 0 calc(100% / 7 - 1px), #8d857a calc(100% / 7 - 1px) calc(100% / 7)); position: relative; }
+#timer .tm-invita::after { content: ""; position: absolute; inset: 0 0 40% 0; background: linear-gradient(90deg, transparent 10%, #2a2620 10% 18%, transparent 18% 24.5%, #2a2620 24.5% 32.5%, transparent 32.5% 53%, #2a2620 53% 61%, transparent 61% 67.5%, #2a2620 67.5% 75.5%, transparent 75.5% 82%, #2a2620 82% 90%, transparent 90%); }
+/* Rearmonizar: barra de niveles e interruptor */
+.rr-nivel .rr-seg { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0; width: 100%; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; }
+.rr-nivel .rr-seg button { min-width: 0; min-height: 48px; border: 0; border-radius: 0; box-shadow: none; font-size: 1.1rem; font-weight: 700; }
+.rr-nivel .rr-seg button[aria-pressed=true] { background: var(--accent); color: var(--sobre-accent, #fff); }
+.rr-nivel #rr-suma { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 48px; padding: 0; background: none; border: 0; box-shadow: none; color: var(--ink); }
+.rr-nivel #rr-suma::after { content: ""; flex: none; width: 48px; height: 28px; border-radius: 99px; background: radial-gradient(circle at 14px 50%, #fff 11px, transparent 12px), #b5aa98; }
+.rr-nivel #rr-suma[aria-pressed=true]::after { background: radial-gradient(circle at 34px 50%, #fff 11px, transparent 12px), var(--accent); }
+.rr-nivel .rr-suma-fila { display: block; }
+/* Teléfonos pequeños: menú pegado abajo y teclado más bajo */
+@media (max-width: 340px), (max-height: 640px) {
+  #nav { left: 0; right: 0; bottom: 0; width: 100%; max-width: none; transform: none; margin: 0; padding: 0 0 env(safe-area-inset-bottom, 0px); border-radius: 0; border-width: 1px 0 0; box-shadow: none; }
+  #nav button { flex: 1; min-width: 0; min-height: 50px; padding: 0; flex-direction: column; gap: 0; font-size: .68rem; border-radius: 0; }
+  .teclado { height: 72px; }
+  .teclado button.negra { height: 44px; }
+  #intro { display: none; }
+}
