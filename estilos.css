@@ -1901,3 +1901,13 @@ html[data-modo=editor] .fila-acciones button { border-color: var(--line); backgr
 
 /* Oído y Progresiones: secciones separadas por líneas, sin cajas apiladas */
 #practica#practica .ccuerpo .parte:not(#pr-diaria):not(.pr-filas) { margin: 0; padding: .9rem 0; background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; box-shadow: none; }
+
+/* Teoría en horizontal: piano a la izquierda, círculo de quintas entero a la derecha */
+@media (orientation: landscape) and (max-height: 520px) {
+  #teoria:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; column-gap: 1rem; align-items: start; }
+  #teoria > .cbarra { grid-column: 1 / -1; }
+  #teoria > .tpanel { grid-column: 1; grid-row: 2; position: sticky; top: 4rem; }
+  #teoria > .ccuerpo { grid-column: 2; grid-row: 2; min-width: 0; padding-top: .3rem; }
+  #teoria > .tpanel svg { max-height: 46dvh; width: 100%; }
+  #teoria > .ccuerpo > svg { max-height: calc(100dvh - 5.5rem); width: 100%; }
+}
