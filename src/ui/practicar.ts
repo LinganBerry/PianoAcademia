@@ -100,6 +100,7 @@ const enfocar = (selector: string): void => { caja.querySelector<HTMLElement>(se
 const alVolverDe = (m: ModuloPantalla<never> | null): void => { dejarInicio(); clearTimeout(temporizador); ses = null; mod = 0; fijarPantalla('retos'); modRetos = m; };
 
 let temasAbiertos = false;
+let temaAbierto: TemaId | null = null;
 function pintarInicio(): void {
   const nueva = pantalla !== 'inicio';
   const yVuelta = pantalla === 'inicio' ? caja.scrollTop : yInicio;
@@ -121,12 +122,15 @@ function pintarInicio(): void {
   const tarjetas = [...grupos].map(([g, temas]) => el('section', {}, el('h2', { className: 'pr-grupo' }, g),
     ...temas.map(id => {
       const T = N.TEMAS[id], nv = nivelDe(id);
-      return el('div', { className: 'parte pr-tema', 'data-tema': id },
-        el('h3', {}, T.nombre),
-        el('div', { className: 'tg', rol: 'group', 'aria-label': 'Nivel de ' + T.nombre },
-          ...T.niveles.map(n => el('button', { type: 'button', 'aria-pressed': String(n.id === nv), title: n.nombre, onclick: () => { pref.nivel[id] = n.id; guardar(PREF, pref); pintarInicio(); enfocar(`[data-tema="${id}"] [aria-pressed="true"]`); } },
-            n.id + ' · ' + n.nombre, el('small', { className: 'pr-pct' }, ' ' + textoNivel(N.precision(est, id, n.id)))))),
+      const elegido = T.niveles.find(n => n.id === nv);
+      const caja1 = el('details', { className: 'pr-tema pr-plegado', 'data-tema': id, open: temaAbierto === id },
+        el('summary', {}, el('b', {}, T.nombre), el('span', { className: 'a' }, 'Nivel ' + nv)),
+        el('div', { className: 'pr-niveles', rol: 'group', 'aria-label': 'Nivel de ' + T.nombre },
+          ...T.niveles.map(n => el('button', { type: 'button', 'aria-pressed': String(n.id === nv), 'aria-label': 'Nivel ' + n.id + ': ' + n.nombre, onclick: () => { pref.nivel[id] = n.id; guardar(PREF, pref); pintarInicio(); enfocar(`[data-tema="${id}"] [aria-pressed="true"]`); } }, String(n.id)))),
+        el('p', { className: 'pr-nivel-dato' }, (elegido?.nombre ?? '') + ' · ' + textoNivel(N.precision(est, id, nv))),
         el('p', { className: 'pr-acc' }, el('button', { type: 'button', className: 'primario', onclick: () => empezar(id, nv, 10) }, 'Empezar · 10'), ' ', el('button', { type: 'button', onclick: () => empezar(id, nv, 20) }, 'Empezar · 20')));
+      caja1.addEventListener('toggle', () => { if (caja1.open) temaAbierto = id; else if (temaAbierto === id) temaAbierto = null; });
+      return caja1;
     })));
   // Una fila compacta: título, una línea y un botón. Los retos y las herramientas viven en una sola tarjeta cada grupo.
   const fila = (id: string, titulo: string, linea: string, idBtn: string, fn: () => void): HTMLElement => el('div', { className: 'pr-fila', id, onclick: e => { if (!(e.target instanceof Element && e.target.closest('button'))) fn(); } },
