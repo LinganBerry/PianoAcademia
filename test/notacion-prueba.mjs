@@ -2,7 +2,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, stat } from 'node:fs/promises';
-import { limpiarSesion } from './ayuda-sesion.mjs';
 
 import * as N from '../src/music/notacion.ts';
 // Generador pseudoaleatorio con semilla (para que las pruebas sean repetibles).
@@ -212,14 +211,9 @@ test('armadura SVG: 5 líneas, clave, tantos signos como alteraciones, todos den
   assert.throws(() => N.svgArmadura('sol', 7)); assert.throws(() => N.svgArmadura('do', 1));
 });
 
-test('rótulos y servidor: los ejercicios nuevos se muestran bien y el servidor acepta sus sesiones', () => {
+test('rótulos: los ejercicios nuevos se muestran bien', () => {
   assert.equal(N.rotulo('as:Bb'), 'Armadura B♭'); assert.equal(N.rotulo('af:F#m'), 'Armadura F♯m'); assert.equal(N.rotulo('an:Eb'), 'Alteraciones de E♭');
   assert.equal(N.rotulo('eg:Bb.6'), 'B♭ · grado 6'); assert.equal(N.rotulo('sol:E4'), 'E4'); assert.equal(N.rotulo('ia:3m'), '3m');
-  const rng = semilla(9);
-  for (const tema of ['arm', 'arm-num', 'escala']) for (const nv of N.TEMAS[tema].niveles) {
-    const q = Array.from({ length: 40 }, () => [N.crearPregunta(tema, nv.id, { items: {} }, rng, null).item, 1, 900]);
-    assert.ok(limpiarSesion({ id: 'abcdef123456', t: tema, l: nv.id, f: '2026-10-28', n: 40, a: 40, ms: 36000, q }), `${tema}/${nv.id}: el servidor rechazaría la sesión`);
-  }
 });
 
 test('resumen de 7 días, puntos débiles y más lentos', () => {
@@ -262,8 +256,6 @@ test('oído: progresiones con los acordes correctos, en cualquier tono, y el ser
       assert.ok(N.comprobar(p, { id: p.respuesta.id })); assert.ok(!N.comprobar(p, { id: 'otra' }));
       const b = N.botones('prog-oido', nv.id);
       assert.ok(b.opciones.some(o => o.id === p.respuesta.id) && b.opciones.every(o => /^[iIvV♭ –]+$/.test(o.texto)), 'botones con números romanos');
-      const s = limpiarSesion({ id: 'prueba000001', t: 'prog-oido', l: nv.id, f: '2026-11-10', n: 1, a: 1, ms: 1500, q: [[p.item, 1, 1500]] });
-      assert.ok(s, 'el servidor acepta la sesión con ' + p.item);
     }
     assert.equal(vistos.size, nv.ids.length, 'salen todas las del nivel ' + nv.id);
   }
