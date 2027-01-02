@@ -89,6 +89,8 @@ function leerPref(): PreferenciasPractica {
 let pref: PreferenciasPractica = { v: VERSION_NIVELES, nivel: {} };
 const nivelDe = (t: TemaId): number => { const v = pref.nivel[t]; return v !== undefined && N.nivelesDe(t).some(x => x.id === v) ? v : 1; };
 const pct = (x: number | null): string => (x == null ? '—' : Math.round(x * 100) + '%');
+/** En los botones de nivel, una rayita parecía un error. */
+const textoNivel = (x: number | null): string => (x == null ? 'Sin intentos' : pct(x));
 const mmss = (ms: number): string => { const s = Math.round(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const barra = (izq: HTMLElement, centro: string): HTMLElement => el('div', { className: 'cbarra' }, izq, el('span', { className: 'ctitulo' }, centro));
 // Texto SVG de music/notacion (hecho solo con números y símbolos propios) -> nodo, sin innerHTML.
@@ -108,8 +110,9 @@ function pintarInicio(): void {
   // Repetición espaciada: lo que toca repasar hoy (fallado antes y ya cerca de olvidarse), lo más atrasado primero.
   const debiles = pendientes(calcular(lista, hoy()), { max: 3, filtro: k => /^(sol|fa|ia|id|ih|ac|as|af|an|eg):/.test(k) });
   const estado = el('div', { className: 'parte', id: 'pr-diaria' },
-    el('p', { className: 'pr-datos' }, el('b', {}, 'Hoy: '), hoyN + ' preguntas · ', hoyMinTimer + ' min · ', el('b', {}, 'Racha: '), racha + (racha === 1 ? ' día' : ' días'), sinPracticarHoy ? el('span', { className: 'aviso-a' }, ' · aún no practicas hoy') : null),
-    puntosSemana(lista));
+    el('p', { className: 'racha' }, el('b', {}, String(racha)), racha === 1 ? ' día de racha' : ' días de racha'),
+    puntosSemana(lista),
+    el('p', { className: 'pr-datos' }, 'Hoy: ' + hoyN + ' preguntas · ' + hoyMinTimer + ' min', sinPracticarHoy ? el('span', { className: 'aviso-a' }, ' · aún no practicas hoy') : null));
   const repaso = debiles.length ? el('div', { className: 'pr-repaso' }, el('b', {}, 'Repasar'),
     el('div', { className: 'chips' }, ...debiles.map(([item, i]) => el('span', { className: 'chip' }, el('b', {}, N.rotulo(item)), el('i', { className: 'rom' }, i.atraso > 0 ? 'hace ' + i.atraso + ' d' : 'hoy'))))) : null;
   const grupos = new Map<string, TemaId[]>();
@@ -121,7 +124,7 @@ function pintarInicio(): void {
         el('h3', {}, T.nombre),
         el('div', { className: 'tg', rol: 'group', 'aria-label': 'Nivel de ' + T.nombre },
           ...T.niveles.map(n => el('button', { type: 'button', 'aria-pressed': String(n.id === nv), title: n.nombre, onclick: () => { pref.nivel[id] = n.id; guardar(PREF, pref); pintarInicio(); enfocar(`[data-tema="${id}"] [aria-pressed="true"]`); } },
-            n.id + ' · ' + n.nombre, el('small', { className: 'pr-pct' }, ' ' + pct(N.precision(est, id, n.id)))))),
+            n.id + ' · ' + n.nombre, el('small', { className: 'pr-pct' }, ' ' + textoNivel(N.precision(est, id, n.id)))))),
         el('p', { className: 'pr-acc' }, el('button', { type: 'button', className: 'primario', onclick: () => empezar(id, nv, 10) }, 'Empezar · 10'), ' ', el('button', { type: 'button', onclick: () => empezar(id, nv, 20) }, 'Empezar · 20')));
     })));
   // Una fila compacta: título, una línea y un botón. Los retos y las herramientas viven en una sola tarjeta cada grupo.
@@ -186,7 +189,7 @@ function pintarOido(): void {
       el('h3', {}, 'Nivel'),
       el('div', { className: 'tg', rol: 'group', 'aria-label': 'Nivel de ' + T.nombre },
         ...T.niveles.map(n => el('button', { type: 'button', 'data-g': 'nivel', 'aria-pressed': String(n.id === nv), title: n.nombre, onclick: () => { pref.nivel[id] = n.id; guardar(PREF, pref); dibujar(); enfocar('[data-g="nivel"][aria-pressed="true"]'); } },
-          n.id + ' · ' + n.nombre, el('small', { className: 'pr-pct' }, ' ' + pct(N.precision(est, id, n.id)))))),
+          n.id + ' · ' + n.nombre, el('small', { className: 'pr-pct' }, ' ' + textoNivel(N.precision(est, id, n.id)))))),
       el('p', { className: 'pr-acc' }, el('button', { type: 'button', className: 'primario', id: 'pr-oido-empezar', onclick: () => { volverOido = true; empezar(id, nv, 10); } }, 'Empezar · 10'), ' ', el('button', { type: 'button', onclick: () => { volverOido = true; empezar(id, nv, 20); } }, 'Empezar · 20'))));
     caja.replaceChildren(barra(el('button', { type: 'button', title: volverHoy ? 'Volver a Hoy' : 'Volver a Practicar', onclick: () => (volverHoy ? pintarHoy() : pintarInicio()) }, volverHoy ? '← Hoy' : '← Practicar'), 'Oído'),
       el('div', { className: 'ccuerpo', 'data-oido': '1' }, el('h2', {}, 'Oído'), el('p', { className: 'a' }, 'Escucha y responde. Lo que fallas vuelve a salir más adelante.'), ...partes));
@@ -212,16 +215,16 @@ function barrasSemana(semana: ReturnType<typeof N.resumenSemana>): HTMLElement {
 const diasHechos = (): Record<Fecha, number> => diasContados();
 const diasTimer = (): Record<Fecha, number> => { try { return diasSemanaActual(); } catch { return {}; } };   // últimos 7 días
 const rachaTotal = (lista: readonly SesionPractica[]): number => N.racha([...lista, ...Object.keys(diasHechos()).map(f => ({ f })), ...diasPracticados().map(f => ({ f }))], hoy());
-// Puntos de los últimos 7 días: relleno si ese día se practicó algo (notas, acordes/progresiones/escalas o el temporizador).
+// Los últimos 7 días como teclas: se enciende si ese día se practicó algo (notas, acordes/progresiones/escalas o el temporizador).
 function puntosSemana(lista: readonly SesionPractica[]): HTMLElement {
   const porDia: Record<string, number> = {}; for (const s of lista) porDia[s.f] = (porDia[s.f] ?? 0) + s.n;
-  const dh = diasHechos(), dt = diasTimer(), hoyF = hoy(), dias: string[] = [];
-  for (let i = 6; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); dias.push(d.toLocaleDateString('en-CA')); }
-  return el('p', { className: 'pr-datos', 'aria-label': 'Práctica de los últimos 7 días' },
-    ...dias.map(f => el('span', {
-      title: f, style: 'display:inline-block;width:.6rem;height:.6rem;margin-right:.3rem;border-radius:99px;' +
-        (((porDia[f] ?? 0) > 0 || ((dh as Record<string, number>)[f] ?? 0) > 0 || ((dt as Record<string, number>)[f] ?? 0) > 0) ? 'background:var(--accent)' : 'background:var(--line)') + (f === hoyF ? ';outline:1.5px solid var(--ink)' : '')
-    })));
+  const dh = diasHechos() as Record<string, number>, dt = diasTimer() as Record<string, number>, hoyF = hoy(), dias: Date[] = [];
+  for (let i = 6; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); dias.push(d); }
+  return el('div', { className: 'semana', role: 'group', 'aria-label': 'Práctica de los últimos 7 días' },
+    ...dias.map(d => {
+      const f = d.toLocaleDateString('en-CA'), hecho = (porDia[f] ?? 0) > 0 || (dh[f] ?? 0) > 0 || (dt[f] ?? 0) > 0;
+      return el('span', { className: (hecho ? 'hecho' : '') + (f === hoyF ? ' hoy' : ''), title: f + (hecho ? ': practicaste' : ': sin práctica') }, 'DLMMJVS'.charAt(d.getDay()));
+    }));
 }
 // Copia del progreso: un archivo .json con tus sesiones y estadísticas de este dispositivo. Importar solo suma lo que falte.
 let avisoCopia = '';
